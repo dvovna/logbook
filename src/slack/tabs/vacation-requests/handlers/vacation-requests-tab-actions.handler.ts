@@ -21,6 +21,11 @@ import { withMenuAction } from '@modules/slack/common/utils/slack-menu.utils';
 import { TabNavigationService } from '@modules/slack/common/services/tab-navigation.service';
 import { BaseTabActionHandler } from '@modules/slack/common/handlers/base-tab-action.handler';
 import { VacationRequestsTabViewActionId } from '@modules/slack/tabs/vacation-requests/enums/vacation-requests-tab-view-action-id.enum';
+import { TimeOffExportService } from '@modules/slack/tabs/vacation-requests/services/time-off-export.service';
+import {
+  CSV_ALREADY_SENDING_NOTICE,
+  CSV_SENDING_NOTICE,
+} from '@modules/slack/common/constants/csv-export';
 
 @Injectable()
 @SlackHandler({
@@ -36,6 +41,7 @@ export default class VacationRequestsTabActionsHandler extends BaseTabActionHand
   public constructor(
     tabNavigationService: TabNavigationService,
     protected readonly vacationRequestsTabService: VacationRequestsTabService,
+    private readonly timeOffExportService: TimeOffExportService,
   ) {
     super(tabNavigationService);
 
@@ -68,8 +74,36 @@ export default class VacationRequestsTabActionsHandler extends BaseTabActionHand
       [VacationRequestsTabViewActionId.ResetFilters]: withResetFilters(
         this.updateTab,
       ),
+      [VacationRequestsTabViewActionId.SendCsv]: this.handleSendCsv,
     };
   }
+
+  // The requests on show as a CSV in a DM: the upload takes longer than
+  // Slack waits for an answer, so it is a job, saved before the answer. The
+  // scope comes from the viewer's role, whatever the metadata names.
+  private handleSendCsv = async (
+    payload: ISlackInteractionPayload,
+    user: IUserViewModel,
+  ) => {
+    const metadata: IVacationRequestsTabMetadata = JSON.parse(
+      payload.view?.private_metadata || '{}',
+    );
+    const filters = metadata.filters ?? {};
+    const year = Number(filters.year);
+    const sending = await this.timeOffExportService.start(user, {
+      userId: filters.user?.id,
+      teamId: filters.teamId,
+      year: Number.isInteger(year) && year > 0 ? year : undefined,
+      type: filters.type,
+      status: filters.status,
+    });
+
+    await this.vacationRequestsTabService.publish({
+      user,
+      metadata,
+      notice: sending ? CSV_SENDING_NOTICE : CSV_ALREADY_SENDING_NOTICE,
+    });
+  };
 
   private handleCreateRequest = async (
     payload: ISlackInteractionPayload,

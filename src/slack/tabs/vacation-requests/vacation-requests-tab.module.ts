@@ -33,6 +33,7 @@ import { LeaveFileModule } from 'src/leave-file/leave-file.module';
 
 import { TimeOffCancelNoticesService } from '@modules/slack/tabs/vacation-requests/services/time-off-cancel-notices.service';
 import { CancelRequestModalService } from '@modules/slack/tabs/vacation-requests/services/cancel-request-modal.service';
+import { TimeOffExportService } from '@modules/slack/tabs/vacation-requests/services/time-off-export.service';
 
 @Module({
   imports: [
@@ -71,6 +72,7 @@ import { CancelRequestModalService } from '@modules/slack/tabs/vacation-requests
     VacationRequestModalService,
     CancelRequestModalService,
     TimeOffCancelNoticesService,
+    TimeOffExportService,
   ],
   exports: [
     VacationRequestsTabService,
