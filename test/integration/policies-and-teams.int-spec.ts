@@ -10,6 +10,7 @@ import { TeamRulesChoice } from '@modules/slack/tabs/teams/enums/team-rules-choi
 import { NO_POLICY_VALUE } from '@modules/slack/tabs/teams/constants/no-policy';
 import { View } from '@slack/types/dist/views';
 import { PolicyTabViewActionId } from '@modules/slack/tabs/vacation-policies/views/vacation-policy-tab.view';
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { createTestApp, ITestApp } from './support/test-app';
 import { chooseTeamRules } from './support/team-form';
 import { TestWorkspace } from './support/test-workspace';
@@ -103,6 +104,51 @@ describe('Vacation policies and teams', () => {
           bonus_days: 2,
           carryover_days: 5,
         }),
+      ]);
+    });
+
+    it('saves a monthly policy and shows it on Policies', async () => {
+      const form = await openModal(
+        POLICIES_TAB,
+        PolicyTabViewActionId.AddPolicy,
+      );
+
+      await t.slack
+        .submitView(workspace, admin, form, {
+          name: 'Monthly',
+          vacation_days: '24',
+          working_days: '12',
+          accrual: Accrual.Monthly,
+        })
+        .expect(200);
+
+      expect(await workspace.rows('vacation_policies')).toEqual([
+        expect.objectContaining({ name: 'Monthly', accrual: 'monthly' }),
+      ]);
+      const [item] = listItems(
+        await openAppHomeTab(t, workspace, admin, POLICIES_TAB),
+      );
+      expect(item.fields['Annual leave a year']).toBe(
+        '24 calendar days, at most 12 of them working days, accrued monthly',
+      );
+    });
+
+    it('keeps a policy yearly by default', async () => {
+      const form = await openModal(
+        POLICIES_TAB,
+        PolicyTabViewActionId.AddPolicy,
+      );
+
+      await t.slack
+        .submitView(workspace, admin, form, {
+          name: 'Yearly',
+          vacation_days: '24',
+          working_days: '20',
+        })
+        .expect(200);
+
+      expect(await workspace.rows('vacation_policies')).toEqual([
+        expect.objectContaining({ name: 'Yearly', accrual: 'yearly' }),
       ]);
     });
 

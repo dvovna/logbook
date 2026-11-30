@@ -1,3 +1,4 @@
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { SCREENS, ScreenId } from '@modules/slack/common/navigation/screens';
 import {
   ListItem,
@@ -96,7 +97,7 @@ export class VacationPolicyTabView extends BaseTabView<
         // Annual leave is checked against both limits.
         detail(
           'Annual leave a year',
-          `${policy.vacation_days || 0} calendar days, at most ${policy.working_days || 0} of them working days`,
+          `${policy.vacation_days || 0} calendar days, at most ${policy.working_days || 0} of them working days${policy.accrual === Accrual.Monthly ? ', accrued monthly' : ''}`,
         ),
         detail('Bonus days a year', policy.bonus_days || 0),
         detail(

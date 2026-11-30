@@ -1,3 +1,4 @@
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { TimeReminder } from '@modules/users/enums/time-reminder.enum';
 import VacationType from '@common/enums/vacation-type.enum';
 import VacationRequestStatus from '@common/enums/vacation-status.enum';
@@ -156,3 +157,8 @@ export const personLabel = (person: {
   name?: string | null;
   email?: string | null;
 }) => person.name || person.email || 'Unknown';
+
+export const ACCRUAL_LABELS: Record<Accrual, string> = {
+  [Accrual.Yearly]: 'At the start of the year',
+  [Accrual.Monthly]: 'Monthly',
+};
