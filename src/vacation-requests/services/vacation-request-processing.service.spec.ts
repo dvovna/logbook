@@ -246,6 +246,7 @@ describe('VacationRequestProcessingService', () => {
     expect(usageService.getVacationPeriodUsage).toHaveBeenCalledWith(
       { id: 'user-1' },
       new Date('2026-02-02'),
+      { accruedOn: new Date('2026-02-02') },
     );
     expect(workflowService.create.mock.calls[0][0].snapshot.context).toEqual({
       balance_after: { available: 10, total: 20, unit: 'vacation' },
