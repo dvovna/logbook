@@ -2,7 +2,9 @@ import VacationType from '@common/enums/vacation-type.enum';
 import VacationRequestStatus from '@common/enums/vacation-status.enum';
 import IVacationPolicyViewModel from '@modules/vacation-policies/types/vacation-policy.interface';
 import { IVacationPeriodUsageData } from '@modules/vacation-requests/types/user-vacations-usage-info.interface';
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import {
+  accrualFailureOf,
   balanceMovedTo,
   countedOn,
   ICountedRequest,
@@ -395,4 +397,165 @@ describe('balanceMovedTo', () => {
 
   it('changes nothing on its own day', () =>
     expect(balanceMovedTo(earlier, '2026-11-09', requests)).toEqual(earlier));
+});
+
+describe('monthly accrual', () => {
+  // 2 days a month, 1 of them working.
+  const MONTHLY = {
+    ...POLICY,
+    vacation_days: 24,
+    working_days: 12,
+    carryover_days: 0,
+    accrual: Accrual.Monthly,
+  } as IVacationPolicyViewModel;
+
+  const monthly = (
+    overrides: Omit<IOverrides, 'accruedOn'> & { accruedOn?: string } = {},
+  ) => {
+    const { accruedOn, ...rest } = overrides;
+
+    return leaveBalanceOf({
+      ...input({ policy: MONTHLY, requests: [], today: '2026-03-15', ...rest }),
+      ...(accruedOn ? { accruedOn: new Date(accruedOn) } : {}),
+    });
+  };
+
+  it('accrues a twelfth a month from the year start', () => {
+    const balance = monthly();
+
+    expect(balance.limits?.accrued).toEqual({ days: 6, workingDays: 3 });
+    expect(annual(balance)).toMatchObject({ available: 6, working: 3 });
+  });
+
+  it('counts the month a day is in', () => {
+    expect(monthly({ accruedOn: '2026-01-01' }).limits?.accrued).toEqual({
+      days: 2,
+      workingDays: 1,
+    });
+    expect(monthly({ accruedOn: '2026-12-31' }).limits?.accrued).toEqual({
+      days: 24,
+      workingDays: 12,
+    });
+  });
+
+  it('counts months from a contract start', () => {
+    const fromContract = (accruedOn: string) =>
+      monthly({
+        contractStartDate: '2020-01-31',
+        date: accruedOn,
+        today: accruedOn,
+        accruedOn,
+      }).limits?.accrued.days;
+
+    // A month from 31 Jan begins on 28 Feb, the last day there is.
+    expect(fromContract('2026-02-27')).toBe(2);
+    expect(fromContract('2026-02-28')).toBe(4);
+    expect(fromContract('2026-03-31')).toBe(6);
+  });
+
+  it('keeps a yearly policy as it was', () => {
+    const balance = balanceOf({ today: '2026-03-15', requests: [] });
+
+    expect(annual(balance)).toMatchObject({ available: 26, working: 20 });
+    expect(balance.limits?.accrued).toEqual({ days: 26, workingDays: 20 });
+    expect(balance.accrual).toBeNull();
+  });
+
+  it('measures a file balance against what was accrued by its day', () => {
+    const fileBalance = file({ balanceOn: '2026-06-01', daysLeft: 5 });
+
+    expect(
+      monthly({ fileBalance, today: '2026-06-15' }).limits?.correction?.days,
+    ).toBe(-7);
+    expect(
+      annual(monthly({ fileBalance, today: '2026-06-15' })).available,
+    ).toBe(5);
+    expect(
+      annual(
+        monthly({ fileBalance, today: '2026-06-15', accruedOn: '2026-12-31' }),
+      ).available,
+    ).toBe(17);
+  });
+
+  it('counts what a balances file preview compares as accrued', () => {
+    expect(
+      countedOn({ ...input({ policy: MONTHLY, requests: [] }) }, '2026-06-01')
+        ?.left.days,
+    ).toBe(12);
+  });
+
+  describe('accrualFailureOf', () => {
+    const basisOf = (
+      requests: ICountedRequest[],
+      policy: IVacationPolicyViewModel = MONTHLY,
+    ) =>
+      leaveBalanceOf({
+        ...input({ policy, requests, today: '2026-03-15' }),
+      }).accrual!;
+
+    it('allows a request the accrual by its first day covers', () => {
+      expect(
+        accrualFailureOf(basisOf([]), leave('2026-07-06', '2026-07-10')),
+      ).toBeNull();
+    });
+
+    it('refuses a request beyond the accrual by its first day', () => {
+      expect(
+        accrualFailureOf(basisOf([]), leave('2026-03-02', '2026-03-11')),
+      ).toMatchObject({ unit: 'days', isCandidate: true, takes: 10, left: 6 });
+    });
+
+    it('refuses a request that leaves a later one short', () => {
+      const july = leave('2026-07-06', '2026-07-10');
+
+      expect(
+        accrualFailureOf(basisOf([july]), leave('2026-03-02', '2026-03-04')),
+      ).toMatchObject({
+        unit: 'workingDays',
+        isCandidate: false,
+        request: july,
+        takes: 5,
+        left: 4,
+      });
+    });
+
+    it('allows a request when a later one was short before it', () => {
+      expect(
+        accrualFailureOf(
+          basisOf([leave('2026-02-02', '2026-02-13')]),
+          leave('2026-11-02', '2026-11-02'),
+        ),
+      ).toBeNull();
+    });
+
+    it('fits an exact twelfth', () => {
+      const twenty = { ...MONTHLY, vacation_days: 26, working_days: 20 };
+
+      // 20 × 7/12 = 11.67 working days by July.
+      expect(
+        accrualFailureOf(
+          basisOf([], twenty),
+          leave('2026-07-01', '2026-07-15'),
+        ),
+      ).toBeNull();
+      expect(
+        accrualFailureOf(
+          basisOf([], twenty),
+          leave('2026-07-01', '2026-07-16'),
+        ),
+      ).not.toBeNull();
+    });
+
+    it('checks only the year in the basis', () => {
+      const december = { ...MONTHLY, working_days: 2, vacation_days: 24 };
+
+      // 4 working days, 2 of them in 2026; by December 2 are accrued.
+      expect(
+        accrualFailureOf(
+          basisOf([], december),
+          leave('2026-12-30', '2027-01-04'),
+        ),
+      ).toBeNull();
+    });
+  });
 });

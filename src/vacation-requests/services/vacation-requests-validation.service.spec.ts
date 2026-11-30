@@ -1,3 +1,4 @@
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { ConfigService } from '@nestjs/config';
 import { VacationRequestsValidationService } from 'src/vacation-requests/services/vacation-requests-validation.service';
 import { VacationRequestsRepository } from 'src/vacation-requests/repositories/vacation-requests.repository';
@@ -192,7 +193,10 @@ describe('VacationRequestsValidationService', () => {
         carryoverWorkingDays: 0,
         daysTotal: 20,
         correction,
+        accrual: Accrual.Yearly,
+        accrued: { days: 20, workingDays: 20 },
       },
+      accrual: null,
       usage: {
         [VacationType.AnnualLeave]: {
           used: 20 - available,
