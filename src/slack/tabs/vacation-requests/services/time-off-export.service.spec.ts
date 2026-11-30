@@ -88,4 +88,13 @@ describe('timeOffIntro', () => {
       timeOffIntro({}, { requestCount: 1, rows: [row()], teamsOnly: true }),
     ).toBe("📄 Time off, your teams' requests: 1 request, 1 line.");
   });
+
+  it("keeps saying it holds a manager's teams when filters are set", () => {
+    expect(
+      timeOffIntro(
+        { userId: 'ann', year: 2026 },
+        { requestCount: 1, rows: [row()], teamsOnly: true },
+      ),
+    ).toBe("📄 Time off, your teams' requests, Ann, 2026: 1 request, 1 line.");
+  });
 });

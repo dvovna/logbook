@@ -68,6 +68,7 @@ export const timeOffIntro = (
   { requestCount, rows, teamsOnly }: ITimeOffMonthRows,
 ) => {
   const names = [
+    teamsOnly && "your teams' requests",
     userId && escapeMrkdwn(rows[0]?.personName ?? rows[0]?.email),
     teamId && escapeMrkdwn(rows[0]?.teamName),
     year && String(year),
@@ -75,7 +76,7 @@ export const timeOffIntro = (
     status && VACATION_STATUS_LABELS[status]?.label,
   ].filter((name): name is string => !!name);
 
-  return `📄 Time off, ${names.length ? names.join(', ') : teamsOnly ? "your teams' requests" : 'all requests'}: ${plural(requestCount, 'request', 'requests')}, ${plural(rows.length, 'line', 'lines')}.`;
+  return `📄 Time off, ${names.length ? names.join(', ') : 'all requests'}: ${plural(requestCount, 'request', 'requests')}, ${plural(rows.length, 'line', 'lines')}.`;
 };
 
 // One export at a time per person and filters.

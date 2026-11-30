@@ -142,8 +142,6 @@ describe('VacationRequestsExportService', () => {
 
   it('keeps a manager to their teams', async () => {
     scopeTeamFilter.mockResolvedValue(['team-a']);
-    findMany.mockResolvedValue([]);
-
     findMany.mockResolvedValue([
       requestOf({ start_date: '2026-06-01', end_date: '2026-06-01' }),
     ]);
@@ -205,6 +203,37 @@ describe('VacationRequestsExportService', () => {
       'Ann 2026-06-10',
       'Bob 2026-06-01',
       'Ann 2026-07-01',
+    ]);
+  });
+
+  it('keeps the lines of two people of one name apart', async () => {
+    const alexA = { id: 'a1', name: 'Alex', email: 'a@x.io', slack_id: 'U3' };
+    const alexB = { id: 'a2', name: 'Alex', email: 'b@x.io', slack_id: 'U4' };
+
+    findMany.mockResolvedValue([
+      requestOf({
+        start_date: '2026-06-01',
+        end_date: '2026-06-01',
+        user: alexB,
+      }),
+      requestOf({
+        start_date: '2026-06-02',
+        end_date: '2026-06-02',
+        user: alexA,
+      }),
+      requestOf({
+        start_date: '2026-06-03',
+        end_date: '2026-06-03',
+        user: alexB,
+      }),
+    ]);
+
+    const { rows } = await service().monthRows(viewer, {});
+
+    expect(rows.map((row) => `${row.email} ${row.fromDate}`)).toEqual([
+      'a@x.io 2026-06-02',
+      'b@x.io 2026-06-01',
+      'b@x.io 2026-06-03',
     ]);
   });
 });
