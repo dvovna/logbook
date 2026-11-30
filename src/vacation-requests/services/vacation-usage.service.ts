@@ -67,11 +67,23 @@ export class VacationsUsageService implements IVacationsUsageService {
       user.team_id,
       user.slack_team_id,
     );
-    const requestsFrom = (from: Date) =>
-      this.vacationPeriodUsageService.countedRequests(user, from, window.to, {
-        excludeRequestId,
-        ownRules,
-      });
+    // The request being edited is left out of the balance, but kept apart:
+    // a monthly policy's check compares the year with it and with its edit.
+    const requestsFrom = async (from: Date) => {
+      const counted = await this.vacationPeriodUsageService.countedRequests(
+        user,
+        from,
+        window.to,
+        { ownRules },
+      );
+
+      return {
+        requests: counted.filter(({ id }) => id !== excludeRequestId),
+        replaced: excludeRequestId
+          ? counted.find(({ id }) => id === excludeRequestId)
+          : undefined,
+      };
+    };
 
     const [requests, policy, balance] = await Promise.all([
       requestsFrom(window.from),
@@ -91,7 +103,7 @@ export class VacationsUsageService implements IVacationsUsageService {
     return {
       ...leaveBalanceOf({
         ...input,
-        requests: from < window.from ? await requestsFrom(from) : requests,
+        ...(from < window.from ? await requestsFrom(from) : requests),
       }),
       fileBalance: balance,
     };

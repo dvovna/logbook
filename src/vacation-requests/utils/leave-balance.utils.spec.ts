@@ -558,4 +558,75 @@ describe('monthly accrual', () => {
       ).toBeNull();
     });
   });
+
+  it("counts a file preview's comparison in tenths", () => {
+    expect(
+      countedOn(
+        input({
+          policy: { ...MONTHLY, vacation_days: 20, working_days: 20 },
+          requests: [],
+        }),
+        '2026-02-10',
+      )?.left.days,
+    ).toBe(3.3);
+  });
+
+  describe('accrualFailureOf, edits and file dates', () => {
+    // 24 days a year, all of them working ones: 2 a month.
+    const EVEN = { ...MONTHLY, working_days: 24 } as IVacationPolicyViewModel;
+
+    it('lets an edit through that makes a later shortfall smaller', () => {
+      const march = leave('2026-03-02', '2026-03-07');
+      // 10 days against 14 accrued by July, less March's 6: short by 2.
+      const july = leave('2026-07-01', '2026-07-10');
+      const basis = leaveBalanceOf({
+        ...input({ policy: EVEN, requests: [july], today: '2026-03-15' }),
+        replaced: march,
+      }).accrual!;
+
+      expect(
+        accrualFailureOf(basis, leave('2026-03-02', '2026-03-06')),
+      ).toBeNull();
+    });
+
+    it('refuses an edit that makes a later shortfall bigger', () => {
+      const march = leave('2026-03-02', '2026-03-03');
+      const july = leave('2026-07-01', '2026-07-10');
+      const basis = leaveBalanceOf({
+        ...input({ policy: EVEN, requests: [july], today: '2026-03-15' }),
+        replaced: march,
+      }).accrual!;
+
+      expect(
+        accrualFailureOf(basis, leave('2026-03-02', '2026-03-06')),
+      ).toMatchObject({ isCandidate: false, request: july });
+    });
+
+    // 40 days a year, 20 of them working; the file gives 10 working days
+    // left on Monday 16 March.
+    const crossing = (workingDaysLeft: number) =>
+      leaveBalanceOf({
+        ...input({
+          policy: { ...MONTHLY, vacation_days: 40, working_days: 20 },
+          requests: [],
+          today: '2026-03-15',
+          fileBalance: file({ balanceOn: '2026-03-16', workingDaysLeft }),
+        }),
+      }).accrual!;
+
+    // Friday 13 to Friday 20 March: 1 working day before the file's day,
+    // 5 from it.
+    const fridayToFriday = () => leave('2026-03-13', '2026-03-20');
+
+    it("takes a request's days from the file's date from the file's balance", () => {
+      expect(accrualFailureOf(crossing(10), fridayToFriday())).toBeNull();
+    });
+
+    it("refuses a request's days from the file's date beyond the file's balance", () => {
+      expect(accrualFailureOf(crossing(0), fridayToFriday())).toMatchObject({
+        unit: 'workingDays',
+        isCandidate: true,
+      });
+    });
+  });
 });

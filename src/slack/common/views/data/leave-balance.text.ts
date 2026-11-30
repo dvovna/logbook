@@ -1,9 +1,11 @@
+import { formatDays } from '@common/utils/format-days';
 import { formatDate } from '@common/utils/date.utils';
 import { IVacationLimits } from '@modules/vacation-requests/types/user-vacations-usage-info.interface';
 import { ILeaveBalance } from '@modules/vacation-requests/types/leave-balance.interface';
 import pluralize from 'pluralize';
 
-const signed = (value: number) => (value > 0 ? `+${value}` : `${value}`);
+const signed = (value: number) =>
+  value > 0 ? `+${formatDays(value)}` : formatDays(value);
 
 type Correction = NonNullable<IVacationLimits['correction']>;
 

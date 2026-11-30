@@ -71,6 +71,9 @@ export interface ILeaveBalanceInput {
   // What is available is what a monthly policy accrued by this day (today
   // by default), within the year.
   accruedOn?: Date;
+  // The request being edited as it stands, left out of `requests`: a
+  // monthly policy's check compares the year with it and with its edit.
+  replaced?: ICountedRequest;
 }
 
 // Annual leave in calendar and in working days, and bonus days (working
@@ -132,7 +135,7 @@ export const leaveBalanceOf = (
     limits: policy && limitsOf(policy, carried, allowance),
     accrual:
       policy?.accrual === Accrual.Monthly
-        ? accrualBasisOf(policy, year, carried, requests)
+        ? accrualBasisOf(policy, year, carried, requests, input.replaced)
         : null,
     usage: {
       [VacationType.AnnualLeave]: {
@@ -204,10 +207,12 @@ export const countedOn = (
   const before = takenIn(requests, year.start, dayBefore(on));
 
   return {
+    // In tenths, as a file gives them: a monthly policy's twelfths.
     left: {
-      days: allowance.days + carry.days - before.days,
-      workingDays:
+      days: toTenths(allowance.days + carry.days - before.days),
+      workingDays: toTenths(
         allowance.workingDays + carry.workingDays - before.workingDays,
+      ),
       bonusDays: allowance.bonusDays - before.bonusDays,
     },
     usedFrom: takenIn(requests, on, year.end),
@@ -463,6 +468,7 @@ const accrualBasisOf = (
   year: IYear,
   { carry, correction }: ICarried,
   requests: ICountedRequest[],
+  replaced: ICountedRequest | undefined,
 ): IAccrualBasis => ({
   start: year.start,
   end: year.end,
@@ -478,6 +484,7 @@ const accrualBasisOf = (
       request.endDate >= year.start &&
       request.startDate <= year.end,
   ),
+  replaced: replaced ?? null,
 });
 
 export interface IAccrualFailure {
@@ -509,32 +516,63 @@ export const accrualFailureOf = (
   const inYear = (request: ICountedRequest) =>
     request.endDate >= basis.start && request.startDate <= basis.end;
 
+  // A request's days in the year, in two parts when it runs over the day
+  // of a file balance that gave `unit`: the days before it take from what
+  // was accrued, the days from it from the file's balance.
+  const partsOf = (request: ICountedRequest, unit: IAccrualFailure['unit']) => {
+    const first = firstDayOf(request);
+    const end = request.endDate < basis.end ? request.endDate : basis.end;
+    const fileDay =
+      basis.correction?.[unit] === null || !basis.correction
+        ? null
+        : basis.correction.balanceOn;
+
+    return fileDay && first < fileDay && fileDay <= end
+      ? [
+          { from: first, to: dayBefore(fileDay) },
+          { from: fileDay, to: end },
+        ]
+      : [{ from: first, to: end }];
+  };
+
   const standing = (
     requests: ICountedRequest[],
     unit: IAccrualFailure['unit'],
   ) =>
     new Map(
       requests.filter(inYear).map((request) => {
-        const first = firstDayOf(request);
-        const fileUnit = basis.correction?.[unit];
-        const applies =
-          fileUnit !== null &&
-          fileUnit !== undefined &&
-          first >= basis.correction!.balanceOn;
-        const before = takenIn(requests, basis.start, dayBefore(first));
-        const left =
-          basis.yearly[unit] * shareOn(basis.start, first) +
-          basis.carry[unit] +
-          (applies ? fileUnit : 0) -
-          before[unit];
-        const takes = daysIn(request, basis.start, basis.end)[unit];
+        const parts = partsOf(request, unit).map(({ from, to }) => {
+          const fileUnit = basis.correction?.[unit];
+          const applies =
+            fileUnit !== null &&
+            fileUnit !== undefined &&
+            from >= basis.correction!.balanceOn;
+          const before = takenIn(requests, basis.start, dayBefore(from));
+          const left =
+            basis.yearly[unit] * shareOn(basis.start, from) +
+            basis.carry[unit] +
+            (applies ? fileUnit : 0) -
+            before[unit];
+          const takes = daysIn(request, from, to)[unit];
 
-        return [request, { takes, left, short: Math.max(0, takes - left) }];
+          return { takes, left, short: Math.max(0, takes - left) };
+        });
+        const worst = parts.reduce((a, b) => (b.short > a.short ? b : a));
+
+        return [
+          request,
+          { ...worst, short: parts.reduce((sum, part) => sum + part.short, 0) },
+        ];
       }),
     );
 
   for (const unit of ['days', 'workingDays'] as const) {
-    const without = standing(basis.requests, unit);
+    // The year as it stands, the request being edited in it, and with the
+    // candidate in its place.
+    const without = standing(
+      basis.replaced ? [...basis.requests, basis.replaced] : basis.requests,
+      unit,
+    );
     const withIt = standing([...basis.requests, candidate], unit);
     const own = withIt.get(candidate);
 

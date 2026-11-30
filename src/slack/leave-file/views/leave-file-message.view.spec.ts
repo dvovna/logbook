@@ -259,6 +259,27 @@ describe('LeaveFileMessageView', () => {
       ]);
     });
 
+    it("shows a monthly policy's counts with one decimal", () => {
+      const message = view.preview(
+        balances(
+          balancesPlan({
+            balances: [
+              balance('anna', {
+                daysLeft: 5,
+                counted: { days: 3.3, workingDays: 0, bonusDays: 0 },
+              }),
+            ],
+          }),
+        ),
+        balancesUpload,
+        TODAY,
+      );
+
+      expect(JSON.stringify(message)).toContain(
+        'Anna Novak: 5 days left, Logbook counts 3.3 → correction +1.7',
+      );
+    });
+
     it('shows only the vacation year changes of a file with only contract starts', () => {
       const message = view.preview(
         balances(
