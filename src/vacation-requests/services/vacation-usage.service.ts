@@ -20,7 +20,7 @@ interface IVacationsUsageService {
   getVacationPeriodUsage(
     user: IUserViewModel,
     date: Date,
-    options?: { excludeRequestId?: string },
+    options?: { excludeRequestId?: string; accruedOn?: Date },
   ): Promise<IVacationPeriodUsage>;
 }
 
@@ -46,7 +46,10 @@ export class VacationsUsageService implements IVacationsUsageService {
   public async getVacationPeriodUsage(
     user: IUserViewModel,
     date: Date,
-    { excludeRequestId }: { excludeRequestId?: string } = {},
+    {
+      excludeRequestId,
+      accruedOn,
+    }: { excludeRequestId?: string; accruedOn?: Date } = {},
   ): Promise<IVacationPeriodUsage> {
     const person = {
       contractStartDate: user.contract_start_date ?? null,
@@ -77,6 +80,7 @@ export class VacationsUsageService implements IVacationsUsageService {
     ]);
     const input = {
       ...person,
+      accruedOn,
       policy,
       fileBalance: balance && toFileBalance(balance),
     };

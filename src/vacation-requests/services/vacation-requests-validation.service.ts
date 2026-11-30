@@ -12,6 +12,8 @@ import EnvironmentVariable from '@common/enums/environment-variable.enum';
 import { getDateOnly } from '@common/utils/date.utils';
 import getDaysBetweenDates from '@common/utils/get-days-between-dates';
 import { getVacationPeriodsBetween } from '@modules/vacation-requests/utils/vacation-period.utils';
+import { accrualFailureOf } from '@modules/vacation-requests/utils/leave-balance.utils';
+import { formatDays } from '@common/utils/format-days';
 
 // A request's dates and its working days ('YYYY-MM-DD'), which the check
 // splits by vacation year.
@@ -144,8 +146,23 @@ export class VacationRequestsValidationService {
     const start = getDateOnly(startDate);
     const end = getDateOnly(endDate);
 
-    for (const { periodStart, periodEnd, usage, limits } of usageByPeriod) {
+    for (const {
+      periodStart,
+      periodEnd,
+      usage,
+      limits,
+      accrual,
+    } of usageByPeriod) {
       if (!limits) {
+        continue;
+      }
+
+      // A monthly policy's annual leave is checked by what is accrued by
+      // each request's first day; what is available today would refuse
+      // leave planned ahead.
+      if (accrual && vacationType === VacationType.AnnualLeave) {
+        this.checkAccrual(accrual, { start, end, workingDates });
+
         continue;
       }
 
@@ -206,6 +223,38 @@ export class VacationRequestsValidationService {
           return;
       }
     }
+  }
+
+  private checkAccrual(
+    basis: NonNullable<IVacationPeriodUsageData['accrual']>,
+    {
+      start,
+      end,
+      workingDates,
+    }: { start: string; end: string; workingDates: string[] },
+  ) {
+    const failure = accrualFailureOf(basis, {
+      id: 'candidate',
+      status: VacationRequestStatus.Pending,
+      type: VacationType.AnnualLeave,
+      startDate: start,
+      endDate: end,
+      workingDates,
+    });
+
+    if (!failure) {
+      return;
+    }
+
+    const unit = failure.unit === 'days' ? 'vacation' : 'working';
+    const { request, takes, left } = failure;
+
+    throw new ValidationError(
+      failure.isCandidate
+        ? `Not enough ${unit} days accrued by ${formatDate(request.startDate > basis.start ? request.startDate : basis.start)}. Requested: ${formatDays(takes)}, available by then: ${formatDays(Math.max(0, left))}`
+        : `This leaves too few ${unit} days for your time off from ${formatDateRange(request.startDate, request.endDate)}: it needs ${formatDays(takes)}, ${formatDays(Math.max(0, left))} would be accrued by then`,
+      'dates',
+    );
   }
 
   private validateVacationDaysUsage(

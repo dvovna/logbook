@@ -1,3 +1,5 @@
+import IVacationPolicyViewModel from '@modules/vacation-policies/types/vacation-policy.interface';
+import { leaveBalanceOf } from '@modules/vacation-requests/utils/leave-balance.utils';
 import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { ConfigService } from '@nestjs/config';
 import { VacationRequestsValidationService } from 'src/vacation-requests/services/vacation-requests-validation.service';
@@ -373,6 +375,101 @@ describe('VacationRequestsValidationService', () => {
                 correction: balance({ bonusDays: 0 }),
               }),
             ],
+          ),
+        ).not.toThrow();
+      });
+    });
+
+    describe('under a monthly policy', () => {
+      // 24 days a year, 12 of them working: 2 and 1 a month.
+      const MONTHLY = {
+        id: 'policy',
+        name: 'Monthly',
+        slack_team_id: SLACK_TEAM_ID,
+        vacation_days: 24,
+        working_days: 12,
+        carryover_days: 0,
+        bonus_days: 0,
+        accrual: Accrual.Monthly,
+      } as IVacationPolicyViewModel;
+
+      const weekdaysOf = (start: string, end: string) => {
+        const dates: string[] = [];
+
+        for (
+          const day = new Date(start);
+          day <= new Date(end);
+          day.setUTCDate(day.getUTCDate() + 1)
+        ) {
+          if (![0, 6].includes(day.getUTCDay())) {
+            dates.push(day.toISOString().slice(0, 10));
+          }
+        }
+
+        return dates;
+      };
+
+      const request = (startDate: string, endDate: string) => ({
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        workingDates: weekdaysOf(startDate, endDate),
+      });
+
+      const usageWith = (...taken: [string, string][]) =>
+        leaveBalanceOf({
+          contractStartDate: null,
+          carryoverDays: null,
+          createdAt: '2026-01-01',
+          policy: MONTHLY,
+          fileBalance: null,
+          date: new Date('2026-06-01'),
+          today: new Date('2026-03-01'),
+          requests: taken.map(([startDate, endDate]) => ({
+            id: startDate,
+            status: VacationRequestStatus.Approved,
+            type: VacationType.AnnualLeave,
+            startDate,
+            endDate,
+            workingDates: weekdaysOf(startDate, endDate),
+          })),
+        });
+
+      it('refuses annual leave beyond what is accrued by its first day', () => {
+        expect(() =>
+          service.checkDaysRequested(
+            request('2026-03-02', '2026-03-11'),
+            VacationType.AnnualLeave,
+            [usageWith()],
+          ),
+        ).toThrow(
+          new ValidationError(
+            'Not enough vacation days accrued by 2 Mar 2026. Requested: 10, available by then: 6',
+            'dates',
+          ),
+        );
+      });
+
+      it('refuses annual leave that leaves later time off short', () => {
+        expect(() =>
+          service.checkDaysRequested(
+            request('2026-03-02', '2026-03-04'),
+            VacationType.AnnualLeave,
+            [usageWith(['2026-07-06', '2026-07-10'])],
+          ),
+        ).toThrow(
+          new ValidationError(
+            'This leaves too few working days for your time off from 6–10 Jul 2026: it needs 5, 4 would be accrued by then',
+            'dates',
+          ),
+        );
+      });
+
+      it('takes leave planned ahead against its month, not today', () => {
+        expect(() =>
+          service.checkDaysRequested(
+            request('2026-11-02', '2026-11-13'),
+            VacationType.AnnualLeave,
+            [usageWith()],
           ),
         ).not.toThrow();
       });

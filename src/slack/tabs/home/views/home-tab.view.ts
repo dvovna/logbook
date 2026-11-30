@@ -1,3 +1,5 @@
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
+import { formatDays } from '@common/utils/format-days';
 import {
   VACATION_TYPE_LABELS,
   vacationTypeLabel,
@@ -439,7 +441,10 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
       type: 'section',
       text: {
         type: 'mrkdwn',
-        text: `${VACATION_TYPE_LABELS[VacationType.AnnualLeave].balance}: *${usage.available ?? 0} available* / ${limits.vacationDays} total${detailsText}`,
+        text:
+          limits.accrual === Accrual.Monthly
+            ? `${VACATION_TYPE_LABELS[VacationType.AnnualLeave].balance}: *${formatDays(usage.available ?? 0)} available now* / ${formatDays(limits.accrued.days)} of ${limits.vacationDays} accrued${detailsText}`
+            : `${VACATION_TYPE_LABELS[VacationType.AnnualLeave].balance}: *${usage.available ?? 0} available* / ${limits.vacationDays} total${detailsText}`,
       },
     } as AnyBlock;
   }
