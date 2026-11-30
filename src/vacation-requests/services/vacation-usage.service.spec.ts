@@ -170,7 +170,7 @@ describe('VacationsUsageService', () => {
       user,
       new Date('2027-01-01T00:00:00Z'),
       new Date('2027-12-31T00:00:00Z'),
-      { excludeRequestId: 'request-1', ownRules: expect.any(Promise) },
+      { ownRules: expect.any(Promise) },
     );
   });
 

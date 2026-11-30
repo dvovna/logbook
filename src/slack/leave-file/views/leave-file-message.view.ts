@@ -1,3 +1,4 @@
+import { formatDays } from '@common/utils/format-days';
 import { Injectable } from '@nestjs/common';
 import pluralize from 'pluralize';
 import VacationType from '@common/enums/vacation-type.enum';
@@ -82,7 +83,8 @@ const people = (count: number) => counted(count, 'person', 'people');
 const leaves = (count: number) => counted(count, 'leave', 'leaves');
 const amount = (count: number, unit: keyof ILeft) =>
   `${count} ${pluralize(UNIT_WORDS[unit], count)}`;
-const signed = (count: number) => (count > 0 ? `+${count}` : `${count}`);
+const signed = (count: number) =>
+  count > 0 ? `+${formatDays(count)}` : formatDays(count);
 
 const changesNothing = (preview: ILeaveFilePreview) =>
   preview.kind === LeaveFileKind.Balances
@@ -105,7 +107,7 @@ const correctionsOf = (balance: ILeaveBalancesPlan['balances'][number]) =>
     return count === null || count === logbook
       ? []
       : [
-          `${amount(count, unit)} left, Logbook counts ${logbook} → correction ${signed(count - logbook)}`,
+          `${amount(count, unit)} left, Logbook counts ${formatDays(logbook)} → correction ${signed(count - logbook)}`,
         ];
   });
 

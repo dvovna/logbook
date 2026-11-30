@@ -58,6 +58,8 @@ export interface IAccrualBasis {
   carry: { days: number; workingDays: number };
   correction: IVacationLimits['correction'];
   requests: ICountedRequest[];
+  // The request being edited as it stands, when one is.
+  replaced: ICountedRequest | null;
 }
 
 export interface IVacationPeriodUsageData {
