@@ -4,9 +4,11 @@ import { DAY_MS, getDateOnly } from '@common/utils/date.utils';
 import getDaysBetweenDates from '@common/utils/get-days-between-dates';
 import IVacationPolicyViewModel from '@modules/vacation-policies/types/vacation-policy.interface';
 import {
+  IAccrualBasis,
   IVacationLimits,
   IVacationPeriodUsageData,
 } from '@modules/vacation-requests/types/user-vacations-usage-info.interface';
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { ILeaveBalance } from '@modules/vacation-requests/types/leave-balance.interface';
 import {
   getCurrentVacationPeriod,
@@ -66,6 +68,9 @@ export interface ILeaveBalanceInput {
   // The balance is the one of the vacation year that holds `date`.
   date: Date;
   today: Date;
+  // What is available is what a monthly policy accrued by this day (today
+  // by default), within the year.
+  accruedOn?: Date;
 }
 
 // Annual leave in calendar and in working days, and bonus days (working
@@ -110,14 +115,25 @@ export const leaveBalanceOf = (
   const taken = takenIn(requests, year.start, year.end);
   const carried = policy ? carriedInto(input, policy, year) : NOTHING_CARRIED;
   const { carry, correction } = carried;
-  const allowance = policy ? allowanceOf(policy) : NO_ALLOWANCE;
-  // Shown as 0 when overspent.
-  const available = (days: number) => Math.max(0, days);
+  const accruedOn = clampTo(
+    getDateOnly(input.accruedOn ?? input.today),
+    year.start,
+    year.end,
+  );
+  const allowance = policy
+    ? allowanceOn(policy, year.start, accruedOn)
+    : NO_ALLOWANCE;
+  // Shown as 0 when overspent; a twelfth with one decimal.
+  const available = (days: number) => toTenths(Math.max(0, days));
 
   return {
     periodStart: year.periodStart,
     periodEnd: year.periodEnd,
-    limits: policy && limitsOf(policy, carried),
+    limits: policy && limitsOf(policy, carried, allowance),
+    accrual:
+      policy?.accrual === Accrual.Monthly
+        ? accrualBasisOf(policy, year, carried, requests)
+        : null,
     usage: {
       [VacationType.AnnualLeave]: {
         used: taken.days,
@@ -179,7 +195,7 @@ export const countedOn = (
   }
 
   const year = yearOf(input.contractStartDate, on);
-  const allowance = allowanceOf(policy);
+  const allowance = allowanceOn(policy, year.start, on);
   const { carry } = carriedInto(
     { ...input, fileBalance: null, date: new Date(on) },
     policy,
@@ -295,7 +311,13 @@ const carriedInto = (
     const current = toYear(period);
     const correction =
       fileBalance && current.start === balanceYear!.start
-        ? correctionIn(current, fileBalance, allowance, carry, requests)
+        ? correctionIn(
+            current,
+            fileBalance,
+            allowanceOn(policy, current.start, fileBalance.balanceOn),
+            carry,
+            requests,
+          )
         : null;
 
     if (current.start === year.start) {
@@ -359,10 +381,16 @@ const correctionIn = (
 const limitsOf = (
   policy: IVacationPolicyViewModel,
   { carry, correction }: ICarried,
+  accrued: ILeft,
 ): IVacationLimits => {
   const allowance = allowanceOf(policy);
 
   return {
+    accrual: policy.accrual ?? Accrual.Yearly,
+    accrued: {
+      days: toTenths(accrued.days),
+      workingDays: toTenths(accrued.workingDays),
+    },
     vacationDays: allowance.days,
     workingDays: allowance.workingDays,
     bonusDays: allowance.bonusDays,
@@ -378,6 +406,172 @@ const allowanceOf = (policy: IVacationPolicyViewModel): ILeft => ({
   workingDays: policy.working_days || 0,
   bonusDays: policy.bonus_days || 0,
 });
+
+// The allowance of a vacation year starting `start` given by `on`: all of it
+// under a yearly policy; under a monthly one a twelfth of the annual leave
+// for each month begun, the bonus days whole.
+const allowanceOn = (
+  policy: IVacationPolicyViewModel,
+  start: string,
+  on: string,
+): ILeft => {
+  const year = allowanceOf(policy);
+
+  if (policy.accrual !== Accrual.Monthly) {
+    return year;
+  }
+
+  const share = shareOn(start, on);
+
+  return {
+    days: year.days * share,
+    workingDays: year.workingDays * share,
+    bonusDays: year.bonusDays,
+  };
+};
+
+// The twelfths of a year starting `start` begun by `on`. A month from the
+// 31st begins on the last day of a shorter month.
+const shareOn = (start: string, on: string) => {
+  if (on < start) {
+    return 0;
+  }
+
+  let months = 1;
+
+  while (months < 12 && monthsAfter(start, months) <= on) {
+    months++;
+  }
+
+  return months / 12;
+};
+
+const monthsAfter = (start: string, months: number) => {
+  const [year, month, day] = start.split('-').map(Number);
+  const target = new Date(Date.UTC(year, month - 1 + months, 1));
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+
+  target.setUTCDate(Math.min(day, lastDay));
+
+  return target.toISOString().slice(0, 10);
+};
+
+const accrualBasisOf = (
+  policy: IVacationPolicyViewModel,
+  year: IYear,
+  { carry, correction }: ICarried,
+  requests: ICountedRequest[],
+): IAccrualBasis => ({
+  start: year.start,
+  end: year.end,
+  yearly: {
+    days: policy.vacation_days || 0,
+    workingDays: policy.working_days || 0,
+  },
+  carry,
+  correction,
+  requests: requests.filter(
+    (request) =>
+      request.type === VacationType.AnnualLeave &&
+      request.endDate >= year.start &&
+      request.startDate <= year.end,
+  ),
+});
+
+export interface IAccrualFailure {
+  unit: 'days' | 'workingDays';
+  request: ICountedRequest;
+  // The candidate itself fell short, or a later request it leaves short.
+  isCandidate: boolean;
+  // The request's days in the year, and what was left for them on its
+  // first day there.
+  takes: number;
+  left: number;
+}
+
+// A fraction of a day off: 20 × 7/12 must still take 11 whole days.
+const EPSILON = 1e-9;
+
+// Whether `candidate` fits a monthly policy's year (`basis`): every annual
+// leave request of the year, by its first day there, needs what was accrued
+// by that day, the carryover and a file balance's correction (from its day)
+// less what was taken before it. The candidate fails when it falls short,
+// or when it makes a later request fall short, or shorter, than without
+// it: a request already short is not the candidate's doing.
+export const accrualFailureOf = (
+  basis: IAccrualBasis,
+  candidate: ICountedRequest,
+): IAccrualFailure | null => {
+  const firstDayOf = (request: ICountedRequest) =>
+    request.startDate > basis.start ? request.startDate : basis.start;
+  const inYear = (request: ICountedRequest) =>
+    request.endDate >= basis.start && request.startDate <= basis.end;
+
+  const standing = (
+    requests: ICountedRequest[],
+    unit: IAccrualFailure['unit'],
+  ) =>
+    new Map(
+      requests.filter(inYear).map((request) => {
+        const first = firstDayOf(request);
+        const fileUnit = basis.correction?.[unit];
+        const applies =
+          fileUnit !== null &&
+          fileUnit !== undefined &&
+          first >= basis.correction!.balanceOn;
+        const before = takenIn(requests, basis.start, dayBefore(first));
+        const left =
+          basis.yearly[unit] * shareOn(basis.start, first) +
+          basis.carry[unit] +
+          (applies ? fileUnit : 0) -
+          before[unit];
+        const takes = daysIn(request, basis.start, basis.end)[unit];
+
+        return [request, { takes, left, short: Math.max(0, takes - left) }];
+      }),
+    );
+
+  for (const unit of ['days', 'workingDays'] as const) {
+    const without = standing(basis.requests, unit);
+    const withIt = standing([...basis.requests, candidate], unit);
+    const own = withIt.get(candidate);
+
+    if (own && own.short > EPSILON) {
+      return { unit, request: candidate, isCandidate: true, ...pick(own) };
+    }
+
+    const later = [...withIt.entries()]
+      .filter(([request]) => request !== candidate)
+      .sort(([a], [b]) => firstDayOf(a).localeCompare(firstDayOf(b)))
+      .find(
+        ([request, after]) =>
+          after.short > (without.get(request)?.short ?? 0) + EPSILON,
+      );
+
+    if (later) {
+      return {
+        unit,
+        request: later[0],
+        isCandidate: false,
+        ...pick(later[1]),
+      };
+    }
+  }
+
+  return null;
+};
+
+const pick = ({ takes, left }: { takes: number; left: number }) => ({
+  takes,
+  left,
+});
+
+const toTenths = (days: number) => Math.round(days * 10) / 10;
+
+const clampTo = (date: string, from: string, to: string) =>
+  date < from ? from : date > to ? to : date;
 
 // The leave from `from` to `to` (both included) that takes from a balance.
 // Bonus days count in working days: a Friday to Monday request takes 2.
