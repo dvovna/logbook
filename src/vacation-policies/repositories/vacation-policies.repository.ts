@@ -1,3 +1,4 @@
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { Injectable } from '@nestjs/common';
 import { BaseRepository } from '@common/repositories/base.repository';
 import { SqlRow } from '@common/types/sql-database.types';
@@ -34,6 +35,7 @@ export default class VacationPoliciesRepository extends BaseRepository<
       bonus_days: data.bonus_days,
       working_days: data.working_days,
       carryover_days: data.carryover_days,
+      accrual: data.accrual as Accrual,
       name: data.name,
       created_at: data.created_at,
       created_by: data.created_by,

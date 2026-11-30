@@ -81,6 +81,7 @@ export class VacationPolicyFormSubmitHandler extends BaseModalFormSubmitHandler<
         workingDays: data.working_days,
         bonusDays: data.bonus_days,
         carryoverDays: data.carryover_days,
+        accrual: data.accrual,
         slackTeamId: user.slack_team_id,
       },
       user,
@@ -103,6 +104,7 @@ export class VacationPolicyFormSubmitHandler extends BaseModalFormSubmitHandler<
         workingDays: data.working_days,
         bonusDays: data.bonus_days,
         carryoverDays: data.carryover_days,
+        accrual: data.accrual,
       },
       user,
     );
@@ -122,6 +124,7 @@ export class VacationPolicyFormSubmitHandler extends BaseModalFormSubmitHandler<
       working_days: data.working_days,
       bonus_days: data.bonus_days,
       carryover_days: data.carryover_days,
+      accrual: data.accrual,
     };
 
     return SlackViewResponseFactory.update(

@@ -1,3 +1,5 @@
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
+
 interface IVacationPolicyViewModel {
   id: string;
   name: string;
@@ -6,6 +8,7 @@ interface IVacationPolicyViewModel {
   vacation_days: number;
   carryover_days: number;
   bonus_days: number;
+  accrual: Accrual;
   created_at: string;
   updated_at: string;
   created_by: string | null;

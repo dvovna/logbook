@@ -5,6 +5,13 @@ import BaseModalView, {
   IBaseModalViewParams,
 } from '@modules/slack/common/views/base-modal.view';
 import { AnyBlock } from '@slack/web-api';
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
+import { ACCRUAL_LABELS } from '@modules/slack/common/views/data/labels';
+
+const accrualOptions = [Accrual.Yearly, Accrual.Monthly].map((accrual) => ({
+  text: { type: 'plain_text' as const, text: ACCRUAL_LABELS[accrual] },
+  value: accrual,
+}));
 
 export interface IVacationPolicyModalViewMetadata {
   id?: string | null;
@@ -19,6 +26,7 @@ interface IGetViewParams extends IBaseModalViewParams {
     working_days: number;
     bonus_days: number;
     carryover_days: number;
+    accrual: Accrual;
   };
 }
 
@@ -127,6 +135,19 @@ export class VacationPolicyModalView extends BaseModalView<
           type: 'plain_text',
           text: 'Max Carryover Days (from previous period)',
         },
+      },
+      {
+        type: 'input',
+        block_id: 'accrual_block',
+        element: {
+          type: 'radio_buttons',
+          action_id: 'accrual',
+          options: accrualOptions,
+          initial_option: accrualOptions.find(
+            ({ value }) => value === (initialData?.accrual ?? Accrual.Yearly),
+          ),
+        },
+        label: { type: 'plain_text', text: 'Annual leave is given' },
       },
       ...(errorMessage ? [this.getGeneralErrorBlock(errorMessage)] : []),
     ];

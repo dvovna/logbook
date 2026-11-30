@@ -1,3 +1,4 @@
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import VacationPoliciesRepository from '@modules/vacation-policies/repositories/vacation-policies.repository';
 import IVacationPolicyViewModel from '@modules/vacation-policies/types/vacation-policy.interface';
@@ -24,6 +25,7 @@ type IUpdateParams = {
   workingDays?: number;
   bonusDays?: number;
   carryoverDays?: number;
+  accrual?: Accrual;
   name?: string;
 };
 
@@ -34,6 +36,7 @@ type ICreatePolicyParams = {
   workingDays: number;
   bonusDays: number;
   carryoverDays: number;
+  accrual?: Accrual;
   isPrimary?: boolean;
 };
 
@@ -140,6 +143,7 @@ export default class VacationPoliciesService implements IVacationPoliciesService
         working_days: createParams.workingDays,
         bonus_days: createParams.bonusDays,
         carryover_days: createParams.carryoverDays,
+        ...(createParams.accrual ? { accrual: createParams.accrual } : {}),
         created_at: createdAt,
         updated_at: createdAt,
         created_by: user.id,
@@ -173,6 +177,7 @@ export default class VacationPoliciesService implements IVacationPoliciesService
       name,
       carryoverDays,
       workingDays,
+      accrual,
     }: IUpdateParams,
     user: IUserViewModel,
   ) {
@@ -185,6 +190,7 @@ export default class VacationPoliciesService implements IVacationPoliciesService
           ? { carryover_days: carryoverDays }
           : {}),
         ...(workingDays !== undefined ? { working_days: workingDays } : {}),
+        ...(accrual ? { accrual } : {}),
         ...(name ? { name } : {}),
         updated_by: user.id,
         updated_at: new Date().toISOString(),

@@ -1,3 +1,4 @@
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { MAX_POLICY_DAYS } from '@modules/vacation-policies/constants/policy-limits';
 import { z } from 'zod';
 import BaseValuesParser from '@modules/slack/common/parsers/base-values.parser';
@@ -35,6 +36,10 @@ const policyFormSchema = z
       .min(0, 'Bonus days cannot be negative')
       .max(MAX_POLICY_DAYS, `Bonus days cannot exceed ${MAX_POLICY_DAYS}`)
       .default(0),
+    accrual: z
+      .object({ value: z.nativeEnum(Accrual) })
+      .optional()
+      .transform((option) => option?.value ?? Accrual.Yearly),
   })
   .refine((data) => data.working_days <= data.vacation_days, {
     message: 'Working days cannot exceed calendar vacation days',
@@ -47,6 +52,7 @@ export interface IVacationPolicyFormData {
   working_days: number;
   carryover_days: number;
   bonus_days: number;
+  accrual: Accrual;
 }
 
 @Injectable()
@@ -72,6 +78,10 @@ export default class PolicyModalViewValuesParser extends BaseValuesParser<IVacat
       carryover_days: {
         blockId: 'carryover_days_block',
         type: ViewFieldType.Text,
+      },
+      accrual: {
+        blockId: 'accrual_block',
+        type: ViewFieldType.RadioButtons,
       },
     });
   }
