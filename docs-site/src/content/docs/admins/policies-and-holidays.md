@@ -22,6 +22,7 @@ A policy applies to a team through its rules: the company rules' policy, or the 
 | **Vacation Days (Working)** | The same leave in working days: weekends and the policy's enabled holidays don't count. At least 1, and no more than the calendar days |
 | **Bonus Days** | Days off on top of annual leave, in working days |
 | **Max Carryover Days (from previous period)** | The most days of annual leave that carry over to the next vacation year. Optional |
+| **Annual leave is given** | **At the start of the year**: the whole year's annual leave on the year's first day. **Monthly**: a twelfth of it at the start of each month of the vacation year. See [Monthly accrual](#monthly-accrual). |
 
 Each field takes up to 60 days.
 
@@ -49,6 +50,16 @@ Balances count per vacation year:
 - Without one, it is the calendar year.
 
 A request is checked against the year it falls in, not the current one. A request across the anniversary counts its days in each year. You set the contract start on [People](/logbook/docs/admins/people-and-roles/#team-contract-start-and-carryover).
+
+## Monthly accrual
+
+With **Annual leave is given** set to **Monthly**, a policy of 24 days a year gives 2 at the start of each month of the vacation year, the working days the same way (a policy of 20 working days gives 1.7 a month). The months count from the vacation year's start: the contract start anniversary, else 1 January. Bonus days still come whole at the start of the year. The Policies list says "accrued monthly" on such a policy.
+
+- **Home** shows what is available now and what is accrued so far: "Annual leave: *5.7 available now* / 8 of 24 accrued".
+- **A request** is checked against what is accrued by its first day, so time off can be planned ahead: in January, a July vacation can take what will be accrued by July. Each request of the year needs what was accrued by its first day, less the leave before it. A request that would leave a later one without its days is refused too: "This leaves too few working days for your time off from 6–10 Jul 2026: it needs 5, 4 would be accrued by then". A later request that was short already (after the policy turned monthly, say) doesn't block new ones.
+- **Carryover** is what was left at the year's end, as with a yearly policy: by then the whole year is accrued. Carryover counts in full from the year's first day.
+- **The approver's message** shows the balance after the request as of its first day.
+- **A leave balances file** gives what was accrued and not yet taken on its **Balance on** date; the months after it accrue on top.
 
 ## Carryover
 

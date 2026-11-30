@@ -27,7 +27,7 @@ Fill them in, in Excel, Google Sheets or a text editor, and drag them back into 
 
 ## Balances
 
-A balance is what the person has left on the **Balance on** date, before any leave from that date on. Fill **Days left** or **Working days left**, whichever your company counts in, and **Bonus days left** if your policy has bonus days.
+A balance is what the person has left on the **Balance on** date, before any leave from that date on. Under a policy that gives annual leave monthly, it is what was accrued and not yet taken on that date; the months after it accrue on top. Fill **Days left** or **Working days left**, whichever your company counts in, and **Bonus days left** if your policy has bonus days.
 
 - Leave in Logbook from the **Balance on** date on is taken from the balance as usual, including leave you import with the history file. Leave before that date doesn't change it.
 - When your number differs from what Logbook counts from the policy, the carried-over days and the leave it knows, the difference shows as a correction next to the balance on **Home** and on **People**. The person sees why their number is what it is.

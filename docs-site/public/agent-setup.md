@@ -81,6 +81,7 @@ Logbook has no file for policies, holidays and the company rules: the person ent
 | **Vacation Days (Working)** | The same leave in working days: at least 1, not more than the calendar days |
 | **Bonus Days** | Bonus days a year, in working days; 0 when there are none |
 | **Max Carryover Days (from previous period)** | The most annual leave that carries over; empty for none. One number: it caps the calendar days and the working days, each on its own |
+| **Annual leave is given** | **At the start of the year** (the default), or **Monthly** when the company accrues leave a twelfth a month. Under Monthly, a leave balances file's numbers are what was accrued and not yet taken on its date |
 
 Logbook checks annual leave against both the calendar and the working days. A company that counts in one unit only still fills both. For a company that counts working days, calendar days = working days × 7 ÷ 5, rounded up (20 working days are 28 calendar days). For a company that counts calendar days, working days = calendar days × 5 ÷ 7, rounded down (28 calendar days are 20 working days). Say that you worked the second number out, and let the person change it.
 
