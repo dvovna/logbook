@@ -1,6 +1,6 @@
 ---
 title: File formats
-description: The columns and rules of the files Logbook reads (leave balances and history, the team file, receipts) and writes (time report and billing snapshot CSVs, receipt archives).
+description: The columns and rules of the files Logbook reads (leave balances and history, the team file, receipts) and writes (time report, billing snapshot and time off CSVs, receipt archives).
 sidebar:
   order: 4
 ---
@@ -14,6 +14,7 @@ The files you send to Logbook, and the ones it sends you. You send a file in you
 | The team file | Logbook sends a template, you send it back | HR and admins | [Team file](/logbook/docs/admins/team-file/) |
 | Time report CSV | Logbook sends it | Everyone, for the time they see | [Time reports](/logbook/docs/finance/time-reports/) |
 | Billing snapshot CSV | Logbook sends it | Admin and Finance | [Billing](/logbook/docs/finance/billing/) |
+| Time off CSV | Logbook sends it | Admin, HR and managers, for the requests they see | [Approve time off](/logbook/docs/approvers/approve-time-off/#send-time-off-as-a-csv) |
 | A receipt (photo or PDF) | You send it | Everyone | [Send receipts](/logbook/docs/everyone/receipts/) |
 | A receipt's file, and a month's archive | Logbook sends it | Admin and Finance | [Receipts](/logbook/docs/finance/receipts/) |
 
@@ -172,9 +173,28 @@ The entries locked in one billing snapshot, one line each, sorted by date, perso
 | Amount | The amount the snapshot locked, rounded per entry so the lines add up to the snapshot's total. Empty without a rate. |
 | Currency | The snapshot's currency |
 
+## Time off CSV
+
+The requests **All requests** shows with its filters, one line per request and calendar month, sorted by month, person and first day. The name is `time-off.csv`, or `time-off-<year>.csv` with a year chosen; then only that year's months are in it.
+
+| Column | Value |
+| --- | --- |
+| Month | `YYYY-MM` |
+| Person | The person's name |
+| Email | The person's email |
+| Team | The request's team |
+| Type | `Annual leave`, `Bonus day`, `Sick leave`, `Unpaid leave` or `Other` |
+| From | The first day of the request in this month, `YYYY-MM-DD` |
+| To | The last day of the request in this month |
+| Calendar days | The days from From to To |
+| Working days | The same days without weekends and the holidays of the policy the team follows today |
+| Status | `Pending`, `Approved`, `Rejected` or `Canceled` |
+| Request from | The request's first day |
+| Request to | The request's last day |
+
 ## How Logbook writes CSV files
 
-The time report CSV, the billing snapshot CSV and the team and leave file templates are written so that a spreadsheet opens them as they are:
+The time report, billing snapshot and time off CSVs and the team and leave file templates are written so that a spreadsheet opens them as they are:
 
 | Rule | Value |
 | --- | --- |
