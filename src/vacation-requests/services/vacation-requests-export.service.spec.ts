@@ -70,9 +70,13 @@ describe('VacationRequestsExportService', () => {
       requestOf({ start_date: '2026-12-28', end_date: '2027-01-05' }),
     ]);
 
-    const { requestCount, rows } = await service().monthRows(viewer, {});
+    const { requestCount, rows, teamsOnly } = await service().monthRows(
+      viewer,
+      {},
+    );
 
     expect(requestCount).toBe(1);
+    expect(teamsOnly).toBe(false);
     expect(rows).toEqual([
       {
         month: '2026-12',
@@ -140,11 +144,16 @@ describe('VacationRequestsExportService', () => {
     scopeTeamFilter.mockResolvedValue(['team-a']);
     findMany.mockResolvedValue([]);
 
-    await service().monthRows(viewer, { teamId: 'team-b' });
+    findMany.mockResolvedValue([
+      requestOf({ start_date: '2026-06-01', end_date: '2026-06-01' }),
+    ]);
+
+    const result = await service().monthRows(viewer, {});
 
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({ teamIds: ['team-a'] }),
     );
+    expect(result.teamsOnly).toBe(true);
   });
 
   it('reads nothing for a manager of no team', async () => {
@@ -153,6 +162,7 @@ describe('VacationRequestsExportService', () => {
     await expect(service().monthRows(viewer, {})).resolves.toEqual({
       requestCount: 0,
       rows: [],
+      teamsOnly: true,
     });
     expect(findMany).not.toHaveBeenCalled();
   });

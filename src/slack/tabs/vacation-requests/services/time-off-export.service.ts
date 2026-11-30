@@ -12,6 +12,7 @@ import {
 import { VacationRequestsExportService } from '@modules/vacation-requests/services/vacation-requests-export.service';
 import {
   ITimeOffMonthRow,
+  ITimeOffMonthRows,
   IVacationExportFilters,
 } from '@modules/vacation-requests/types/vacation-export.types';
 
@@ -64,8 +65,7 @@ const plural = (count: number, one: string, many: string) =>
 // only, and every row of a filtered person or team carries them.
 export const timeOffIntro = (
   { userId, teamId, year, type, status }: IVacationExportFilters,
-  rows: ITimeOffMonthRow[],
-  requestCount: number,
+  { requestCount, rows, teamsOnly }: ITimeOffMonthRows,
 ) => {
   const names = [
     userId && escapeMrkdwn(rows[0]?.personName ?? rows[0]?.email),
@@ -75,7 +75,7 @@ export const timeOffIntro = (
     status && VACATION_STATUS_LABELS[status]?.label,
   ].filter((name): name is string => !!name);
 
-  return `📄 Time off, ${names.length ? names.join(', ') : 'all requests'}: ${plural(requestCount, 'request', 'requests')}, ${plural(rows.length, 'line', 'lines')}.`;
+  return `📄 Time off, ${names.length ? names.join(', ') : teamsOnly ? "your teams' requests" : 'all requests'}: ${plural(requestCount, 'request', 'requests')}, ${plural(rows.length, 'line', 'lines')}.`;
 };
 
 // One export at a time per person and filters.
@@ -131,8 +131,11 @@ export class TimeOffExportService implements OnModuleInit {
   }
 
   private async send(user: IUserViewModel, filters: IVacationExportFilters) {
-    const { requestCount, rows } =
-      await this.vacationRequestsExportService.monthRows(user, filters);
+    const result = await this.vacationRequestsExportService.monthRows(
+      user,
+      filters,
+    );
+    const { rows } = result;
 
     if (!rows.length) {
       await this.dmFileService.say(
@@ -144,7 +147,7 @@ export class TimeOffExportService implements OnModuleInit {
     }
 
     await this.dmFileService.send(user, {
-      intro: timeOffIntro(filters, rows, requestCount),
+      intro: timeOffIntro(filters, result),
       title: filters.year ? `Time off, ${filters.year}` : 'Time off',
       filename: filters.year ? `time-off-${filters.year}.csv` : 'time-off.csv',
       content: timeOffCsv(rows),

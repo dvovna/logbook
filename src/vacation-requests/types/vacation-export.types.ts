@@ -31,4 +31,6 @@ export interface ITimeOffMonthRow {
 export interface ITimeOffMonthRows {
   requestCount: number;
   rows: ITimeOffMonthRow[];
+  // The viewer sees only the teams they manage, and named none of them.
+  teamsOnly: boolean;
 }

@@ -54,9 +54,12 @@ describe('timeOffCsv', () => {
 
 describe('timeOffIntro', () => {
   it('says what all requests hold', () => {
-    expect(timeOffIntro({}, [row(), row()], 1)).toBe(
-      '📄 Time off, all requests: 1 request, 2 lines.',
-    );
+    expect(
+      timeOffIntro(
+        {},
+        { requestCount: 1, rows: [row(), row()], teamsOnly: false },
+      ),
+    ).toBe('📄 Time off, all requests: 1 request, 2 lines.');
   });
 
   it('names the filters', () => {
@@ -69,11 +72,20 @@ describe('timeOffIntro', () => {
           type: VacationType.AnnualLeave,
           status: VacationRequestStatus.Approved,
         },
-        [row({ personName: 'Ann <b>' })],
-        2,
+        {
+          requestCount: 2,
+          rows: [row({ personName: 'Ann <b>' })],
+          teamsOnly: false,
+        },
       ),
     ).toBe(
       '📄 Time off, Ann &lt;b&gt;, Alpha, 2026, Annual leave, Approved: 2 requests, 1 line.',
     );
+  });
+
+  it("says a manager's file holds their teams' requests", () => {
+    expect(
+      timeOffIntro({}, { requestCount: 1, rows: [row()], teamsOnly: true }),
+    ).toBe("📄 Time off, your teams' requests: 1 request, 1 line.");
   });
 });
