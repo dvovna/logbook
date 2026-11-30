@@ -175,7 +175,7 @@ The entries locked in one billing snapshot, one line each, sorted by date, perso
 
 ## Time off CSV
 
-The requests **All requests** shows with its filters, one line per request and calendar month, sorted by month, person and first day. The name is `time-off.csv`, or `time-off-<year>.csv` with a year chosen; then only that year's months are in it.
+The requests **All requests** shows with its filters, one line per request and calendar month, sorted by month, person (by name, then email) and first day. The name is `time-off.csv`, or `time-off-<year>.csv` with a year chosen; then only that year's months are in it.
 
 | Column | Value |
 | --- | --- |

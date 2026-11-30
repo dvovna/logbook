@@ -120,6 +120,7 @@ export class VacationRequestsExportService {
         (a.personName ?? a.email ?? '').localeCompare(
           b.personName ?? b.email ?? '',
         ) ||
+        (a.email ?? '').localeCompare(b.email ?? '') ||
         a.fromDate.localeCompare(b.fromDate),
     );
 
