@@ -88,7 +88,7 @@ Logbook tells HR (or the admins) of requests that have waited more than five day
 
 **All requests** has a **📄 Send CSV** button under its filters. Logbook sends you a CSV in your conversation with it, for payroll: the requests the filters on show match (person, team, year, type, status), one line per request and month. Time off from 29 December to 5 January is two lines, one for December's days and one for January's. With a year chosen, only that year's months are in the file.
 
-Working days are counted as balances count them today: weekends and the holidays of the policy the person's team follows are left out. A manager gets the requests of their teams only, as the screen shows them. See [Time off CSV](/logbook/docs/reference/file-formats/#time-off-csv) for the columns.
+Working days are counted as balances count them today: weekends and the holidays of the policy the request's team follows are left out. A manager gets the requests of their teams only, as the screen shows them, and the message says "your teams' requests". See [Time off CSV](/logbook/docs/reference/file-formats/#time-off-csv) for the columns.
 
 ## When a request or an approver changes
 

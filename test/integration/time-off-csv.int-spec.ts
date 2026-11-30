@@ -149,6 +149,10 @@ describe('Time off CSV', () => {
 
     await sendCsv(manager, await allRequests(manager));
 
+    expect(dmTexts(manager, since)).toEqual([
+      "📄 Time off, your teams' requests: 1 request, 1 line.",
+    ]);
+
     const [file] = files(manager, since);
 
     expect(

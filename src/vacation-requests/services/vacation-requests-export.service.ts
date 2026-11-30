@@ -38,9 +38,10 @@ export class VacationRequestsExportService {
   ): Promise<ITimeOffMonthRows> {
     const slackTeamId = user.slack_team_id;
     const teamIds = await this.teamsService.scopeTeamFilter(user, teamId);
+    const teamsOnly = !!teamIds && !teamId;
 
     if (teamIds && !teamIds.length) {
-      return { requestCount: 0, rows: [] };
+      return { requestCount: 0, rows: [], teamsOnly };
     }
 
     const [requests, rules] = await Promise.all([
@@ -56,7 +57,7 @@ export class VacationRequestsExportService {
     ]);
 
     if (!requests.length) {
-      return { requestCount: 0, rows: [] };
+      return { requestCount: 0, rows: [], teamsOnly };
     }
 
     const clip = year
@@ -122,6 +123,6 @@ export class VacationRequestsExportService {
         a.fromDate.localeCompare(b.fromDate),
     );
 
-    return { requestCount, rows };
+    return { requestCount, rows, teamsOnly };
   }
 }
