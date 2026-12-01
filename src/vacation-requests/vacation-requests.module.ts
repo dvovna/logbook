@@ -53,6 +53,7 @@ import { VacationRequestsExportService } from '@modules/vacation-requests/servic
     VacationPeriodUsageService,
     LeaveBalancesService,
     VacationRequestsExportService,
+    VacationRequestProcessingService,
   ],
 })
 export class VacationRequestsModule {}

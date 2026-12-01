@@ -33,6 +33,9 @@ interface IGetViewParams extends IBaseModalViewParams<
     } | null;
   };
   userRole?: UserRole;
+  // Above the fields of a person's own request: their balance and who it
+  // goes to.
+  intro?: AnyBlock[];
 }
 
 export interface IVacationRequestModalViewMetadata {
@@ -58,6 +61,7 @@ export class VacationRequestFormModalView extends BaseModalView<
     initialData,
     userRole,
     callbackId,
+    intro = [],
   }: IGetViewParams): AnyBlock[] {
     // Only the admin form lets HR and admins pick the user and the status. A
     // request from Home or `/vacations request` is the user's own, and its
@@ -68,6 +72,7 @@ export class VacationRequestFormModalView extends BaseModalView<
       ADMIN_VIEW_USER_ROLES.includes(userRole);
 
     return [
+      ...intro,
       ...(isAdminView ? this.getAdminViewBlocks(initialData) : []),
       {
         type: 'input',

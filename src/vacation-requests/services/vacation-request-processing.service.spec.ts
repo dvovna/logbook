@@ -347,6 +347,50 @@ describe('VacationRequestProcessingService', () => {
     expect(workflowService.create).not.toHaveBeenCalled();
   });
 
+  describe('previewApprovers', () => {
+    const requester = {
+      id: 'user-1',
+      slack_id: 'U_REQUESTER',
+      slack_team_id: SLACK_TEAM_ID,
+      team_id: 'team-1',
+    } as IUserViewModel;
+
+    it('names the levels a new request would go to', async () => {
+      teamRules.forTeam.mockResolvedValue(
+        rules({ hrApprovers: ['U_HR_1'], hrApproversRule: ApprovalRule.Any }),
+      );
+      usersByRole = {
+        [UserRole.Manager]: ['U_MANAGER'],
+        [UserRole.HR]: ['U_HR_1'],
+      };
+
+      await expect(service.previewApprovers(requester)).resolves.toEqual([
+        { name: 'Manager approval', slackIds: ['U_MANAGER'] },
+        { name: 'HR approval', slackIds: ['U_HR_1'] },
+      ]);
+    });
+
+    it('falls back to HR, never the requester', async () => {
+      teamRules.forTeam.mockResolvedValue(
+        rules({ team: null, managerApprovers: [], hrApprovers: [] }),
+      );
+      usersByRole = { [UserRole.HR]: ['U_HR_1', 'U_REQUESTER'] };
+
+      await expect(service.previewApprovers(requester)).resolves.toEqual([
+        { name: 'HR approval', slackIds: ['U_HR_1'] },
+      ]);
+    });
+
+    it('names nobody when nobody can approve', async () => {
+      teamRules.forTeam.mockResolvedValue(
+        rules({ managerApprovers: [], hrApprovers: [] }),
+      );
+      usersByRole = {};
+
+      await expect(service.previewApprovers(requester)).resolves.toEqual([]);
+    });
+  });
+
   it('sends the request of someone in no team to the level 2 of the company rules', async () => {
     teamRules.forTeam.mockResolvedValue(
       rules({
