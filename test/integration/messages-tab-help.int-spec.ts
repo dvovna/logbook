@@ -83,4 +83,20 @@ describe('Messages tab help', () => {
 
     expect(replies(since)).toEqual([]);
   });
+
+  it('leaves a message with files alone, whatever its subtype', async () => {
+    const since = t.slackApi.mark();
+
+    await say({ files: [{ id: 'F123' }] });
+
+    expect(replies(since)).toEqual([]);
+  });
+
+  it("reads nothing for the app's own messages", async () => {
+    const since = t.sql.mark();
+
+    await say({ bot_id: 'B123', user: 'U_THE_BOT' });
+
+    expect(t.sql.count(since).all.statements).toBe(0);
+  });
 });

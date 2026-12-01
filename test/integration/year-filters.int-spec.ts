@@ -103,4 +103,30 @@ describe('Year filters', () => {
       '2024',
     ]);
   });
+
+  it('lists a chosen holiday year once', async () => {
+    const policy = await workspace.addVacationPolicy({ name: 'Berlin' });
+    const holidays = await actOnTab(
+      t,
+      workspace,
+      admin,
+      await openAppHomeTab(t, workspace, admin, [NavigationActionId.Policies]),
+      PolicyTabViewActionId.ManagePolicyMenu,
+      `${PolicyTabViewActionId.EditHolidays}:${policy.id}`,
+    );
+
+    const chosen = await actOnTab(
+      t,
+      workspace,
+      admin,
+      holidays,
+      HolidaysTabViewActionId.ChangeYear,
+      '2026',
+    );
+
+    expect(yearsOf(chosen, HolidaysTabViewActionId.ChangeYear)).toEqual([
+      '2027',
+      '2026',
+    ]);
+  });
 });

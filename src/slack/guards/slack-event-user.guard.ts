@@ -23,6 +23,16 @@ export class SlackEventUserGuard implements CanActivate {
       return true;
     }
 
+    // A message.im event comes for every DM the app posts too: a bot's
+    // message, or one with a subtype (an edit, a file), needs nobody looked
+    // up.
+    if (
+      body.event?.type === 'message' &&
+      (body.event.bot_id || body.event.subtype)
+    ) {
+      return true;
+    }
+
     const slackUserId = this.getUserId(req);
 
     if (!slackUserId) {
