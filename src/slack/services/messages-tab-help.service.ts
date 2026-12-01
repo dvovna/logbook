@@ -12,6 +12,7 @@ export interface IMessageEvent {
   user?: string;
   subtype?: string;
   bot_id?: string;
+  files?: unknown[];
 }
 
 export const MESSAGES_TAB_HELP =
@@ -32,13 +33,14 @@ export class MessagesTabHelpService {
   ) {}
 
   // Only what a person typed in their DM with Logbook: not a file share, an
-  // edit or a deletion (they have a subtype), nor a bot's message, its own
-  // included.
+  // edit or a deletion (they have a subtype; a file may also come as a
+  // message with files and none), nor a bot's message, its own included.
   public answer(event: IMessageEvent, user: IUserViewModel | undefined) {
     if (
       event.channel_type !== 'im' ||
       event.subtype ||
       event.bot_id ||
+      event.files?.length ||
       !user?.is_active
     ) {
       return;

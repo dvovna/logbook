@@ -101,8 +101,10 @@ export class HolidaysTabService extends BaseTabService<
     metadata,
   }: IPublishHolidaysTabPublishParams) {
     const {
-      filters: { policyId, selectedYear = new Date().getFullYear() },
+      filters: { policyId, selectedYear: chosenYear },
     } = metadata;
+    // The select stores the option's text: "2026".
+    const selectedYear = Number(chosenYear) || new Date().getFullYear();
 
     const [countryHolidays, companyHolidays, policy, years] = await Promise.all(
       [

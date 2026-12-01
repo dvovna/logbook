@@ -81,4 +81,20 @@ describe('Log Time for HR and admins', () => {
       ViewCallbackId.AdminTimeEntry,
     );
   });
+
+  it('edits their own submitted or approved entry with the form that keeps its status', async () => {
+    const approved = await workspace.addTimeEntry(admin, website, {
+      status: 'approved',
+    });
+    const form = await openModalFrom(
+      t,
+      workspace,
+      admin,
+      await openAppHomeTab(t, workspace, admin, TIME_LOGS_TAB),
+      TimeEntriesTabViewActionId.ManageTimeEntryMenu,
+      `${TimeEntriesTabViewActionId.EditTimeEntry}:${approved.id}`,
+    );
+
+    expect(form.callback_id).toBe(ViewCallbackId.AdminTimeEntry);
+  });
 });

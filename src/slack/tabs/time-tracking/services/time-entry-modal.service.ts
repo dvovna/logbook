@@ -1,3 +1,4 @@
+import { TimeEntryStatus } from 'src/time-entries/enums/time-entry-status.enum';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { IOpenModalBaseParams } from '@modules/slack/common/services/base-tab.service';
 import { View } from '@slack/types';
@@ -6,6 +7,9 @@ import { TimeEntryFormModalView } from '@modules/slack/tabs/time-tracking/views/
 import { TimeEntriesService } from 'src/time-entries/services/time-entries.service';
 import { TimesheetWeekService } from 'src/time-entries/services/timesheet-week.service';
 import { isTimeEntriesAdmin } from 'src/time-entries/constants/time-entries-admin-roles';
+
+// What the owner's own form may change: it saves a draft.
+const OPEN_STATUSES = [TimeEntryStatus.Draft, TimeEntryStatus.Rejected];
 
 export interface ITimeEntryModalViewParams extends IOpenModalBaseParams {
   timeEntryId?: string;
@@ -53,10 +57,15 @@ export class TimeEntryModalService {
         initialData: timeEntry,
         userProjects: projects,
         // HR and admins log their own time with everyone's form; the one with
-        // a person field is for someone else's time.
+        // a person field and the status is for someone else's time, and for
+        // their own entry once it is submitted or approved: everyone's form
+        // saves a draft.
         callbackId:
           isTimeEntriesAdmin(user.role) &&
-          (forSomeone || (timeEntry && timeEntry.user_id !== user.id))
+          (forSomeone ||
+            (timeEntry &&
+              (timeEntry.user_id !== user.id ||
+                !OPEN_STATUSES.includes(timeEntry.status))))
             ? ViewCallbackId.AdminTimeEntry
             : ViewCallbackId.UserTimeEntry,
         errorMessage,
