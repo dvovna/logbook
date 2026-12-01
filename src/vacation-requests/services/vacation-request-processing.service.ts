@@ -1,3 +1,4 @@
+import { IEffectiveTeamRules } from '@modules/teams/types/effective-team-rules.interface';
 import { randomUUID } from 'node:crypto';
 import { todayIso } from '@common/utils/period-presets';
 import { fallbackApprovers } from '@modules/users/utils/fallback-approvers.utils';
@@ -234,10 +235,6 @@ export class VacationRequestProcessingService implements OnModuleInit {
       }),
       this.usersService.findAway(request.slack_team_id, todayIso()),
     ]);
-    const roleOf = new Map(
-      approvers.map(({ slack_id, role }) => [slack_id, role]),
-    );
-    const canDecide = new Set(roleOf.keys());
 
     const workflow: Omit<ICreateWorkflowParams, 'run'> = {
       requestId: request.id,
@@ -266,6 +263,86 @@ export class VacationRequestProcessingService implements OnModuleInit {
       },
     };
 
+    const { levels, fallback } = this.levelsFor({
+      rules,
+      approvers,
+      away,
+      requesterId: request.user!.id,
+      requesterSlackId: request.user!.slack_id,
+    });
+
+    if (levels.length) {
+      return { workflow: { ...workflow, levels }, fallback: null };
+    }
+
+    // Nobody its rules name can approve it, so it would wait forever: it goes
+    // to HR instead, or to the admins when there is no HR, and the requester
+    // is told so.
+    return {
+      workflow: fallback && {
+        ...workflow,
+        levels: [this.fallbackLevel(fallback)],
+      },
+      fallback: {
+        inTeam: Boolean(rules.team),
+        followsCompanyRules: rules.followsCompanyRules,
+        sentTo: fallback?.role ?? null,
+      },
+    };
+  }
+
+  // Who a new request of `user` would go to today, level by level, as the
+  // time off form names them before it is sent. Who is away isn't known
+  // yet: the dates aren't chosen.
+  public async previewApprovers(
+    user: IUserViewModel,
+  ): Promise<{ name: string; slackIds: string[] }[]> {
+    const [rules, approvers] = await Promise.all([
+      this.teamRulesService.forTeam(user.team_id, user.slack_team_id),
+      this.usersService.findMany({
+        slackTeamId: user.slack_team_id,
+        roles: [...MANAGER_ROLES],
+      }),
+    ]);
+    const { levels, fallback } = this.levelsFor({
+      rules,
+      approvers,
+      away: new Map(),
+      requesterId: user.id,
+      requesterSlackId: user.slack_id,
+    });
+    const planned = levels.length
+      ? levels
+      : fallback
+        ? [this.fallbackLevel(fallback)]
+        : [];
+
+    return planned.map(({ name, steps }) => ({
+      name: name ?? '',
+      slackIds: steps.map(({ slackUserId }) => slackUserId),
+    }));
+  }
+
+  // The levels a request's rules give, and when they give none, the HR or
+  // admins it goes to instead.
+  private levelsFor({
+    rules,
+    approvers,
+    away,
+    requesterId,
+    requesterSlackId,
+  }: {
+    rules: IEffectiveTeamRules;
+    approvers: IUserViewModel[];
+    away: ReadonlyMap<string, IAbsence>;
+    requesterId: string;
+    requesterSlackId: string;
+  }) {
+    const roleOf = new Map(
+      approvers.map(({ slack_id, role }) => [slack_id, role]),
+    );
+    const canDecide = new Set(roleOf.keys());
+
     // Nobody approves their own request: a team lead who is one of the
     // team's approvers is left out of their own request's levels. Neither
     // is anyone deactivated or without an approving role since the rules
@@ -274,8 +351,7 @@ export class VacationRequestProcessingService implements OnModuleInit {
     const whoCanDecide = (listed: string[]) => [
       ...new Set(
         listed.filter(
-          (slackId) =>
-            slackId !== request.user!.slack_id && canDecide.has(slackId),
+          (slackId) => slackId !== requesterSlackId && canDecide.has(slackId),
         ),
       ),
     ];
@@ -298,43 +374,33 @@ export class VacationRequestProcessingService implements OnModuleInit {
       ),
     ].filter((level): level is ICreateWorkflowLevelParams => level !== null);
 
-    if (levels.length) {
-      return { workflow: { ...workflow, levels }, fallback: null };
-    }
-
-    // Nobody its rules name can approve it, so it would wait forever: it goes
-    // to HR instead, or to the admins when there is no HR, and the requester
-    // is told so.
-    const fallback = this.findFallbackApprovers(request, approvers, away);
-
     return {
-      workflow: fallback && {
-        ...workflow,
-        levels: [
-          this.buildApproverLevel(
-            fallback.approvers,
-            ApprovalRule.Any,
-            fallback.role === UserRole.HR ? 'HR approval' : 'Admin approval',
-          )!,
-        ],
-      },
-      fallback: {
-        inTeam: Boolean(rules.team),
-        followsCompanyRules: rules.followsCompanyRules,
-        sentTo: fallback?.role ?? null,
-      },
+      levels,
+      fallback: levels.length
+        ? null
+        : this.findFallbackApprovers(requesterId, approvers, away),
     };
+  }
+
+  private fallbackLevel(fallback: {
+    role: UserRole;
+    approvers: string[];
+  }): ICreateWorkflowLevelParams {
+    return this.buildApproverLevel(
+      fallback.approvers,
+      ApprovalRule.Any,
+      fallback.role === UserRole.HR ? 'HR approval' : 'Admin approval',
+    )!;
   }
 
   // Everyone with the HR role, else every admin; never the requester
   // (fallbackApprovers, as for time entries). People on approved time off
   // are left out; when that leaves nobody, everyone is asked anyway.
   private findFallbackApprovers(
-    request: IVacationRequestViewModel,
+    ownerId: string,
     approvers: IUserViewModel[],
     away: ReadonlyMap<string, IAbsence>,
   ) {
-    const ownerId = request.user!.id;
     const fallback =
       fallbackApprovers(
         approvers.filter(({ slack_id }) => !away.has(slack_id)),
