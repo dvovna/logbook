@@ -4,6 +4,7 @@ enum SlackEventType {
   TeamJoin = 'team_join',
   UserChange = 'user_change',
   AppUninstalled = 'app_uninstalled',
+  Message = 'message',
 }
 
 export default SlackEventType;

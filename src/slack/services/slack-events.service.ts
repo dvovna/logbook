@@ -1,3 +1,7 @@
+import {
+  IMessageEvent,
+  MessagesTabHelpService,
+} from '@modules/slack/services/messages-tab-help.service';
 import { isPersonWithEmail } from '@modules/slack-communication/services/slack-users.service';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { JobsService } from '@common/jobs/jobs.service';
@@ -98,7 +102,8 @@ export type SlackEvent =
   | IHomeTabOpenedEvent
   | ITeamJoinEvent
   | IAppUninstalledEvent
-  | IUserChangeEvent;
+  | IUserChangeEvent
+  | IMessageEvent;
 
 export enum SlackEventJob {
   FileShared = 'slack-event-file-shared',
@@ -127,6 +132,7 @@ export default class SlackEventsService implements OnModuleInit {
     private readonly slackTeamService: SlackTeamsService,
     private readonly jobs: JobsService,
     private readonly eventReceipts: SlackEventReceiptsService,
+    private readonly messagesTabHelpService: MessagesTabHelpService,
   ) {}
 
   // Slack sends an event once and gets its answer at once, so the work runs
@@ -177,6 +183,10 @@ export default class SlackEventsService implements OnModuleInit {
         break;
       case SlackEventType.HomeTabOpened:
         this.handleHomeTapOpened(event, user);
+
+        break;
+      case SlackEventType.Message:
+        this.messagesTabHelpService.answer(event, user);
 
         break;
       case SlackEventType.TeamJoin:
