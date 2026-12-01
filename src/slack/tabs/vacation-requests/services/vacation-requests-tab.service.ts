@@ -1,3 +1,4 @@
+import { yearOptions } from '@common/utils/year-options';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PEOPLE_ADMIN_ROLES } from '@modules/users/utils/people-admin-roles';
 import BaseTabService, {
@@ -93,11 +94,12 @@ export class VacationRequestsTabService extends BaseTabService<
   }
 
   protected async getTabView(params: IPublishVacationRequestsTabViewParams) {
-    const userTeams = await this.getUserTeams(params.user);
-    const requests = await this.getVacationRequests(params);
-
-    const minYear = this.config.getOrThrow<number>(EnvironmentVariable.MinYear);
-    const maxYear = this.config.getOrThrow<number>(EnvironmentVariable.MaxYear);
+    const [userTeams, requests, years] = await Promise.all([
+      this.getUserTeams(params.user),
+      this.getVacationRequests(params),
+      this.vacationRequestsService.findYears(params.user.slack_team_id),
+    ]);
+    const chosenYear = Number(params.metadata?.filters?.year);
 
     return this.vacationRequestsTabViewService.getView(
       {
@@ -105,9 +107,10 @@ export class VacationRequestsTabService extends BaseTabService<
         userRole: params.user.role,
         requests,
         teams: userTeams,
-        years: Array.from(
-          { length: maxYear - minYear + 1 },
-          (_, index) => index + minYear,
+        years: yearOptions(
+          years,
+          new Date().getFullYear(),
+          chosenYear ? [chosenYear] : [],
         ),
       },
       params.metadata,

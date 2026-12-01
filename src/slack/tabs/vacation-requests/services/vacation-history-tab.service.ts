@@ -1,3 +1,4 @@
+import { yearOptions } from '@common/utils/year-options';
 import { VacationsUsageService } from '@modules/vacation-requests/services/vacation-usage.service';
 import { Injectable } from '@nestjs/common';
 import BaseTabService, {
@@ -87,14 +88,16 @@ export class VacationHistoryTabService extends BaseTabService<
   }
 
   protected async getTabView(params: IPublishVacationsHistoryTabViewParams) {
-    const [requests, upcoming, usage] = await Promise.all([
+    const [requests, upcoming, usage, years] = await Promise.all([
       this.getVacationRequests(params),
       this.getUpcoming(params.user),
       this.vacationsUsageService.getCurrentVacationPeriodUsage(params.user),
+      this.vacationRequestsService.findYears(
+        params.user.slack_team_id,
+        params.user.id,
+      ),
     ]);
-
-    const minYear = this.config.getOrThrow<number>(EnvironmentVariable.MinYear);
-    const maxYear = this.config.getOrThrow<number>(EnvironmentVariable.MaxYear);
+    const chosenYear = Number(params.metadata?.filters?.year);
 
     return this.vacationsHistoryTabView.getView(
       {
@@ -104,9 +107,10 @@ export class VacationHistoryTabService extends BaseTabService<
         upcoming,
         // Named only while the current year's balance is the file's.
         fileBalance: usage.limits?.correction ? usage.fileBalance : null,
-        years: Array.from(
-          { length: maxYear - minYear + 1 },
-          (_, index) => index + minYear,
+        years: yearOptions(
+          years,
+          new Date().getFullYear(),
+          chosenYear ? [chosenYear] : [],
         ),
       },
       params.metadata,

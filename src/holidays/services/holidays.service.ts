@@ -70,6 +70,10 @@ export default class HolidaysService implements IHolidaysService {
     private readonly transactions: TransactionService,
   ) {}
 
+  public findYears(slackTeamId: string, vacationPolicyId: string) {
+    return this.holidaysRepository.findYears(slackTeamId, vacationPolicyId);
+  }
+
   public async search(
     params: ISearchHolidaysParams,
   ): Promise<ISearchResult<IHolidayViewModel>> {

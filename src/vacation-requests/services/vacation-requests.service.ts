@@ -415,6 +415,10 @@ export class VacationRequestsService implements IVacationRequestsService {
     );
   }
 
+  public findYears(slackTeamId: string, userId?: string) {
+    return this.vacationRequestsRepository.findYears(slackTeamId, userId);
+  }
+
   // Of any status, as MAX_REQUESTS_PER_USER counts them.
   public countByUser(slackTeamId: string): Promise<Map<string, number>> {
     return this.vacationRequestsRepository.countByUser(slackTeamId);
