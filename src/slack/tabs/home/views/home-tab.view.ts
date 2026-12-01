@@ -1,9 +1,4 @@
-import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
-import { formatDays } from '@common/utils/format-days';
-import {
-  VACATION_TYPE_LABELS,
-  vacationTypeLabel,
-} from '@modules/slack/common/views/data/labels';
+import { vacationTypeLabel } from '@modules/slack/common/views/data/labels';
 import { SCREENS, ScreenId } from '@modules/slack/common/navigation/screens';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { formatDateRange, formatDayMonth } from '@common/utils/date.utils';
@@ -11,6 +6,7 @@ import { formatMoney } from '@common/utils/money.utils';
 import { monthLabel } from '@modules/receipts/utils/receipt-months';
 import { IReceiptsHomeSummary } from 'src/receipts/services/receipts-home.service';
 import { Injectable } from '@nestjs/common';
+import { balanceBlocks } from '@modules/slack/common/views/components/balance-blocks';
 import { AnyBlock } from '@slack/web-api';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { IVacationRequestViewModel } from '@modules/vacation-requests/types/vacation-request.interface';
@@ -20,7 +16,6 @@ import {
   IBaseTabViewParams,
 } from '@modules/slack/common/views/base-tab.view';
 import { SlackActionPermissionsService } from '@modules/slack/common/services/slack-action-permissions.service';
-import VacationType from '@common/enums/vacation-type.enum';
 import pluralize from 'pluralize';
 import { Divider } from '@modules/slack/common/views/components/separator';
 import { getDisplayTime } from '@common/utils/time.utils';
@@ -31,10 +26,6 @@ import { TeamsTabViewActionId } from '@modules/slack/tabs/teams/enums/teams-tab-
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
 import { ISetupProgress } from '@modules/slack/tabs/home/types/setup-progress.interface';
 import { ILeaveBalance } from '@modules/vacation-requests/types/leave-balance.interface';
-import {
-  correctionDetails,
-  fileBalanceLine,
-} from '@modules/slack/common/views/data/leave-balance.text';
 
 interface IGetViewParams extends IBaseTabViewParams {
   vacationUsageInfo: IVacationPeriodUsageData | null;
@@ -398,95 +389,6 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
     ];
   }
 
-  private buildAnnualLeaveBlock(
-    usage: IVacationPeriodUsageData['usage']['annual_leave'],
-    limits: IVacationPeriodUsageData['limits'],
-  ) {
-    const usedDays = usage.used ?? 0;
-    const workingUsed = usage.working_days_used ?? 0;
-
-    // Without a vacation policy (the team's or the company rules') nothing is
-    // limited: there is no balance to show, only what was taken.
-    if (!limits) {
-      return this.unlimitedLeaveBlock(
-        VACATION_TYPE_LABELS[VacationType.AnnualLeave].balance,
-        usedDays,
-      );
-    }
-
-    const details: string[] = [];
-
-    if (usedDays > 0) {
-      details.push(`*${usedDays}* used`);
-    }
-
-    if (workingUsed > 0 && workingUsed !== usedDays) {
-      details.push(`*${workingUsed}* working`);
-    }
-
-    if (limits.carryoverDays > 0) {
-      details.push(`+*${limits.carryoverDays}* carryover`);
-    }
-
-    details.push(
-      ...correctionDetails(limits.correction, {
-        days: true,
-        workingDays: true,
-      }),
-    );
-
-    const detailsText = details.length ? ` (${details.join(', ')})` : '';
-
-    return {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text:
-          limits.accrual === Accrual.Monthly
-            ? `${VACATION_TYPE_LABELS[VacationType.AnnualLeave].balance}: *${formatDays(usage.available ?? 0)} available now* / ${formatDays(limits.accrued.days)} of ${limits.vacationDays} accrued${detailsText}`
-            : `${VACATION_TYPE_LABELS[VacationType.AnnualLeave].balance}: *${usage.available ?? 0} available* / ${limits.vacationDays} total${detailsText}`,
-      },
-    } as AnyBlock;
-  }
-
-  private unlimitedLeaveBlock(title: string, used: number): AnyBlock {
-    return {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: `${title}: ${used > 0 ? `*${used}* used · ` : ''}no limit (no vacation policy applies to you)`,
-      },
-    };
-  }
-
-  private buildBonusDaysBlock(
-    usage: IVacationPeriodUsageData['usage']['bonus_day'],
-    limits: IVacationPeriodUsageData['limits'],
-  ) {
-    const used = usage.used ?? 0;
-
-    if (!limits) {
-      return this.unlimitedLeaveBlock(
-        VACATION_TYPE_LABELS[VacationType.BonusDay].balance,
-        used,
-      );
-    }
-
-    const details = [
-      ...(used > 0 ? [`*${used}* used`] : []),
-      ...correctionDetails(limits.correction, { bonusDays: true }),
-    ];
-    const detailsText = details.length ? ` (${details.join(', ')})` : '';
-
-    return {
-      type: 'section',
-      text: {
-        type: 'mrkdwn',
-        text: `${VACATION_TYPE_LABELS[VacationType.BonusDay].balance}: *${usage.available ?? 0} available* / ${limits.bonusDays} total${detailsText}`,
-      },
-    } as AnyBlock;
-  }
-
   private getVacationUsageBlocks(
     vacationsUsageInfo: IVacationPeriodUsageData | null,
     fileBalance: ILeaveBalance | null,
@@ -527,52 +429,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
       return blocks;
     }
 
-    blocks.push(
-      this.buildAnnualLeaveBlock(
-        vacationsUsageInfo.usage.annual_leave,
-        vacationsUsageInfo.limits,
-      ),
-    );
-
-    if (fileBalance && vacationsUsageInfo.limits?.correction) {
-      blocks.push({
-        type: 'context',
-        elements: [{ type: 'mrkdwn', text: fileBalanceLine(fileBalance) }],
-      });
-    }
-
-    if (
-      vacationsUsageInfo.usage.bonus_day.used > 0 ||
-      vacationsUsageInfo.usage.bonus_day.available > 0
-    ) {
-      blocks.push(
-        this.buildBonusDaysBlock(
-          vacationsUsageInfo.usage.bonus_day,
-          vacationsUsageInfo.limits,
-        ),
-      );
-    }
-
-    [
-      VacationType.SickLeave,
-      VacationType.UnpaidLeave,
-      VacationType.Other,
-    ].forEach((type) => {
-      const leave =
-        vacationsUsageInfo.usage[type as keyof typeof vacationsUsageInfo.usage];
-
-      if (leave.used > 0) {
-        const title = VACATION_TYPE_LABELS[type].balance;
-
-        blocks.push({
-          type: 'section',
-          text: {
-            type: 'mrkdwn',
-            text: `${title}: *${leave.used}* used`,
-          },
-        });
-      }
-    });
+    blocks.push(...balanceBlocks(vacationsUsageInfo, fileBalance));
 
     return blocks;
   }

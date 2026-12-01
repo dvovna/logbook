@@ -74,38 +74,55 @@ describe('VacationCommandService', () => {
       },
     });
 
-    const getText = () =>
-      (
-        slackCommunicationService.postEphemeral.mock.calls[0] as [
-          string,
-          { text: string },
-        ]
-      )[1].text;
+    const shown = () => {
+      const [, message] = slackCommunicationService.postEphemeral.mock
+        .calls[0] as [
+        string,
+        { text: string; blocks: { text?: { text: string } }[] },
+      ];
 
-    it('shows used days and "not limited" when the team has no policy', async () => {
+      return {
+        text: message.text,
+        lines: message.blocks.map((block) => block.text?.text),
+      };
+    };
+
+    it('answers with the balance as Home shows it, for a year without a policy', async () => {
       usageService.getCurrentVacationPeriodUsage.mockResolvedValue(
         usageData(null),
       );
 
       await service.handleCommand(VacationCommand.Usage, user);
 
-      // Same local-date format as the home tab, so the period doesn't shift
-      // by a day outside UTC.
-      expect(getText()).toContain('usage for 1 Jan – 31 Dec 2026');
-      expect(getText()).toContain('Used: 5 days');
-      expect(getText()).toContain('Remaining: not limited');
-      expect(getText()).not.toContain('Remaining: 19 days');
+      expect(shown().lines).toEqual([
+        '*🏝 Your time off, 1 Jan – 31 Dec 2026*',
+        'Annual leave: *5* used · no limit (no vacation policy applies to you)',
+        'Bonus days: no limit (no vacation policy applies to you)',
+        'Sick leave: *2* used',
+      ]);
     });
 
-    it('shows remaining days when the team has a policy', async () => {
+    it('answers with the balance as Home shows it, under a policy', async () => {
       usageService.getCurrentVacationPeriodUsage.mockResolvedValue(
-        usageData({ vacationDays: 24 }),
+        usageData({
+          vacationDays: 24,
+          bonusDays: 3,
+          carryoverDays: 0,
+          correction: null,
+          accrual: 'yearly',
+          accrued: { days: 24, workingDays: 20 },
+        }),
       );
 
       await service.handleCommand(VacationCommand.Usage, user);
 
-      expect(getText()).toContain('Remaining: 19 days');
-      expect(getText()).toContain('Working days remaining: 15 days');
+      expect(shown().lines).toEqual([
+        '*🏝 Your time off, 1 Jan – 31 Dec 2026*',
+        'Annual leave: *19 available* / 24 total (*5* used)',
+        'Bonus days: *3 available* / 3 total',
+        'Sick leave: *2* used',
+      ]);
+      expect(shown().text).toBe('Your time off, 1 Jan – 31 Dec 2026');
     });
   });
 
