@@ -1,7 +1,8 @@
 import { formatDateRange } from '@common/utils/date.utils';
 import { Injectable } from '@nestjs/common';
 import { VacationsUsageService } from '@modules/vacation-requests/services/vacation-usage.service';
-import { IVacationPeriodUsageData } from '@modules/vacation-requests/types/user-vacations-usage-info.interface';
+import { IVacationPeriodUsage } from '@modules/vacation-requests/types/user-vacations-usage-info.interface';
+import { balanceBlocks } from '@modules/slack/common/views/components/balance-blocks';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
@@ -104,35 +105,19 @@ export default class VacationCommandService {
     }
   }
 
-  private getUserVacationsInfoMessage(usageData: IVacationPeriodUsageData) {
-    const { usage, limits, periodStart, periodEnd } = usageData;
-    // Without a team vacation policy nothing is limited, so there is nothing to show as remaining.
-    const remaining = (days: number) =>
-      limits ? `${days} days` : 'not limited';
+  // The balance as Home shows it, in blocks; the text is the notification's.
+  private getUserVacationsInfoMessage(usageData: IVacationPeriodUsage) {
+    const title = `Your time off, ${formatDateRange(usageData.periodStart, usageData.periodEnd)}`;
 
     return {
-      text: `
-📊 Your vacation usage for ${formatDateRange(periodStart, periodEnd)}:
-
-${balanceTitle(VacationType.AnnualLeave)}:
-   • Used: ${usage.annual_leave.used} days
-   • Remaining: ${remaining(usage.annual_leave.available)}
-   • Working days used: ${usage.annual_leave.working_days_used}
-   • Working days remaining: ${remaining(usage.annual_leave.working_days_available)}
-
-${balanceTitle(VacationType.BonusDay)}:
-   • Used: ${usage.bonus_day.used} days
-   • Remaining: ${remaining(usage.bonus_day.available)}
-
-${balanceTitle(VacationType.SickLeave)}:
-   • Used: ${usage.sick_leave.used} days
-
-${balanceTitle(VacationType.UnpaidLeave)}:
-   • Used: ${usage.unpaid_leave.used} days
-
-${balanceTitle(VacationType.Other)}:
-   • Used: ${usage.other.used} days
-`,
+      text: title,
+      blocks: [
+        {
+          type: 'section',
+          text: { type: 'mrkdwn', text: `*🏝 ${title}*` },
+        },
+        ...balanceBlocks(usageData, usageData.fileBalance ?? null),
+      ],
     };
   }
 }
