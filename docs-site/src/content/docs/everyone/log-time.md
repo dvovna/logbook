@@ -20,6 +20,8 @@ The form closes and you see a notice such as "✅ Saved as a draft: 2h on Websit
 
 If you have no projects, the form says so. Ask an admin to add you or your team to a project.
 
+HR and admins log their own time with this same form, on any active project. To log time for someone else, they use **➕ Add Time Entry** on **⏱ Time logs**, whose form has a **User** field and a status.
+
 ## The week on My time
 
 **🕒 My time** opens on the current week. A line above the table says "Week of …" with the total and how many entries are drafts, submitted, approved or rejected. The table has one row per project with your hours for each day, and a total row. Saturday and Sunday show only when they hold time. A dash means no time.

@@ -23,10 +23,11 @@ Use this page to ask for time off, to understand who decides it, and to cancel a
    - On **Home**, click **🌴 Request time off**.
    - On **🌴 Time off**, click **➕ Request time off**.
    - In any Slack conversation, type `/vacations request`.
-2. Choose the **Start Date** and **End Date**.
-3. Pick a **Type**. It starts on **Annual leave**.
-4. Add a **Comment**. It is optional, except for the type **Other**, where it is required.
-5. Submit the form.
+2. Read what the form shows first: your balance, as Home shows it, and who the request goes to, for example "Goes to: @Max (Manager approval), then @Hanna (HR approval)". When nobody can approve it yet, it says so; the request then waits until someone can.
+3. Choose the **Start Date** and **End Date**.
+4. Pick a **Type**. It starts on **Annual leave**.
+5. Add a **Comment**. It is optional, except for the type **Other**, where it is required.
+6. Submit the form.
 
 ![The Time off request form: start date, end date, type and an optional comment](../../../assets/screens/request-time-off.png)
 
