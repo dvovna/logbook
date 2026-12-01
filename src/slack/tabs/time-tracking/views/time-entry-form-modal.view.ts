@@ -18,7 +18,6 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { toPlainTextOption } from '@modules/slack/common/utils/view.utils';
 import { ITimeEntryViewModel } from 'src/time-entries/types/time-entry';
 import { IUserProject } from 'src/projects/queries/get-user-projects.query';
-import { isTimeEntriesAdmin } from 'src/time-entries/constants/time-entries-admin-roles';
 
 interface IGetViewParams extends IBaseModalViewParams<
   ViewCallbackId.UserTimeEntry | ViewCallbackId.AdminTimeEntry
@@ -60,6 +59,7 @@ export class TimeEntryFormModalView extends BaseModalView<
     userProjects,
     errorMessage,
     user,
+    callbackId,
   }: IGetViewParams): AnyBlock[] {
     if (this.hasNoProjects({ initialData, userProjects })) {
       return [
@@ -73,7 +73,8 @@ export class TimeEntryFormModalView extends BaseModalView<
       ];
     }
 
-    const isAdminView = isTimeEntriesAdmin(user.role);
+    // Someone else's time: the person and the status are chosen.
+    const isAdminView = callbackId === ViewCallbackId.AdminTimeEntry;
     const userProjectOptions = this.getUserProjectOptions(userProjects);
     const defaultProjectOption =
       userProjectOptions.length === 1 ? userProjectOptions[0] : undefined;

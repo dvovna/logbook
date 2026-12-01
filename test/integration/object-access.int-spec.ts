@@ -895,12 +895,16 @@ describe('Access to objects by ID', () => {
       const admin = await workspace.addUser({ role: UserRole.Admin });
       const elsewhere = await t.createWorkspace();
       const stranger = await elsewhere.addUser();
+      // Time logs' Add Time Entry: the form with a person field.
       const form = await openModalFrom(
         t,
         workspace,
         admin,
-        await openAppHomeTab(t, workspace, admin),
-        HomeTabActionId.LogTime,
+        await openAppHomeTab(t, workspace, admin, [
+          NavigationActionId.Reports,
+          NavigationActionId.TimeLogs,
+        ]),
+        TimeEntriesTabViewActionId.AddTimeEntry,
       );
 
       const response = await submitForged(

@@ -10,6 +10,8 @@ import { isTimeEntriesAdmin } from 'src/time-entries/constants/time-entries-admi
 export interface ITimeEntryModalViewParams extends IOpenModalBaseParams {
   timeEntryId?: string;
   pageMetadata?: string;
+  // Time logs' Add Time Entry: Admin and HR log for someone else there.
+  forSomeone?: boolean;
 }
 
 @Injectable()
@@ -25,6 +27,7 @@ export class TimeEntryModalService {
     user,
     errorMessage,
     pageMetadata = '',
+    forSomeone = false,
   }: ITimeEntryModalViewParams): Promise<View> {
     const [projects, timeEntry] = await Promise.all([
       this.timesheetWeekService.allowedProjects(user),
@@ -49,9 +52,13 @@ export class TimeEntryModalService {
       {
         initialData: timeEntry,
         userProjects: projects,
-        callbackId: isTimeEntriesAdmin(user.role)
-          ? ViewCallbackId.AdminTimeEntry
-          : ViewCallbackId.UserTimeEntry,
+        // HR and admins log their own time with everyone's form; the one with
+        // a person field is for someone else's time.
+        callbackId:
+          isTimeEntriesAdmin(user.role) &&
+          (forSomeone || (timeEntry && timeEntry.user_id !== user.id))
+            ? ViewCallbackId.AdminTimeEntry
+            : ViewCallbackId.UserTimeEntry,
         errorMessage,
         user,
       },

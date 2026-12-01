@@ -23,6 +23,8 @@ import { TimeEntriesService } from 'src/time-entries/services/time-entries.servi
   allowedRoles: TIME_ENTRIES_ADMIN_ROLES,
 })
 export class AdminTimeEntryFormSubmitHandler extends BaseTimeEntryFormSubmitHandler<IAdminTimeEntryFormViewData> {
+  protected forSomeone = true;
+
   public constructor(
     timeEntryFormModalView: TimeEntryFormModalView,
     timeEntryModalService: TimeEntryModalService,

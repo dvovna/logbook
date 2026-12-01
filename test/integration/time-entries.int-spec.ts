@@ -97,6 +97,17 @@ describe('Time entries', () => {
       HomeTabActionId.LogTime,
     );
 
+  // Time logs' Add Time Entry: the form with a person field, for HR and
+  // admins logging someone else's time.
+  const openForSomeoneModal = async (user: Tables<'users'>) =>
+    openModalFrom(
+      t,
+      workspace,
+      user,
+      await openAppHomeTab(t, workspace, user, TIME_LOGS_TAB),
+      TimeEntriesTabViewActionId.AddTimeEntry,
+    );
+
   // The form a slash command opens: the one for `trigger_id` after it.
   const openWithLogCommand = async (user: Tables<'users'>) => {
     const since = t.slackApi.mark();
@@ -181,7 +192,7 @@ describe('Time entries', () => {
     it('shows an admin who and in which status the time is logged for', async () => {
       await workspace.assignToProject(website, { users: [admin] });
 
-      const modal = await openLogTimeModal(admin);
+      const modal = await openForSomeoneModal(admin);
 
       expect(modal.callback_id).toBe(ViewCallbackId.AdminTimeEntry);
       const userSelect = findAction(
@@ -204,7 +215,7 @@ describe('Time entries', () => {
           archived_at: new Date().toISOString(),
         });
 
-        const modal = await openLogTimeModal(viewer);
+        const modal = await openForSomeoneModal(viewer);
 
         expect(modal.callback_id).toBe(ViewCallbackId.AdminTimeEntry);
         expect(optionValues(modal, 'projectId')).toEqual([
@@ -301,7 +312,7 @@ describe('Time entries', () => {
       await workspace.assignToProject(website, { users: [admin] });
       // Design has no manager: its entries wait for HR.
       const hr = await workspace.addUser({ role: UserRole.HR });
-      const modal = await openLogTimeModal(admin);
+      const modal = await openForSomeoneModal(admin);
       const since = t.slackApi.mark();
 
       const suggestions = await t.slack
