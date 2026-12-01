@@ -130,6 +130,7 @@ export class VacationPoliciesTabService extends BaseTabService<VacationPoliciesT
           working_days: policy.working_days,
           bonus_days: policy.bonus_days,
           carryover_days: policy.carryover_days,
+          accrual: policy.accrual,
         },
         errorMessage,
       },

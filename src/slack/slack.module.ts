@@ -1,3 +1,5 @@
+import { MessagesTabHelpService } from '@modules/slack/services/messages-tab-help.service';
+import { CacheModule } from '@nestjs/cache-manager';
 import { ApprovalsModule } from '@modules/slack/approvals/approvals.module';
 import { MiddlewareConsumer, Module } from '@nestjs/common';
 import SlackOauthController from '@modules/slack/controllers/slack-oauth.controller';
@@ -53,6 +55,7 @@ import { LeaveFileModule } from 'src/leave-file/leave-file.module';
 import { ReceiptsSlackModule } from '@modules/slack/receipts/receipts-slack.module';
 @Module({
   imports: [
+    CacheModule.register(),
     TimeEntriesModule,
     DiscoveryModule,
     UsersModule,
@@ -102,6 +105,7 @@ import { ReceiptsSlackModule } from '@modules/slack/receipts/receipts-slack.modu
     SlackInteractionsService,
     SlackUserAccessService,
     SlackEventsService,
+    MessagesTabHelpService,
     FileUploadService,
     SlackPayloadParsePipe,
     UserOptionsService,

@@ -28,6 +28,9 @@ export abstract class BaseTimeEntryFormSubmitHandler<
   FormData,
   ITimeEntryViewModel
 > {
+  // Shown again with an error, the form keeps its kind.
+  protected forSomeone = false;
+
   protected readonly errorFields = {
     minutes: 'hours' as const,
     project: 'projectId' as const,
@@ -111,6 +114,7 @@ export abstract class BaseTimeEntryFormSubmitHandler<
         user,
         timeEntryId: metadata.id ?? undefined,
         pageMetadata: metadata.pageMetadata,
+        forSomeone: this.forSomeone,
       }),
     );
   }

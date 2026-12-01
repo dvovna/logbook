@@ -166,6 +166,7 @@ export class TimeEntriesTabService extends BaseTabService<TimeEntriesTabModalVie
       user,
       errorMessage,
       pageMetadata,
+      forSomeone: true,
     });
   }
 

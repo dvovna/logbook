@@ -40,6 +40,14 @@ Find what you see, then its cause and what to do. Some fixes are for whoever run
 
 **What to do:** ask HR or an admin. They turn a deactivated person back on in More → **People** → ⋯ → **Activate User**. Someone missing appears after the next daily import.
 
+## Logbook doesn't answer what I type in its Messages tab
+
+**What you see:** you write to Logbook in its **Messages** tab and nothing comes back.
+
+**Cause:** Logbook doesn't read messages: it answers typed text with a short help (where Home is, `/log` and `/vacations`), once an hour. A workspace that installed Logbook before it asked for `im:history` gets no help.
+
+**What to do:** use the **Home** tab, `/log` or `/vacations`. To get the help, whoever installed Logbook installs it again; see [An app created from an older manifest](/logbook/docs/self-hosting/install/#an-app-created-from-an-older-manifest).
+
 ## A CSV doesn't come with its message
 
 **What you see:** you asked for a CSV, or for a receipt's file or a month of receipts, and got "⚠️ I couldn't attach the file: Logbook doesn't have the permission to upload files in this workspace yet."

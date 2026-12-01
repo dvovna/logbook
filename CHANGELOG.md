@@ -4,6 +4,27 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-01
+
+Annual leave accrued monthly, time off as a CSV for payroll, and a clearer time off form. Update step: one database migration and the Slack app manifest again, see Running it.
+
+### Time off
+- A vacation policy can give annual leave monthly: **Annual leave is given** → **Monthly** gives a twelfth of the year's days at the start of each month of the vacation year (bonus days still come whole at its start). Home shows what is available now and what is accrued so far ("5.7 available now / 8 of 24 accrued"), and the Policies list says "accrued monthly".
+- Under a monthly policy a request is checked against what is accrued by its first day, so time off can be planned ahead, and one that would leave a later request without its days is refused too. Carryover is what was left at the year's end, as before. The approver's message shows the balance after the request as of its first day, and a leave balances file gives what was accrued and not yet taken on its date.
+- All requests has 📄 Send CSV: the requests its filters show, one line per request and month (time off over a month's end is two lines), with calendar and working days, for payroll. A manager gets their teams' requests, and the message says so. See Time off CSV in the file formats.
+- The time off form shows your balance, as Home does, and whom the request goes to ("Goes to: @Max (Manager approval), then @Hanna (HR approval)"), or that nobody can approve it yet.
+- `/vacations usage` answers with Home's balance: what is available and its total, and under a monthly policy what is accrued.
+- The year filters of Time off, All requests and Holidays list the years that have data and the current one, and a chosen holiday year once.
+
+### Time
+- HR and admins log their own time with the same form as everyone, on any active project; ➕ Add Time Entry on ⏱ Time logs stays the way to log time for someone else. Editing their own submitted or approved entry keeps its status.
+
+### Messages
+- Logbook answers what people type in its Messages tab with a short help (where Home is, `/log` and `/vacations`), at most once an hour. It needs the new `im:history` scope; until the app is installed again, typed text gets no answer.
+
+### Running it
+- Update step: one database migration and the Slack app manifest again. `20261130191414_policy_accrual` adds `vacation_policies.accrual` (`yearly` by default, so every policy gives its leave as before). The manifest adds the `im:history` scope and the `message.im` event: apply it (`pnpm slack:app update`) and install the app again in every workspace through `/api/slack/install`.
+
 ## [0.8.0] - 2026-11-16
 
 People can cancel their approved time off before it starts. Update step: none, only the new image.

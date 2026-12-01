@@ -23,10 +23,11 @@ Use this page to ask for time off, to understand who decides it, and to cancel a
    - On **Home**, click **🌴 Request time off**.
    - On **🌴 Time off**, click **➕ Request time off**.
    - In any Slack conversation, type `/vacations request`.
-2. Choose the **Start Date** and **End Date**.
-3. Pick a **Type**. It starts on **Annual leave**.
-4. Add a **Comment**. It is optional, except for the type **Other**, where it is required.
-5. Submit the form.
+2. Read what the form shows first: your balance, as Home shows it, and who the request goes to, for example "Goes to: @Max (Manager approval), then @Hanna (HR approval)". When nobody can approve it yet, it says so; the request then waits until someone can.
+3. Choose the **Start Date** and **End Date**.
+4. Pick a **Type**. It starts on **Annual leave**.
+5. Add a **Comment**. It is optional, except for the type **Other**, where it is required.
+6. Submit the form.
 
 ![The Time off request form: start date, end date, type and an optional comment](../../../assets/screens/request-time-off.png)
 
@@ -37,6 +38,7 @@ The form closes and Home, or **Time off** if you started there, shows "✅ Vacat
 - Pending and approved requests count. Rejected and canceled ones don't.
 - Annual leave counts calendar days and working days. Both must fit your balance. Bonus days count working days only. Weekends and your policy's holidays are not working days.
 - If you request more than you have, the form says "Not enough vacation days" (or "working" or "bonus" days) under the end date, with what you asked for and what is available.
+- If your policy gives annual leave monthly, Home shows what is **available now**, and a request is checked against what will be accrued by its first day: "Not enough vacation days accrued by 2 Mar 2026". See [Monthly accrual](/logbook/docs/admins/policies-and-holidays/#monthly-accrual).
 - Two pending or approved requests can't cover the same day.
 - You get your balance from the vacation policy of your team, or of the company rules. With no policy, Logbook only tracks what you take and checks no balance. Home shows "no limit".
 

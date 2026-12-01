@@ -1650,6 +1650,7 @@ export type Database = {
       };
       vacation_policies: {
         Row: {
+          accrual: string;
           bonus_days: number;
           carryover_days: number;
           created_at: string;
@@ -1664,6 +1665,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          accrual?: string;
           bonus_days?: number;
           carryover_days?: number;
           created_at?: string;
@@ -1677,6 +1679,7 @@ export type Database = {
           working_days?: number;
         };
         Update: {
+          accrual?: string;
           bonus_days?: number;
           carryover_days?: number;
           created_at?: string;

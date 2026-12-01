@@ -26,4 +26,18 @@ export class HolidaysRepository extends BaseRepository<
       updated_by: row.updated_by,
     };
   };
+
+  // The years a policy has holidays in, for a year filter.
+  public async findYears(
+    slackTeamId: string,
+    vacationPolicyId: string,
+  ): Promise<number[]> {
+    const rows = await this.selectInWorkspace(slackTeamId)
+      .select('year')
+      .distinct()
+      .where('vacation_policy_id', '=', vacationPolicyId)
+      .execute();
+
+    return rows.map(({ year }) => year);
+  }
 }

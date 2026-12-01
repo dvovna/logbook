@@ -18,6 +18,7 @@ import { TimeOffContextService } from '@modules/vacation-requests/services/time-
 import { LeaveBalancesRepository } from '@modules/vacation-requests/repositories/leave-balances.repository';
 import { LeaveBalancesService } from '@modules/vacation-requests/services/leave-balances.service';
 import { ApproverAbsenceTriggerService } from '@modules/vacation-requests/services/approver-absence-trigger.service';
+import { VacationRequestsExportService } from '@modules/vacation-requests/services/vacation-requests-export.service';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { ApproverAbsenceTriggerService } from '@modules/vacation-requests/servic
     LeaveBalancesRepository,
     LeaveBalancesService,
     ApproverAbsenceTriggerService,
+    VacationRequestsExportService,
   ],
   exports: [
     VacationRequestsService,
@@ -50,6 +52,8 @@ import { ApproverAbsenceTriggerService } from '@modules/vacation-requests/servic
     VacationDaysCalculationService,
     VacationPeriodUsageService,
     LeaveBalancesService,
+    VacationRequestsExportService,
+    VacationRequestProcessingService,
   ],
 })
 export class VacationRequestsModule {}

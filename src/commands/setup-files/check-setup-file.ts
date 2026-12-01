@@ -1,3 +1,4 @@
+import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { TimeReminder } from '@modules/users/enums/time-reminder.enum';
 import { BadRequestException } from '@nestjs/common';
 import UserRole from '@common/enums/user-role.enum';
@@ -74,6 +75,7 @@ const POLICY: IVacationPolicyViewModel = {
   vacation_days: 0,
   carryover_days: 0,
   bonus_days: 0,
+  accrual: Accrual.Yearly,
   created_at: '',
   updated_at: '',
   created_by: null,

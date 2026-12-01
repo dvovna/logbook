@@ -1,3 +1,4 @@
+import { yearOptions } from '@common/utils/year-options';
 import { Injectable } from '@nestjs/common';
 import VacationPoliciesService from '@modules/vacation-policies/services/vacation-policies.service';
 import ConfirmationModalView from '@modules/slack/common/views/components/confirmation-modal.view';
@@ -100,34 +101,36 @@ export class HolidaysTabService extends BaseTabService<
     metadata,
   }: IPublishHolidaysTabPublishParams) {
     const {
-      filters: { policyId, selectedYear = new Date().getFullYear() },
+      filters: { policyId, selectedYear: chosenYear },
     } = metadata;
+    // The select stores the option's text: "2026".
+    const selectedYear = Number(chosenYear) || new Date().getFullYear();
 
-    const [countryHolidays, companyHolidays, policy] = await Promise.all([
-      this.holidaysService.search({
-        filters: {
+    const [countryHolidays, companyHolidays, policy, years] = await Promise.all(
+      [
+        this.holidaysService.search({
+          filters: {
+            slackTeamId: user.slack_team_id,
+            year: selectedYear,
+            vacationPolicyId: policyId,
+            isCompanyCustom: false,
+          },
+          page: metadata.page,
+          orderBy: ['date:asc'],
+        }),
+        this.holidaysService.findMany({
           slackTeamId: user.slack_team_id,
           year: selectedYear,
           vacationPolicyId: policyId,
-          isCompanyCustom: false,
-        },
-        page: metadata.page,
-        orderBy: ['date:asc'],
-      }),
-      this.holidaysService.findMany({
-        slackTeamId: user.slack_team_id,
-        year: selectedYear,
-        vacationPolicyId: policyId,
-        isCompanyCustom: true,
-      }),
-      this.vacationPoliciesService.findOneWithValidation({
-        id: policyId,
-        slackTeamId: user.slack_team_id,
-      }),
-    ]);
-
-    const minYear = this.config.getOrThrow<number>(EnvironmentVariable.MinYear);
-    const maxYear = this.config.getOrThrow<number>(EnvironmentVariable.MaxYear);
+          isCompanyCustom: true,
+        }),
+        this.vacationPoliciesService.findOneWithValidation({
+          id: policyId,
+          slackTeamId: user.slack_team_id,
+        }),
+        this.holidaysService.findYears(user.slack_team_id, policyId),
+      ],
+    );
 
     return this.holidaysTabViewService.getView(
       {
@@ -138,10 +141,11 @@ export class HolidaysTabService extends BaseTabService<
         policyName: policy.name,
         policyId,
         selectedYear,
-        years: Array.from(
-          { length: maxYear - minYear + 1 },
-          (_, index) => index + minYear,
-        ),
+        // Next year's holidays are often imported in December.
+        years: yearOptions(years, new Date().getFullYear(), [
+          new Date().getFullYear() + 1,
+          selectedYear,
+        ]),
       },
       {
         ...metadata,

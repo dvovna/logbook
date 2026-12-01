@@ -241,8 +241,9 @@ describe('/vacations', () => {
 
       const reply = await ephemeralReply(await command('usage'));
 
-      expect(reply).toContain('Used: 5 days');
-      expect(reply).toContain('Remaining: not limited');
+      expect(reply).toContain(
+        'Annual leave: *5* used · no limit (no vacation policy applies to you)',
+      );
     });
   });
 });

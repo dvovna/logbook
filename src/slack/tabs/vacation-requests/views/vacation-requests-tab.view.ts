@@ -96,6 +96,17 @@ export class VacationRequestsTabView extends BaseTabView<
     const filters = metadata?.filters;
 
     blocks.push(...this.getFiltersBlocks(teams, years, filters));
+    blocks.push({
+      type: 'actions',
+      block_id: 'requests_export',
+      elements: [
+        {
+          type: 'button',
+          text: { type: 'plain_text', text: '📄 Send CSV', emoji: true },
+          action_id: VacationRequestsTabViewActionId.SendCsv,
+        },
+      ],
+    });
 
     blocks.push(...this.getRequestsListBlocks(requests, userRole, userId));
 
