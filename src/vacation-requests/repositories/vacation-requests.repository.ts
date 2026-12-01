@@ -61,6 +61,40 @@ export class VacationRequestsRepository extends BaseRepository<
   };
 
   // How many requests each person of the workspace has, of any status.
+  // The years the workspace's (or one person's) requests touch, for a year
+  // filter.
+  public async findYears(
+    slackTeamId: string,
+    userId?: string,
+  ): Promise<number[]> {
+    let query = this.selectInWorkspace(slackTeamId)
+      .select([
+        sql<number>`extract(year from start_date)::int`.as('start_year'),
+        sql<number>`extract(year from end_date)::int`.as('end_year'),
+      ])
+      .distinct();
+
+    if (userId) {
+      query = query.where('user_id', '=', userId);
+    }
+
+    const rows = await query.execute();
+
+    return [
+      ...new Set(
+        rows.flatMap(({ start_year, end_year }) => {
+          const years: number[] = [];
+
+          for (let year = start_year; year <= end_year; year++) {
+            years.push(year);
+          }
+
+          return years;
+        }),
+      ),
+    ];
+  }
+
   public async countByUser(slackTeamId: string): Promise<Map<string, number>> {
     const rows = await this.selectInWorkspace(slackTeamId)
       .select((eb) => ['user_id', eb.fn.countAll<number>().as('count')])
