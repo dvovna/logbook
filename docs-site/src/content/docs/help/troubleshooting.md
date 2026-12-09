@@ -44,9 +44,9 @@ Find what you see, then its cause and what to do. Some fixes are for whoever run
 
 **What you see:** you write to Logbook in its **Messages** tab and nothing comes back.
 
-**Cause:** Logbook doesn't read messages: it answers typed text with a short help (where Home is, `/log` and `/vacations`), once an hour. A workspace that installed Logbook before it asked for `im:history` gets no help.
+**Cause:** Logbook doesn't read messages. The Messages tab is where it sends you news and where you send it files: receipts, and for HR and admins team and leave files.
 
-**What to do:** use the **Home** tab, `/log` or `/vacations`. To get the help, whoever installed Logbook installs it again; see [An app created from an older manifest](/logbook/docs/self-hosting/install/#an-app-created-from-an-older-manifest).
+**What to do:** use the **Home** tab, `/log` or `/vacations`.
 
 ## A CSV doesn't come with its message
 

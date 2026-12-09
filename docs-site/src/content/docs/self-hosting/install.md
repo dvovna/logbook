@@ -127,17 +127,14 @@ Installing again later (for example after an update adds scopes) only replaces t
 
 ## An app created from an older manifest
 
-Two scopes came after the first installs:
+`files:write` came after the first installs: Logbook sends files with it (the CSV exports, a receipt's file and a month's receipts). If your Slack app was created from an older manifest:
 
-- `files:write`: the files Logbook sends (the CSV exports, a receipt's file and a month's receipts).
-- `im:history`, with the `message.im` event: Logbook answers what people type in its **Messages** tab with a short help.
-
-If your Slack app was created from an older manifest:
-
-1. Update the app from the current manifest (`pnpm slack:app update`), or add the scopes under "OAuth & Permissions" → "Bot Token Scopes" and `message.im` under "Event Subscriptions".
+1. Update the app from the current manifest (`pnpm slack:app update`), or add the scope under "OAuth & Permissions" → "Bot Token Scopes".
 2. Install the app again in every workspace through `/api/slack/install`.
 
-Until a workspace does, a CSV comes as a message that asks for it, and so does a receipt file, and what people type in the Messages tab gets no answer.
+Until a workspace does, a CSV comes as a message that asks for it, and so does a receipt file.
+
+The 0.9.0 manifest also asked for `im:history` and the `message.im` event, which later versions don't use. Apply the current manifest to drop them; Logbook ignores the event until you do.
 
 ## Next
 

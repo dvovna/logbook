@@ -1,4 +1,3 @@
-import { MessagesTabHelpService } from '@modules/slack/services/messages-tab-help.service';
 import { TimeReminder } from '@modules/users/enums/time-reminder.enum';
 import { Logger } from '@nestjs/common';
 import {
@@ -106,7 +105,6 @@ describe('SlackEventsService', () => {
           void startInBackground(work),
       } as unknown as TransactionService),
       { takeOnce } as unknown as SlackEventReceiptsService,
-      { answer: jest.fn() } as unknown as MessagesTabHelpService,
     );
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     service.onModuleInit();

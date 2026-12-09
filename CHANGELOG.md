@@ -4,6 +4,12 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Messages
+- Logbook no longer answers what people type in its Messages tab, and no longer asks for `im:history`: Slack reviews apps that read messages more strictly, and the help said only where Home is.
+
+### Running it
+- Update step: optional. Apply the Slack app manifest again (`pnpm slack:app update`) to drop the `im:history` scope and the `message.im` event; no new install is needed. Until then Logbook ignores the event.
+
 ## [0.9.0] - 2026-12-01
 
 Annual leave accrued monthly, time off as a CSV for payroll, and a clearer time off form. Update step: one database migration and the Slack app manifest again, see Running it.
