@@ -4,6 +4,19 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-09
+
+Logbook no longer reads the Messages tab and asks for one scope less. Update step: optional, see Running it.
+
+### Messages
+- Logbook no longer answers what people type in its Messages tab, and no longer asks for `im:history`: Slack reviews apps that read messages more strictly, and the help said only where Home is.
+
+### Running it
+- Update step: optional. Apply the Slack app manifest again (`pnpm slack:app update`) to drop the `im:history` scope and the `message.im` event; no new install is needed. Until then Logbook ignores the event.
+
+### Contributing
+- Contributors sign a Contributor License Agreement (`CLA.md`) once, on their first pull request.
+
 ## [0.9.0] - 2026-12-01
 
 Annual leave accrued monthly, time off as a CSV for payroll, and a clearer time off form. Update step: one database migration and the Slack app manifest again, see Running it.
@@ -297,6 +310,8 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.9.1]: https://github.com/dvovna/logbook/releases/tag/v0.9.1
+[0.9.0]: https://github.com/dvovna/logbook/releases/tag/v0.9.0
 [0.8.0]: https://github.com/dvovna/logbook/releases/tag/v0.8.0
 [0.7.0]: https://github.com/dvovna/logbook/releases/tag/v0.7.0
 [0.6.1]: https://github.com/dvovna/logbook/releases/tag/v0.6.1

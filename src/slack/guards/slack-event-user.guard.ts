@@ -23,13 +23,9 @@ export class SlackEventUserGuard implements CanActivate {
       return true;
     }
 
-    // A message.im event comes for every DM the app posts too: a bot's
-    // message, or one with a subtype (an edit, a file), needs nobody looked
-    // up.
-    if (
-      body.event?.type === 'message' &&
-      (body.event.bot_id || body.event.subtype)
-    ) {
+    // message.im still comes to apps set up from the 0.9.0 manifest, for
+    // every DM the app posts too; Logbook ignores it, so nobody is looked up.
+    if (body.event?.type === 'message') {
       return true;
     }
 

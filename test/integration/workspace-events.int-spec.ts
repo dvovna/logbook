@@ -395,6 +395,25 @@ describe('Slack events', () => {
     expect(t.slackApi.callsWith(workspace.token)).toEqual([]);
   });
 
+  // An app set up from the 0.9.0 manifest still subscribes to message.im.
+  it('answers nothing to a message typed in the Messages tab', async () => {
+    const member = await workspace.addUser();
+
+    await t.slack
+      .event(workspace, {
+        type: 'message',
+        channel_type: 'im',
+        channel: `D${member.slack_id.slice(1)}`,
+        user: member.slack_id,
+        text: 'hi',
+        ts: `${Date.now() / 1000}`,
+      })
+      .expect(acknowledged);
+
+    await t.idle();
+    expect(t.slackApi.callsWith(workspace.token)).toEqual([]);
+  });
+
   it('ignores App Home opened by someone the bot does not know', async () => {
     await t.slack
       .event(workspace, {

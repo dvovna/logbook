@@ -16,7 +16,7 @@ An AI coding agent can take these steps for you from one prompt. See [Install wi
 - The source of the release you run, for its database migrations. With pnpm 10:
   ```bash
   npm install -g pnpm@10
-  git clone --branch v0.9.0 https://github.com/dvovna/logbook && cd logbook && pnpm install
+  git clone --branch v0.9.1 https://github.com/dvovna/logbook && cd logbook && pnpm install
   ```
   The steps below run the Supabase CLI pinned in it.
 - A Supabase project. The free plan runs the bot, but it keeps no backups, and Supabase pauses it after a week of little activity (see [Operate](/logbook/docs/self-hosting/operate/#health-check)). For a company's real data, take a paid plan or back the database up yourself (see [Backups](/logbook/docs/self-hosting/operate/#backups)).
@@ -76,7 +76,7 @@ The optional settings (allowed workspaces, Sentry, pool sizes, data retention, l
 
 ## 4. Run
 
-The image is on GitHub Container Registry for amd64 and arm64, tagged with each version (`0.9.0`), its minor line (`0.9`) and `latest`:
+The image is on GitHub Container Registry for amd64 and arm64, tagged with each version (`0.9.1`), its minor line (`0.9`) and `latest`:
 
 ```bash
 docker run -d --name logbook --restart always --stop-timeout 30 --env-file .env -p 3000:3000 ghcr.io/dvovna/logbook:0.9
@@ -127,17 +127,14 @@ Installing again later (for example after an update adds scopes) only replaces t
 
 ## An app created from an older manifest
 
-Two scopes came after the first installs:
+`files:write` came after the first installs: Logbook sends files with it (the CSV exports, a receipt's file and a month's receipts). If your Slack app was created from an older manifest:
 
-- `files:write`: the files Logbook sends (the CSV exports, a receipt's file and a month's receipts).
-- `im:history`, with the `message.im` event: Logbook answers what people type in its **Messages** tab with a short help.
-
-If your Slack app was created from an older manifest:
-
-1. Update the app from the current manifest (`pnpm slack:app update`), or add the scopes under "OAuth & Permissions" → "Bot Token Scopes" and `message.im` under "Event Subscriptions".
+1. Update the app from the current manifest (`pnpm slack:app update`), or add the scope under "OAuth & Permissions" → "Bot Token Scopes".
 2. Install the app again in every workspace through `/api/slack/install`.
 
-Until a workspace does, a CSV comes as a message that asks for it, and so does a receipt file, and what people type in the Messages tab gets no answer.
+Until a workspace does, a CSV comes as a message that asks for it, and so does a receipt file.
+
+The 0.9.0 manifest also asked for `im:history` and the `message.im` event, which later versions don't use. Apply the current manifest to drop them; Logbook ignores the event until you do.
 
 ## Next
 

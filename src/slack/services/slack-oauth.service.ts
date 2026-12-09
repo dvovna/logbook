@@ -10,8 +10,6 @@ export const SLACK_BOT_SCOPES = [
   'files:read',
   // Time report CSVs in DMs.
   'files:write',
-  // Typed text in the Messages tab (message.im), answered with a help.
-  'im:history',
   'users:read',
   'users:read.email',
 ];

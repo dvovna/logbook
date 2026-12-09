@@ -36,9 +36,6 @@ oauth_config:
       # Time report CSVs sent in DMs. Workspaces that installed the app
       # before have to install it again.
       - files:write
-      # Typed text in the Messages tab (message.im), answered with a help.
-      # Workspaces that installed the app before have to install it again.
-      - im:history
       - users:read
       - users:read.email
 settings:
@@ -48,7 +45,6 @@ settings:
       - app_home_opened
       - app_uninstalled
       - file_shared
-      - message.im
       - team_join
       - user_change
   interactivity:
