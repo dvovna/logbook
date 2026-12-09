@@ -12,6 +12,16 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 10
+    # Majors that are ESM-only while Logbook stays on CommonJS: NestJS 12
+    # (issue #13; its add-on packages took version 12 with it), pg-boss 12 and
+    # Kysely 0.29 (a 0.x minor is a major).
+    ignore:
+      - dependency-name: '@nestjs/*'
+        versions: ['>=12']
+      - dependency-name: pg-boss
+        versions: ['>=12']
+      - dependency-name: kysely
+        versions: ['>=0.29']
     groups:
       # NestJS packages only work at matching versions, so they move together,
       # majors included (a group listed first wins).

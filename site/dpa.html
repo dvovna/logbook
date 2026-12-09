@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data processing agreement · Logbook</title>
+  <meta name="description" content="How we process your workspace's personal data in the hosted Logbook Slack app, under Article 28 GDPR.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="bar">
+      <a class="wordmark" href="./">Logbook</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="docs/">Docs</a></li>
+          <li><a href="support.html">Support</a></li>
+          <li><a href="https://github.com/dvovna/logbook">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main class="legal">
+  <div class="wrap">
+    <p class="label label--accent">Hosted Logbook</p>
+    <h1>Data processing agreement</h1>
+    <p class="updated">Last updated 9 December 2026</p>
+
+    <p>This agreement is part of the <a href="terms.html">terms of service</a> between the organization that installs hosted Logbook (“you”, the controller) and Dzmitry Vouna, based in [country] (“we”, the processor). It sets out how we process personal data for you, as Article 28 of the EU General Data Protection Regulation (GDPR) and the UK GDPR require. If you need it signed, write to <a href="mailto:dmitry.vovna@gmail.com">dmitry.vovna@gmail.com</a>.</p>
+
+    <h2>1. What we process</h2>
+    <div class="table-scroll">
+      <table>
+        <tbody>
+          <tr><th>Subject matter</th><td>Providing hosted Logbook to your Slack workspace, as the terms describe.</td></tr>
+          <tr><th>Duration</th><td>While the app is installed, plus the deletion periods in section 7.</td></tr>
+          <tr><th>Nature and purpose</th><td>Storing, showing, sending and deleting data so that people can request and approve time off, log and approve time, make reports and handle receipts.</td></tr>
+          <tr><th>People concerned</th><td>Members of your Slack workspace: employees and others you let in.</td></tr>
+          <tr><th>Kinds of data</th><td>Slack ID, name, email; role and team; time off requests and balances; time entries, projects, clients and rates; receipts and their files; comments and reasons people write.</td></tr>
+          <tr><th>Special categories</th><td>Sick leave can be health data. Logbook records only that a day is sick leave, with any comment people choose to add; keep diagnoses out of comments.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>2. Your instructions</h2>
+    <p>We process the data only to provide the service and on your documented instructions: these terms, the settings and actions of your admins in Logbook, and your written requests. If the law requires other processing, we tell you first unless the law forbids it. We tell you if we think an instruction breaks data protection law.</p>
+
+    <h2>3. Confidentiality</h2>
+    <p>Only the operator has access to the production systems, and is bound to confidentiality. Anyone who gets access later will be bound the same way.</p>
+
+    <h2>4. Security</h2>
+    <ul>
+      <li>Data is encrypted in transit (TLS 1.2 or later) and at rest by our hosting and database providers; Slack bot tokens are also encrypted by the app and rotated every 12 hours.</li>
+      <li>Every request from Slack is verified with its signature; the database is reachable only by the app, not through any public API.</li>
+      <li>Access in Logbook follows roles, and each workspace's data is kept apart in every query.</li>
+      <li>Logs and error reports leave out request bodies, cookies, tokens and personal details.</li>
+      <li>The code is open source and can be reviewed by anyone.</li>
+    </ul>
+
+    <h2>5. Sub-processors</h2>
+    <p>You allow us to use these sub-processors:</p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Sub-processor</th><th>Service</th><th>Location of data</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Fly.io, Inc.</td><td>Application hosting</td><td>Frankfurt, Germany</td></tr>
+          <tr><td>Supabase, Inc.</td><td>Database</td><td>Frankfurt, Germany</td></tr>
+          <tr><td>Functional Software, Inc. (Sentry)</td><td>Error reports, without personal details</td><td>Germany</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>We bind each of them to data protection obligations at least as strict as these, and remain responsible for them. We announce a new sub-processor on this page and to admins in Slack at least 30 days before it starts; you may object, and if we can't resolve the objection, end the service. Stripe will be added before paid plans start; it receives billing contacts, not your workspace's data.</p>
+
+    <h2>6. Helping you</h2>
+    <ul>
+      <li><strong>People's requests.</strong> Admins and HR can see, correct, export and delete people's data in Logbook. A request that reaches us is passed to you, and we help with what Logbook can't do itself.</li>
+      <li><strong>Breaches.</strong> We tell you without undue delay, and at the latest within 48 hours of becoming aware of a personal data breach, with what we know and what we do about it.</li>
+      <li><strong>Assessments.</strong> We give you the information you need for a data protection impact assessment or a question from an authority.</li>
+    </ul>
+
+    <h2>7. Deletion and return</h2>
+    <p>When the app is uninstalled, the workspace's data is deleted after 30 days (earlier if you ask), and backups age out within their retention period. Before that, admins can export reports and files, and we provide a full export on request.</p>
+
+    <h2>8. Audits</h2>
+    <p>We answer your reasonable written questions about how we meet this agreement, and you can review the open source code. An on-site audit, where the law requires one, takes place with reasonable notice and at your cost.</p>
+
+    <h2>9. Transfers</h2>
+    <p>Your workspace's data is stored in the EU. Where a sub-processor is based outside the EU or the UK, the transfer relies on the EU–US Data Privacy Framework or the EU standard contractual clauses that sub-processor has signed.</p>
+
+    <h2>10. Order of precedence</h2>
+    <p>Where this agreement and the terms differ about personal data, this agreement applies. The liability limits of the terms apply to it as far as the law allows.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Logbook · AGPL-3.0-or-later · Slack is a trademark of Slack Technologies, LLC.</p>
+    <ul>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="terms.html">Terms</a></li>
+      <li><a href="dpa.html">DPA</a></li>
+      <li><a href="support.html">Support</a></li>
+      <li><a href="https://github.com/dvovna/logbook/blob/main/SECURITY.md">Security</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

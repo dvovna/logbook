@@ -4,6 +4,17 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-09
+
+Security fixes in dependencies, and the site has a privacy policy, terms, a DPA and a support page. Update step: none, only the new image.
+
+### Running it
+- Update step: none, only the new image.
+- Fixes the Dependabot security alerts of 2026-12-09 in dependencies of dependencies (unzipper through exceljs, glob, minimatch, terser, and cross-spawn in the dev tools), and updates the other dependencies within their major versions (nestjs-pino to 5, which keeps NestJS 11). Logbook stays on CommonJS: NestJS 12, pg-boss 12 and Kysely 0.29 are ESM-only and not taken.
+
+### Site
+- The landing page links a privacy policy, terms of service, a data processing agreement and a support page, with a contact address.
+
 ## [0.9.1] - 2026-12-09
 
 Logbook no longer reads the Messages tab and asks for one scope less. Update step: optional, see Running it.
@@ -310,6 +321,7 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.9.2]: https://github.com/dvovna/logbook/releases/tag/v0.9.2
 [0.9.1]: https://github.com/dvovna/logbook/releases/tag/v0.9.1
 [0.9.0]: https://github.com/dvovna/logbook/releases/tag/v0.9.0
 [0.8.0]: https://github.com/dvovna/logbook/releases/tag/v0.8.0

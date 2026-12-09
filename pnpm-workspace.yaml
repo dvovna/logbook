@@ -9,15 +9,21 @@ overrides:
   'brace-expansion@<1.1.21': ^1.1.21
   'diff@>=4.0.0 <4.0.4': ^4.0.4
   'browserslist@<4.28.7': ^4.28.7
-  'glob@>=9.0.0 <14.0.2': ^14.0.2
+  'glob@>=9.0.0 <14.0.6': ^14.0.6
   'js-yaml@<3.15.2': ^3.15.2
   'jws@<3.2.3': ^3.2.3
-  'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  'minimatch@>=7.0.0 <11.0.8': ^11.0.8
   'picomatch@<2.3.2': ^2.3.2
   'picomatch@>=4.0.0 <4.0.4': ^4.0.4
   'serialize-javascript@<7.1.3': ^7.1.3
   'tmp@<0.2.6': ^0.2.6
   'webpack@<5.104.1': ^5.104.1
+  # The alerts of 2026-12-09.
+  'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
+  'terser@>=5.0.0 <5.51.3': ^5.51.3
+  # exceljs 4.4.0 (the latest) asks for unzipper 0.10 and uses it only in its
+  # streaming reader (unzip.Parse), which Logbook doesn't call; 0.12 keeps it.
+  'unzipper@<0.12.4': ^0.12.4
   # exceljs asks for uuid 8 (GHSA-w5hq-g745-h8pq) and only calls v4 through
   # require(); 11 still ships CommonJS.
   'uuid@<11.1.1': ^11.1.1
