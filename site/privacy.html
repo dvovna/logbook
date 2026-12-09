@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy · Logbook</title>
+  <meta name="description" content="What data the hosted Logbook Slack app keeps, why, for how long, and how to get it or have it deleted.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="bar">
+      <a class="wordmark" href="./">Logbook</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="docs/">Docs</a></li>
+          <li><a href="support.html">Support</a></li>
+          <li><a href="https://github.com/dvovna/logbook">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<main class="legal">
+  <div class="wrap">
+    <p class="label label--accent">Hosted Logbook</p>
+    <h1>Privacy policy</h1>
+    <p class="updated">Last updated 9 December 2026</p>
+
+    <p>This policy covers the Logbook Slack app that we run for you (“hosted Logbook”) and this website. If your company runs Logbook on its own server, your company decides what happens to your data, and this policy doesn't apply to it.</p>
+
+    <h2>Who we are</h2>
+    <p>Hosted Logbook is run by Dzmitry Vouna, an individual based in [country] (“we”). Contact: [contact email].</p>
+    <p>For the data your workspace keeps in Logbook, your company (the Slack workspace that installed the app) is the controller and we process the data on its behalf, under our <a href="dpa.html">data processing agreement</a>. For the contact details of whoever installs the app or writes to us, we are the controller.</p>
+
+    <h2>What data we keep</h2>
+
+    <h3>From Slack</h3>
+    <ul>
+      <li>For each member of the workspace: their Slack user ID, name, email address and whether their Slack account is deleted. Bots are left out.</li>
+      <li>The workspace's Slack ID and name, and the bot token Slack gives the app, encrypted.</li>
+    </ul>
+    <p>Slack sends us more of a profile than that (title, phone, status, photo, time zone) when we read the member list and when a profile changes. We don't store or use it. Logbook doesn't read messages in channels or in its Messages tab.</p>
+
+    <h3>What people enter in Logbook</h3>
+    <ul>
+      <li>Roles, teams, approvers and the company's leave rules, policies and holidays.</li>
+      <li>Time off requests: dates, type (including sick leave), comments, approvals and rejections with their reasons; leave balances and contract start dates.</li>
+      <li>Time entries: dates, hours, projects, clients, descriptions and their approval; hourly rates and billing snapshots.</li>
+      <li>Receipts: the file (a photo or PDF), amount, month and the decision on it.</li>
+      <li>Files people send to the bot to set up teams or import leave, for 7 days, so the import can be applied or undone.</li>
+    </ul>
+
+    <h3>Technical data</h3>
+    <ul>
+      <li>Server logs of each request to the app (time, path, status, Slack IDs in it), without cookies, signatures or OAuth codes.</li>
+      <li>Error reports (the error and where in the code it happened), without request data or personal details.</li>
+      <li>Delivery records of Slack events (their ID), deleted after an hour.</li>
+    </ul>
+    <p>We use no analytics or advertising trackers. The only cookie is one that keeps the security state of an install for a few minutes.</p>
+
+    <h2>Why we use it</h2>
+    <ul>
+      <li>To run the service your company asked for: to show people their time off and hours, send requests to approvers, tell people of decisions and reminders, make reports and send the files people ask for. This is our contract with your company.</li>
+      <li>To keep the service secure and working: logs and error reports. This is our legitimate interest in a reliable service.</li>
+      <li>To answer support and privacy requests.</li>
+    </ul>
+    <p>We don't sell data, don't use it for advertising and don't use it to train AI models.</p>
+
+    <h2>Who else handles it</h2>
+    <p>These providers process data for us; they may not use it for anything else.</p>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Provider</th><th>What for</th><th>Where</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Fly.io</td><td>Runs the app</td><td>Frankfurt, Germany</td></tr>
+          <tr><td>Supabase</td><td>Database, receipt files included</td><td>Frankfurt, Germany (AWS eu-central-1)</td></tr>
+          <tr><td>Functional Software (Sentry)</td><td>Error reports</td><td>Germany</td></tr>
+          <tr><td>GitHub</td><td>Hosts this website</td><td>United States</td></tr>
+          <tr><td>Google Fonts</td><td>Fonts of this website (receives your IP address)</td><td>United States</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Slack itself delivers everything between your workspace and the app, under your company's agreement with Slack. When paid plans start, payments go through Stripe, which will be added here first. Transfers outside the EU rely on the providers' standard contractual clauses or the EU–US Data Privacy Framework.</p>
+
+    <h2>How long we keep it</h2>
+    <ul>
+      <li>While your workspace has Logbook installed, its data stays until people in it change or delete it.</li>
+      <li>When the app is uninstalled, the bot token is removed at once and the workspace's data is deleted 30 days later. Installing again within those 30 days restores it.</li>
+      <li>Receipt files are deleted 3 years after the receipt was accepted or rejected; files sent and never completed, after 30 days.</li>
+      <li>Uploaded team and leave files: 7 days.</li>
+      <li>Server logs: up to 30 days. Error reports: up to 90 days.</li>
+      <li>Support emails: as long as needed to answer them, and at most 2 years.</li>
+    </ul>
+
+    <h2>Your rights</h2>
+    <p>You can ask to see, correct, export or delete your data, to restrict or object to its use, and you can complain to your data protection authority.</p>
+    <p>Most of your data belongs to your company's workspace, so ask your Logbook admin or HR first: they can change or remove people, requests and entries, and export reports. You can also write to [contact email]; we answer within 30 days, and for workspace data we pass the request to your company and act on its instructions. To delete a whole workspace, an admin uninstalls the app, or writes to us to have it deleted without waiting 30 days.</p>
+
+    <h2>Security</h2>
+    <p>Data travels encrypted (TLS 1.2 or later). Every request from Slack is checked against its signature. Bot tokens are stored encrypted and rotated every 12 hours. The database isn't reachable through any public API. People see only what their role allows. Logbook's code is open, so anyone can check how it handles data: <a href="https://github.com/dvovna/logbook">github.com/dvovna/logbook</a>. To report a security problem, see <a href="https://github.com/dvovna/logbook/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+
+    <h2>Children</h2>
+    <p>Logbook is a workplace tool and isn't meant for children under 16.</p>
+
+    <h2>Changes</h2>
+    <p>When this policy changes, we update the date above; for a change that matters, we tell admins in Slack before it applies. Earlier versions are in the <a href="https://github.com/dvovna/logbook/commits/main/site/privacy.html">history of this page</a>.</p>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Logbook · AGPL-3.0-or-later · Slack is a trademark of Slack Technologies, LLC.</p>
+    <ul>
+      <li><a href="privacy.html">Privacy</a></li>
+      <li><a href="terms.html">Terms</a></li>
+      <li><a href="dpa.html">DPA</a></li>
+      <li><a href="support.html">Support</a></li>
+      <li><a href="https://github.com/dvovna/logbook/blob/main/SECURITY.md">Security</a></li>
+    </ul>
+  </div>
+</footer>
+
+</body>
+</html>

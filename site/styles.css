@@ -877,3 +877,80 @@ code {
   flex-wrap: wrap;
   gap: 0.5rem 1.25rem;
 }
+
+/* Legal and support pages */
+
+.legal {
+  padding-block: 3rem 5rem;
+}
+
+.legal .wrap > * {
+  max-width: 44rem;
+}
+
+.legal h1 {
+  font-size: clamp(2.25rem, 1.75rem + 2vw, 3.25rem);
+  margin-bottom: 0.75rem;
+}
+
+.legal h2 {
+  font-size: 1.6rem;
+  margin-top: 2.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.legal h3 {
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.legal p,
+.legal ul,
+.legal table {
+  margin-bottom: 1rem;
+}
+
+.legal ul {
+  padding-left: 1.25rem;
+}
+
+.legal li + li {
+  margin-top: 0.35rem;
+}
+
+.legal .updated {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.legal .table-scroll {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.legal table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.95rem;
+}
+
+.legal th,
+.legal td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.legal th {
+  font-weight: 600;
+}
+
+.legal .note {
+  background: var(--sheet);
+  border: 1px solid var(--rule-strong);
+  padding: 1rem;
+}
