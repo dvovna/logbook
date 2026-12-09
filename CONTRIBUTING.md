@@ -39,7 +39,9 @@ Remove tokens and personal data first. Security problems go through [SECURITY.md
 
 [CLAUDE.md](CLAUDE.md) explains the architecture and the patterns the code follows: Slack handler dispatch, App Home tabs, the approval workflow.
 
-By contributing, you agree that your contribution is licensed under the project's license (AGPL-3.0-or-later).
+## Contributor License Agreement
+
+Before your first pull request is merged, you sign the [Contributor License Agreement](CLA.md) once: the CLA bot comments on the pull request, and you reply with the sentence it gives. You keep the copyright in your work. The agreement lets the maintainer distribute it under the project's license (AGPL-3.0-or-later) and under other licenses, for example in a hosted edition of Logbook, so the project can be relicensed later without asking every contributor again.
 
 ## Releasing
 
