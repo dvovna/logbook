@@ -47,6 +47,11 @@ export class SlackTeamsRepository extends BaseRepository<
       uninstalled_at: row.uninstalled_at,
       members_imported_at: row.members_imported_at,
       team_told_at: row.team_told_at,
+      // #163 workspace plan (columns land with 20261210120000_workspace_plan.sql;
+      // regenerate DB types with `pnpm db:types` — defaults keep older rows sane).
+      plan: (row as { plan?: string }).plan ?? 'free',
+      trial_until: (row as { trial_until?: string | null }).trial_until ?? null,
+      paid_until: (row as { paid_until?: string | null }).paid_until ?? null,
     };
   };
 
@@ -294,6 +299,36 @@ export class SlackTeamsRepository extends BaseRepository<
     );
 
     return rows.length > 0;
+  }
+
+  // #163: set a workspace's plan by hand (pilots paying via Payment Link /
+  // invoice today; Stripe webhook #145 sets the same columns later).
+  public async setPlan(
+    id: string,
+    plan: 'free' | 'pro',
+    paidUntil: string | null,
+  ): Promise<void> {
+    await this.failingWith('Failed to set the workspace plan', () =>
+      this.db
+        .updateTable('slack_teams')
+        .set({ plan, paid_until: paidUntil } as never)
+        .where('id', '=', id)
+        .execute(),
+    );
+  }
+
+  // #163: every workspace with its plan state, for `pnpm plan:list`.
+  public async findWithPlans(): Promise<
+    { id: string; slack_id: string; plan: string; trial_until: string | null; paid_until: string | null }[]
+  > {
+    const rows = await this.failingWith('Failed to list workspace plans', () =>
+      this.db
+        .selectFrom('slack_teams')
+        .select(['id', 'slack_id', 'plan', 'trial_until', 'paid_until'] as never)
+        .orderBy('slack_id')
+        .execute(),
+    );
+    return rows as never;
   }
 
   private async failingWith<T>(message: string, query: () => Promise<T>) {
