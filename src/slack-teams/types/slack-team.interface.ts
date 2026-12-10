@@ -14,6 +14,13 @@ interface ISlackTeamViewModel {
   // Set when an admin or HR took the message that tells people about
   // Logbook, the setup checklist's last step.
   team_told_at: string | null;
+  // Workspace plan for paid features (#163): 'free' | 'pro'. Set by hand
+  // today (pnpm plan:set), by the Stripe webhook (#145) later.
+  plan: string;
+  // End of the free trial; Pro features stay on until this instant (#163).
+  trial_until: string | null;
+  // End of the paid period; Pro features stay on within grace (#163).
+  paid_until: string | null;
 }
 
 export default ISlackTeamViewModel;
