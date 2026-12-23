@@ -100,10 +100,7 @@ export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapT
         statuses: [VacationRequestStatus.Pending],
       }),
       this.timeEntriesSummaryService.getUserSummary(user),
-      this.setupProgressService.get(
-        user,
-        features.then(({ hasProjects }) => hasProjects),
-      ),
+      this.setupProgressService.get(user, features),
       this.receiptsHomeService.summaryFor(user, getDateOnly(new Date())),
       // Counted by BaseTabService for the Approvals button too.
       pendingApprovals,

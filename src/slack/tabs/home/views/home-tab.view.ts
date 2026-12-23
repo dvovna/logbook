@@ -48,6 +48,20 @@ interface IGetViewParams extends IBaseTabViewParams {
 // The setup checklist's blocks: `setup`, `setup_done`, `setup_<step>`.
 export const SETUP_BLOCK_ID = 'setup';
 
+interface ISetupStep {
+  key: string;
+  // Shown apart, and not counted.
+  optional?: boolean;
+  done: boolean;
+  title: string;
+  why: string;
+  doneLabel: string;
+  buttons: { text: string; actionId: string }[];
+}
+
+// What a workspace without time off sets up, in this order.
+const HOURS_ONLY_STEPS = ['team', 'people', 'projects', 'tell'];
+
 export enum HomeTabActionId {
   OpenVacationModal = 'open_vacation_modal',
   CancelRequest = 'cancel_vacation_request',
@@ -95,7 +109,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
       timeSummary.unsubmitted.count > 0;
     // Each part only when it has something to say, with a divider between.
     const parts = [
-      setup ? this.getSetupBlocks(setup, userRole, timeOff) : [],
+      setup ? this.getSetupBlocks(setup, userRole) : [],
       this.getAttentionBlocks(pendingApprovals),
       hasTime ? this.getTimeTrackingBlocks(timeSummary) : [],
       // Reminders are set from the time row; someone who tracks no time
@@ -144,6 +158,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
   // optional ones in one row.
   private getSetupBlocks(
     {
+      timeOff,
       policyApplies,
       companyRulesSet,
       hasTeamWithApprovers,
@@ -154,9 +169,11 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
       hasLeaveImport,
     }: ISetupProgress,
     userRole: UserRole,
-    timeOff: boolean,
   ): AnyBlock[] {
-    const steps = [
+    const requestsGoTo = companyRulesNameApprovers
+      ? "skip the team's approval and go to the company rules' second approval, or to HR or the admins when nobody there can approve"
+      : 'go to HR or the admins';
+    const all: ISetupStep[] = [
       {
         key: 'policy',
         done: policyApplies,
@@ -184,7 +201,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
         key: 'team',
         done: hasTeamWithApprovers,
         title: 'Create teams and pick their approvers',
-        why: "A team's approvers decide time off for its people. The team file sets up everyone at once.",
+        why: `A team's approvers decide ${timeOff ? 'time off for its people' : "its people's hours"}. The team file sets up everyone at once.`,
         doneLabel: 'team with approvers',
         buttons: [
           {
@@ -198,7 +215,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
         key: 'people',
         done: peopleWithoutTeam === 0,
         title: 'Put people in teams',
-        why: `${pluralize('person', peopleWithoutTeam, true)} ${peopleWithoutTeam === 1 ? 'has' : 'have'} no team: their requests ${companyRulesNameApprovers ? "skip the team's approval and go to the company rules' second approval, or to HR or the admins when nobody there can approve" : 'go to HR or the admins'}.`,
+        why: `${pluralize('person', peopleWithoutTeam, true)} ${peopleWithoutTeam === 1 ? 'has' : 'have'} no team: their ${timeOff ? `requests ${requestsGoTo}` : 'hours go to HR or the admins'}.`,
         doneLabel: 'everyone in a team',
         buttons: [{ text: 'Open People', actionId: NavigationActionId.People }],
       },
@@ -228,16 +245,19 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
       },
       {
         key: 'projects',
-        optional: true,
+        optional: timeOff,
         done: hasProjects,
         title: 'Add projects',
-        why: 'Only if you track time: people log hours on them.',
+        why: 'People log hours on them. Assign each one to teams or people.',
         doneLabel: 'projects',
         buttons: [
           { text: 'Open Projects', actionId: NavigationActionId.Projects },
         ],
       },
     ];
+    const steps = timeOff
+      ? all
+      : HOURS_ONLY_STEPS.map((key) => all.find((step) => step.key === key)!);
     const required = steps.filter(({ optional }) => !optional);
     const done = steps.filter((step) => step.done);
     const [next, ...later] = required.filter((step) => !step.done);

@@ -30,7 +30,10 @@ import { View } from '@slack/types/dist/views';
 import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { HEADER_BLOCK_IDS } from '@modules/slack/common/views/components/screen-header.view';
-import { HomeTabActionId } from '@modules/slack/tabs/home/views/home-tab.view';
+import {
+  HomeTabActionId,
+  SETUP_BLOCK_ID,
+} from '@modules/slack/tabs/home/views/home-tab.view';
 import { PolicyTabViewActionId } from '@modules/slack/tabs/vacation-policies/views/vacation-policy-tab.view';
 import { RequesterNoticeActionId } from '@modules/slack/tabs/vacation-requests/enums/requester-notice-action-id.enum';
 import { ApprovalsTabActionId } from '@modules/slack/tabs/approvals/enums/approvals-tab-action-id.enum';
@@ -788,6 +791,101 @@ describe('Hours only', () => {
 
       expect(opened(since)).toEqual([]);
       expect(await isTimeOffOn()).toBe(true);
+    });
+  });
+
+  describe('the setup checklist while time off is off', () => {
+    // The texts of the checklist's lines on an admin's Home.
+    const checklist = async () =>
+      ((await openAppHomeTab(t, workspace, admin)).blocks as SlackJson[])
+        .filter(
+          ({ block_id, type }) =>
+            block_id?.startsWith(SETUP_BLOCK_ID) && type !== 'actions',
+        )
+        .map(({ text, elements }) => (text ?? elements[0]).text);
+
+    const placeEveryone = (teamId: string) =>
+      t.db
+        .updateTable('users')
+        .set({ team_id: teamId })
+        .where('slack_team_id', '=', workspace.id)
+        .execute();
+
+    it('asks only for what logging hours needs', async () => {
+      await workspace.setTimeOff(false);
+
+      expect(await checklist()).toEqual([
+        '*🚀 Set up Logbook* · 0 of 4 done',
+        "*Next: Create teams and pick their approvers*\nA team's approvers decide its people's hours. The team file sets up everyone at once.",
+        'Then: Put people in teams',
+        'Then: Add projects',
+        'Then: Tell your team',
+      ]);
+
+      // A second approval decides only time off.
+      const team = await workspace.addTeam({ hr_approvers: [admin.slack_id] });
+      expect((await checklist())[0]).toBe('*🚀 Set up Logbook* · 0 of 4 done');
+
+      await t.db
+        .updateTable('teams')
+        .set({ manager_approvers: [admin.slack_id] })
+        .where('id', '=', team.id)
+        .execute();
+      expect((await checklist()).slice(0, 3)).toEqual([
+        '*🚀 Set up Logbook* · 1 of 4 done',
+        '✅ Done: team with approvers',
+        '*Next: Put people in teams*\n2 people have no team: their hours go to HR or the admins.',
+      ]);
+
+      await placeEveryone(team.id);
+      expect((await checklist())[2]).toBe(
+        '*Next: Add projects*\nPeople log hours on them. Assign each one to teams or people.',
+      );
+    });
+
+    it('goes with no policy and no company rules, and is back with time off', async () => {
+      const team = await workspace.addTeam({
+        manager_approvers: [admin.slack_id],
+      });
+      await placeEveryone(team.id);
+      await workspace.addProject();
+      await t.db
+        .updateTable('slack_teams')
+        .set({ team_told_at: new Date().toISOString() })
+        .where('id', '=', workspace.id)
+        .execute();
+      await workspace.setTimeOff(false);
+
+      expect(await checklist()).toEqual([]);
+
+      await workspace.setTimeOff(true);
+
+      expect((await checklist())[2]).toContain(
+        '*Next: Create a vacation policy*',
+      );
+    });
+
+    it('gives a message for the team about hours', async () => {
+      await workspace.setTimeOff(false);
+      const home = await openAppHomeTab(t, workspace, admin);
+      const since = t.slackApi.mark();
+
+      await actOnTab(t, workspace, admin, home, HomeTabActionId.TellTeam);
+
+      expect(
+        t.slackApi
+          .postedMessages(workspace.token, admin.slack_id, { since })
+          .map(({ text }) => text),
+      ).toEqual([
+        [
+          'Copy this into a channel everyone reads, e.g. #general:',
+          '',
+          'Hi everyone! We now use *Logbook* in Slack for time tracking.',
+          '• Find *Logbook* under *Apps* in the Slack sidebar and open its *Home* tab: it shows your hours.',
+          '• To log your hours, click *➕ Log Time* there, or type `/log`.',
+          "• Submitted hours go to your team's approvers, and Logbook messages you if any are rejected.",
+        ].join('\n'),
+      ]);
     });
   });
 });
