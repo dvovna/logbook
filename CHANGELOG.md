@@ -4,6 +4,8 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-23
+
 Fixes from a security review. Update step: none for a database on Supabase; one for a database on another network that takes no TLS, see Running it.
 
 ### Security
@@ -18,6 +20,7 @@ Fixes from a security review. Update step: none for a database on Supabase; one 
 - Smaller ones: a time report no longer names a project or client a member can't see, names in a few forms can't hold links, files in a receipts archive don't overwrite each other on Windows and macOS, and an unsigned request can't fill the error log.
 
 ### Running it
+- Update step: none for a database on Supabase, only the new image.
 - Logbook now reaches a database on another network over TLS when `DATABASE_URL` names no `sslmode`; before, the connection was in plain text. If that database takes no TLS, add `?sslmode=disable` before you update. Addresses of your own network and Docker service names stay as they were.
 
 ## [0.9.2] - 2026-12-09
