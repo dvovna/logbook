@@ -1,3 +1,4 @@
+import { isPrivateHost } from 'src/database/connection';
 import { envSchema } from 'src/env.schema';
 import { EnvVars, ICheckResult } from 'src/checkup/check.types';
 
@@ -62,7 +63,22 @@ export const checkEnv = (env: EnvVars): ICheckResult[] => {
     });
   }
 
-  if (urlOf(env.DATABASE_URL)?.port === TRANSACTION_POOLER_PORT) {
+  const database = urlOf(env.DATABASE_URL);
+
+  if (
+    database?.searchParams.get('sslmode') === 'disable' &&
+    !isPrivateHost(database.hostname)
+  ) {
+    results.push({
+      name: 'DATABASE_URL',
+      status: 'warn',
+      detail:
+        'turns TLS off (sslmode=disable) for a database on another network',
+      fix: 'Take sslmode=disable out of it: people’s data crosses the network in plain text',
+    });
+  }
+
+  if (database?.port === TRANSACTION_POOLER_PORT) {
     results.push({
       name: 'DATABASE_URL',
       status: 'fail',

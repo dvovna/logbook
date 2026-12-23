@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Managers, HR and admins approve or reject the time entries people submit. Nobody approves their own entries.
+Managers, HR and admins approve or reject the time entries people submit. Nobody approves their own entries. HR and admins can't do it with the status in **Log Time** either, unless nobody else has the Admin or HR role.
 
 ## What waits for whom
 

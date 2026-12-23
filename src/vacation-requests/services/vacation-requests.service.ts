@@ -34,7 +34,7 @@ import { isPeopleAdmin } from '@modules/users/utils/people-admin-roles';
 import {
   assertCommentForOther,
   assertCommentLength,
-  assertDatesInOrder,
+  assertRequestPeriod,
   assertVacationType,
 } from '@modules/vacation-requests/utils/vacation-request-input.utils';
 import { RequestWorkflowService } from '@modules/request-workflows/services/request-workflow.service';
@@ -50,6 +50,9 @@ type ISearchRequestsParams = ISearchParams<IVacationRequestFindParams>;
 // Rows per insert: a statement takes at most 65535 parameters, and a
 // vacation row has at most 15.
 const INSERT_CHUNK_ROWS = 2000;
+
+const OWN_APPROVAL_MESSAGE =
+  "You can't approve your own time off. Set the status to Pending, and it goes to your approvers.";
 
 // The value of a read started beside others, or its error.
 const settled = <T>(result: PromiseSettledResult<T>): T => {
@@ -96,10 +99,17 @@ export class VacationRequestsService implements IVacationRequestsService {
     const { userId, teamId, startDate, endDate, type } = createParams;
 
     this.assertCanCreate(createParams, user);
-    assertDatesInOrder(startDate, endDate);
+    assertRequestPeriod(startDate, endDate);
     assertVacationType(type);
     assertCommentLength(createParams.userComment);
     assertCommentForOther(type, createParams.userComment);
+
+    if (
+      userId === user.id &&
+      createParams.status === VacationRequestStatus.Approved
+    ) {
+      await this.assertNobodyElseApproves(user);
+    }
 
     await this.vacationRequestsValidator.validateRequestLimits(
       userId,
@@ -196,10 +206,16 @@ export class VacationRequestsService implements IVacationRequestsService {
     } = updateParams;
     const teamId = chosenOwner?.team_id;
 
+    const hasDatesChanged =
+      (updateParams.startDate &&
+        getDateOnly(updateParams.startDate) !== existingRequest.start_date) ||
+      (updateParams.endDate &&
+        getDateOnly(updateParams.endDate) !== existingRequest.end_date);
+
     // Only what changes is checked: a cancel must work on a request whose
-    // old comment wouldn't pass today.
-    if (updateParams.startDate || updateParams.endDate) {
-      assertDatesInOrder(startDate, endDate);
+    // old dates or comment wouldn't pass today.
+    if (hasDatesChanged) {
+      assertRequestPeriod(startDate, endDate);
     }
 
     if (updateParams.type !== undefined) {
@@ -216,12 +232,6 @@ export class VacationRequestsService implements IVacationRequestsService {
     }
 
     const calendarDays = getDaysBetweenDates(startDate, endDate);
-    const hasDatesChanged =
-      (updateParams.startDate &&
-        getDateOnly(updateParams.startDate) !== existingRequest.start_date) ||
-      (updateParams.endDate &&
-        getDateOnly(updateParams.endDate) !== existingRequest.end_date);
-
     const finalStatus = status ?? existingRequest.status;
     const isStatusChanged =
       status !== undefined && status !== existingRequest.status;
@@ -238,6 +248,12 @@ export class VacationRequestsService implements IVacationRequestsService {
         isTypeChanged ||
         isUserChanged ||
         !ACTIVE_REQUEST_STATUSES.includes(existingRequest.status));
+
+    const approvesOwn = this.approvesOwn(existingRequest, updateParams, user);
+
+    if (approvesOwn) {
+      await this.assertNobodyElseApproves(user);
+    }
 
     const [workingDatesResult, overlapResult, usageResult] =
       await Promise.allSettled([
@@ -284,6 +300,7 @@ export class VacationRequestsService implements IVacationRequestsService {
       teamId,
       days: calendarDays,
       workingDays,
+      mayApproveOwn: approvesOwn,
     };
   }
 
@@ -291,7 +308,14 @@ export class VacationRequestsService implements IVacationRequestsService {
   // under the request's lock, which the caller takes. Emits nothing: the
   // caller tells of the change once it has committed.
   public async applyUpdate(
-    { checked, changes, teamId, days, workingDays }: IVacationRequestUpdate,
+    {
+      checked,
+      changes,
+      teamId,
+      days,
+      workingDays,
+      mayApproveOwn,
+    }: IVacationRequestUpdate,
     user: IUserViewModel,
     assertCurrent?: (current: IVacationRequestViewModel) => void,
   ) {
@@ -305,6 +329,11 @@ export class VacationRequestsService implements IVacationRequestsService {
     const previous = await this.findOneWithValidation({ id, slackTeamId });
 
     assertCurrent?.(previous);
+
+    // The checks read a request that was approved then, and isn't now.
+    if (!mayApproveOwn && this.approvesOwn(previous, changes, user)) {
+      throw new ForbiddenException(OWN_APPROVAL_MESSAGE);
+    }
 
     const request = await this.vacationRequestsRepository.update(
       {
@@ -708,6 +737,38 @@ export class VacationRequestsService implements IVacationRequestsService {
       throw new ForbiddenException(
         'Only HR and admins can create a request that is not pending',
       );
+    }
+  }
+
+  // Whether the edit leaves the actor with approved time off that nobody
+  // approved as it then is: an approval of their own request, other dates or
+  // another type of approved time off, or someone else's moved to them.
+  private approvesOwn(
+    request: IVacationRequestViewModel,
+    { status, userId, type, startDate, endDate }: IVacationRequestUpdateParams,
+    actor: IUserViewModel,
+  ): boolean {
+    if (
+      (userId ?? request.user_id) !== actor.id ||
+      (status ?? request.status) !== VacationRequestStatus.Approved
+    ) {
+      return false;
+    }
+
+    return (
+      request.status !== VacationRequestStatus.Approved ||
+      request.user_id !== actor.id ||
+      (type !== undefined && type !== request.type) ||
+      (startDate !== undefined &&
+        getDateOnly(startDate) !== request.start_date) ||
+      (endDate !== undefined && getDateOnly(endDate) !== request.end_date)
+    );
+  }
+
+  // Nobody approves their own time off, unless nobody else could.
+  private async assertNobodyElseApproves(actor: IUserViewModel) {
+    if (await this.usersService.hasOtherPeopleAdmin(actor)) {
+      throw new ForbiddenException(OWN_APPROVAL_MESSAGE);
     }
   }
 

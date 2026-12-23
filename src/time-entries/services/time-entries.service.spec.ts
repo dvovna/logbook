@@ -8,6 +8,7 @@ import { TimeEntriesService } from 'src/time-entries/services/time-entries.servi
 import { TimeEntriesValidationService } from 'src/time-entries/services/time-entries-validation.service';
 import { TimeEntryWriter } from 'src/time-entries/services/time-entry-writer.service';
 import { ITimeEntryViewModel } from 'src/time-entries/types/time-entry';
+import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from 'src/users/types/user.interface';
 import { TransactionService } from 'src/database/transaction.service';
 import { TIME_ENTRIES_SUBMITTED } from 'src/time-entries/events/time-entries.events';
@@ -59,6 +60,7 @@ describe('TimeEntriesService writes', () => {
       repository as unknown as TimeEntriesRepository,
       new TimeEntriesValidationService(
         repository as unknown as TimeEntriesRepository,
+        {} as UsersService,
       ),
       {} as ProjectsService,
       {} as GetUserProjectsQuery,

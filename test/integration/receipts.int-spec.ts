@@ -8,7 +8,11 @@ import { ReceiptsService } from '@modules/receipts/services/receipts.service';
 import { ReceiptFileStore } from '@modules/receipts/services/receipt-file.store';
 import { createTestApp, ITestApp } from './support/test-app';
 import { TestWorkspace } from './support/test-workspace';
-import { seedReceipt, seedReimbursement } from './support/receipts';
+import {
+  seedReceipt,
+  seedReimbursement,
+  shareReceipt,
+} from './support/receipts';
 
 const asUser = (row: Tables<'users'>) => row as unknown as IUserViewModel;
 
@@ -99,6 +103,94 @@ describe('Receipts', () => {
 
       expect(second.outcome).toBe('created');
       expect(await rows('receipts')).toHaveLength(2);
+    });
+  });
+
+  // One person can't fill the database every workspace shares.
+  describe('how much one person may send', () => {
+    // Receipts with files of these sizes, without the files.
+    const sent = (
+      count: number,
+      fields: { status: ReceiptStatus; size_bytes: number; created_at: string },
+    ) =>
+      t.db
+        .insertInto('receipts')
+        .values(
+          Array.from({ length: count }, (_, index) => ({
+            slack_team_id: workspace.id,
+            user_id: owner.id,
+            file_name: 'gym.pdf',
+            mime_type: 'application/pdf',
+            sha256: `sent-${index}`,
+            slack_file_id: `FSENT${index}`,
+            ...(fields.status === ReceiptStatus.Draft
+              ? {}
+              : {
+                  reimbursement_id: gym.id,
+                  month: '2026-05-01',
+                  amount_cents: 1000,
+                  submitted_at: fields.created_at,
+                }),
+            ...fields,
+          })),
+        )
+        .execute();
+    const MB = 1024 * 1024;
+
+    it('refuses one more file without details after 50', async () => {
+      await sent(50, {
+        status: ReceiptStatus.Draft,
+        size_bytes: 1,
+        created_at: '2026-06-16T10:00:00Z',
+      });
+
+      await expect(
+        service.receive(input('F1', Buffer.from('a'))),
+      ).rejects.toThrow('You have 50 files without details.');
+      expect(await rows('receipt_files')).toEqual([]);
+      // Someone else's files are not theirs.
+      expect(
+        await service.receive({
+          ...input('F1', Buffer.from('a')),
+          user: asUser(other),
+        }),
+      ).toMatchObject({ outcome: 'created' });
+    });
+
+    it('refuses more than 500 MB in 30 days, and counts no older files', async () => {
+      const files = { status: ReceiptStatus.Submitted, size_bytes: 10 * MB };
+
+      await sent(50, { ...files, created_at: '2026-06-10T10:00:00Z' });
+      await expect(
+        service.receive(input('F1', Buffer.from('a'))),
+      ).rejects.toThrow('You sent 500 MB of files in the last 30 days');
+
+      await t.db
+        .updateTable('receipts')
+        .set({ created_at: '2026-05-01T10:00:00Z' })
+        .where('slack_team_id', '=', workspace.id)
+        .execute();
+      expect(
+        await service.receive(input('F1', Buffer.from('a'))),
+      ).toMatchObject({ outcome: 'created' });
+    });
+
+    it('tells the sender, once', async () => {
+      await sent(50, {
+        status: ReceiptStatus.Draft,
+        size_bytes: 1,
+        created_at: '2026-06-16T10:00:00Z',
+      });
+
+      expect(await shareReceipt(t, workspace, owner, 'photo')).toEqual([]);
+      expect(
+        t.slackApi
+          .ephemeralMessages(workspace.token, owner.slack_id)
+          .map(({ text }) => text),
+      ).toEqual([
+        '❗️ You have 50 files without details. Add their details or discard them, then send this one again.',
+      ]);
+      expect(await rows('receipt_files')).toEqual([]);
     });
   });
 

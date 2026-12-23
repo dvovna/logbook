@@ -26,6 +26,7 @@ What Logbook accepts:
 
 - Photos and PDFs: JPG, PNG, HEIC, WebP, GIF and PDF.
 - Files up to 10 MB. For a bigger one Logbook says so and keeps nothing.
+- At most 50 files still without details, and 500 MB of files in 30 days. Over that Logbook says so and keeps nothing.
 - Each file once. If you send a file you sent before, Logbook tells you when and what became of it. After a rejection you can send the same file again.
 
 If the workspace has no reimbursements yet, Logbook says so, and tells Admin and Finance where to add one.

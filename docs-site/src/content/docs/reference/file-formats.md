@@ -209,7 +209,7 @@ The time report, billing snapshot and time off CSVs and the team and leave file 
 | | |
 | --- | --- |
 | File types | JPG, PNG, HEIC, WebP, GIF and PDF, told by the file's name |
-| Size | At most 10 MB a file |
+| Size | At most 10 MB a file, and 500 MB in 30 days per person |
 | Same file twice | A person can send a file once; after a rejection they can send it again |
 | Reimbursements | At most 10 active ones in a workspace |
 | Drafts | A receipt with no details is deleted, with its file, after 30 days |

@@ -63,6 +63,30 @@ describe('unpackedSize', () => {
     expect(unpackedSize(stored, 2 * MB)).toBe('fits');
   });
 
+  // jszip, which exceljs reads with, unpacks every entry it finds and
+  // doesn't stop at the count.
+  it.each<[string, (end: Buffer) => void]>([
+    ['no entries', (end) => end.writeUInt32LE(0, 8)],
+    ['fewer entries on this disk', (end) => end.writeUInt16LE(0, 8)],
+    ['a zip64 directory', (end) => end.writeUInt16LE(0xffff, 4)],
+    ['a zip64 directory size', (end) => end.writeUInt32LE(0xffffffff, 12)],
+    ['a directory elsewhere', (end) => end.writeUInt32LE(0, 12)],
+  ])('refuses a zip whose end record says %s', (_what, change) => {
+    const packed = deflateRawSync(Buffer.alloc(20 * MB, 'x'));
+    const zip = zipOf(packed);
+
+    change(zip.subarray(zip.length - 22));
+
+    expect(unpackedSize(zip, 10 * MB)).toBe('unreadable');
+  });
+
+  it('refuses an entry whose size or place is in a zip64 field', () => {
+    const packed = deflateRawSync(Buffer.from('x'));
+    const zip = zipOf(packed, { statedSize: 0xffffffff });
+
+    expect(unpackedSize(zip, 10 * MB)).toBe('unreadable');
+  });
+
   it.each([
     ['no zip', Buffer.from('PK not a workbook')],
     ['another compression', zipOf(Buffer.alloc(10), { method: 12 })],

@@ -7,6 +7,7 @@ import EnvironmentVariable from '@common/enums/environment-variable.enum';
 import { finishesWithin } from '@common/utils/finishes-within';
 import { SqlDatabase } from '@common/types/sql-database.types';
 import { POSTGREST_COMPATIBLE_TYPES } from 'src/database/pg-type-parsers';
+import { databaseConnection } from 'src/database/connection';
 import { currentTransaction } from 'src/database/transaction-scope';
 
 // Set on every connection of the pool, in one statement (a round trip each
@@ -37,8 +38,8 @@ export class DatabaseService implements OnApplicationShutdown {
 
   public constructor(config: ConfigService) {
     const pool = new Pool({
-      connectionString: config.getOrThrow<string>(
-        EnvironmentVariable.DatabaseUrl,
+      ...databaseConnection(
+        config.getOrThrow<string>(EnvironmentVariable.DatabaseUrl),
       ),
       max: config.get<number>(EnvironmentVariable.DatabasePoolSize) ?? 10,
       // A query that can't get a connection in time fails, and the request

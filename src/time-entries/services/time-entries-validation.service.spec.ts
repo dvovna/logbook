@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import UserRole from '@common/enums/user-role.enum';
 import { ValidationError } from '@common/errors/validation.error';
+import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { TimeEntriesRepository } from 'src/time-entries/repositories/time-entries.repository';
 import { TimeEntriesValidationService } from 'src/time-entries/services/time-entries-validation.service';
@@ -46,6 +47,7 @@ const entryParams = {
 
 describe('TimeEntriesValidationService', () => {
   let repository: { findMany: jest.Mock; findBilledIds: jest.Mock };
+  let usersService: { hasOtherPeopleAdmin: jest.Mock };
   let service: TimeEntriesValidationService;
 
   beforeEach(() => {
@@ -53,8 +55,10 @@ describe('TimeEntriesValidationService', () => {
       findMany: jest.fn().mockResolvedValue([]),
       findBilledIds: jest.fn().mockResolvedValue(new Set()),
     };
+    usersService = { hasOtherPeopleAdmin: jest.fn().mockResolvedValue(true) };
     service = new TimeEntriesValidationService(
       repository as unknown as TimeEntriesRepository,
+      usersService as unknown as UsersService,
     );
   });
 
@@ -66,6 +70,65 @@ describe('TimeEntriesValidationService', () => {
       { ...entryParams, userId: actor.id, ...overrides },
       actor,
     );
+
+  // HR and admins set the status of anyone's entry in the form, but nobody
+  // approves their own time.
+  describe('own approval', () => {
+    const { Approved, Submitted } = TimeEntryStatus;
+    const refused = "You can't approve your own time.";
+    const own = (status: TimeEntryStatus) => entry({ user_id: hr.id, status });
+    const approved = { ...entryParams, userId: hr.id, status: Approved };
+
+    it('refuses an entry of their own created as approved', async () => {
+      await expect(service.validateCreate(approved, hr)).rejects.toThrow(
+        refused,
+      );
+      await expect(
+        service.validateCreate({ ...approved, status: Submitted }, hr),
+      ).resolves.toBeUndefined();
+      await expect(
+        service.validateCreate({ ...approved, userId: member.id }, hr),
+      ).resolves.toBeUndefined();
+    });
+
+    it.each([
+      ['approving a submitted one', own(Submitted), { status: Approved }],
+      ['more time in an approved one', own(Approved), { minutes: 120 }],
+      ['another project', own(Approved), { projectId: 'project-2' }],
+      ['another day', own(Approved), { workDate: new Date('2026-06-18') }],
+      [
+        "moving someone else's approved one to them",
+        entry({ status: Approved }),
+        { userId: hr.id },
+      ],
+    ])('refuses %s', async (_what, existing, update) => {
+      await expect(
+        service.validateUpdate(existing, update, hr),
+      ).rejects.toThrow(refused);
+    });
+
+    it('takes a new description of an approved one', async () => {
+      await expect(
+        service.validateUpdate(
+          own(Approved),
+          { ...approved, description: 'Fixed a typo' },
+          hr,
+        ),
+      ).resolves.toBeUndefined();
+      expect(usersService.hasOtherPeopleAdmin).not.toHaveBeenCalled();
+    });
+
+    it('lets the only admin or HR approve their own', async () => {
+      usersService.hasOtherPeopleAdmin.mockResolvedValue(false);
+
+      await expect(
+        service.validateCreate(approved, hr),
+      ).resolves.toBeUndefined();
+      await expect(
+        service.validateUpdate(own(Submitted), { status: Approved }, hr),
+      ).resolves.toBeUndefined();
+    });
+  });
 
   describe('minutes', () => {
     it.each([

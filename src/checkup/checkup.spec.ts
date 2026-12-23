@@ -75,6 +75,20 @@ describe('checkEnv', () => {
   });
 });
 
+describe('checkEnv on TLS to the database', () => {
+  it.each([
+    ['pooler.example.com', true],
+    ['127.0.0.1', false],
+  ])('warns when it is turned off for %s: %s', (host, warns) => {
+    const results = checkEnv({
+      ...ENV,
+      DATABASE_URL: `postgresql://user:password@${host}:5432/postgres?sslmode=disable`,
+    });
+
+    expect(results.some(({ status }) => status === 'warn')).toBe(warns);
+  });
+});
+
 describe('checkDatabase', () => {
   const shipped = readShippedMigrations();
 

@@ -4,6 +4,17 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+Fixes from a security review. Update step: none for a database on Supabase; one for a database on another network that takes no TLS, see Running it.
+
+### Security
+- An Excel file is read in a process of its own, with a limit on its memory and time and none of the app's variables: a crafted file of a few hundred bytes could stop Logbook for every workspace. A zip that hides entries from the size check is refused.
+- One time off request covers three years at most, within ten years of today: a longer one could keep the app busy for seconds, or make All requests impossible to open. The year filters offer 50 years at most.
+- HR and admins can no longer approve their own time off or time with **Edit Request**, **Add Vacation Request** or **Log Time**, or change what was approved for them, unless nobody else has the Admin or HR role.
+- One person may have 50 receipt files without details and send 500 MB of files in 30 days.
+
+### Running it
+- Logbook now reaches a database on another network over TLS when `DATABASE_URL` names no `sslmode`; before, the connection was in plain text. If that database takes no TLS, add `?sslmode=disable` before you update. Addresses of your own network and Docker service names stay as they were.
+
 ## [0.9.2] - 2026-12-09
 
 Security fixes in dependencies, and the site has a privacy policy, terms, a DPA and a support page. Update step: none, only the new image.

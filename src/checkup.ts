@@ -1,4 +1,5 @@
 import { Client } from 'pg';
+import { databaseConnection } from 'src/database/connection';
 import { failed, groupsOf, report, runCheckup } from 'src/checkup/checkup';
 
 // Says what an install or an update still lacks, one line a check:
@@ -16,7 +17,7 @@ async function main() {
     env: process.env,
     connect: async (connectionString) => {
       const client = new Client({
-        connectionString,
+        ...databaseConnection(connectionString),
         connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
       });
 

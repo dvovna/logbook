@@ -3,9 +3,11 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { isTimeEntriesAdmin } from 'src/time-entries/constants/time-entries-admin-roles';
 import { isOpenTimeEntry } from 'src/time-entries/constants/open-time-entry-statuses';
+import { getDateOnly } from '@common/utils/date.utils';
 import capitalize from '@common/utils/capitalize';
 import { ITimeEntryViewModel } from 'src/time-entries/types/time-entry';
 import { TimeEntriesRepository } from 'src/time-entries/repositories/time-entries.repository';
@@ -41,6 +43,7 @@ interface IUpdateCheckParams {
 export class TimeEntriesValidationService {
   public constructor(
     private readonly timeEntriesRepository: TimeEntriesRepository,
+    private readonly usersService: UsersService,
   ) {}
 
   public async validateCreate(
@@ -48,6 +51,13 @@ export class TimeEntriesValidationService {
     actor: IUserViewModel,
   ) {
     this.checkCreate(params, actor);
+
+    if (
+      params.userId === actor.id &&
+      params.status === TimeEntryStatus.Approved
+    ) {
+      await this.assertNobodyElseApproves(actor);
+    }
 
     this.checkDailyTotal(
       await this.loggedMinutes(
@@ -88,6 +98,10 @@ export class TimeEntriesValidationService {
     ]);
 
     this.checkUpdate(existing, update, actor, billed);
+
+    if (this.approvesOwn(existing, update, actor)) {
+      await this.assertNobodyElseApproves(actor);
+    }
 
     if (loggedMinutes !== undefined) {
       this.checkDailyTotal(loggedMinutes, update.minutes ?? existing.minutes);
@@ -157,6 +171,39 @@ export class TimeEntriesValidationService {
 
     if (update.status !== undefined) {
       this.validateStatusTransition(existing.status, update.status, actor);
+    }
+  }
+
+  // Whether the edit leaves the actor with approved time that nobody approved
+  // as it then is: an approval of their own entry, other time in an approved
+  // one, or someone else's moved to them.
+  private approvesOwn(
+    existing: ITimeEntryViewModel,
+    { userId, status, projectId, minutes, workDate }: IUpdateCheckParams,
+    actor: IUserViewModel,
+  ): boolean {
+    if (
+      (userId ?? existing.user_id) !== actor.id ||
+      (status ?? existing.status) !== TimeEntryStatus.Approved
+    ) {
+      return false;
+    }
+
+    return (
+      existing.status !== TimeEntryStatus.Approved ||
+      existing.user_id !== actor.id ||
+      (projectId !== undefined && projectId !== existing.project_id) ||
+      (minutes !== undefined && minutes !== existing.minutes) ||
+      (workDate !== undefined && getDateOnly(workDate) !== existing.work_date)
+    );
+  }
+
+  // Nobody approves their own time, unless nobody else could.
+  private async assertNobodyElseApproves(actor: IUserViewModel) {
+    if (await this.usersService.hasOtherPeopleAdmin(actor)) {
+      throw new ForbiddenException(
+        "You can't approve your own time. Set the status to Submitted, and it goes to your approvers.",
+      );
     }
   }
 
