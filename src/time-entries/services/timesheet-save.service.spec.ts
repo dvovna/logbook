@@ -10,6 +10,7 @@ import { TimesheetCellError } from 'src/time-entries/errors/timesheet-cell.error
 import { ITimeEntryViewModel } from 'src/time-entries/types/time-entry';
 import { TransactionService } from 'src/database/transaction.service';
 import { TimeEntriesRepository } from 'src/time-entries/repositories/time-entries.repository';
+import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from 'src/users/types/user.interface';
 
 const MONDAY = '2026-06-15';
@@ -304,7 +305,10 @@ describe('TimesheetSaveService', () => {
 
   it("counts the cell's cancelled time in the 24 hours, and not the entry it changes", async () => {
     service = serviceWith(
-      new TimeEntriesValidationService({} as TimeEntriesRepository),
+      new TimeEntriesValidationService(
+        {} as TimeEntriesRepository,
+        {} as UsersService,
+      ),
     );
     entries = [
       entry('cancelled', 'web', 600, {

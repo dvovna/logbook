@@ -47,4 +47,6 @@ export interface IVacationRequestUpdate {
   teamId?: string | null;
   days: number;
   workingDays: number;
+  // The edit approves the editor's own time off, and nobody else could.
+  mayApproveOwn: boolean;
 }

@@ -597,4 +597,89 @@ describe('Time approvals', () => {
       expect(await statusOf(entry)).toBe(TimeEntryStatus.Submitted);
     });
   });
+
+  // An entry may be rejected by someone else, changed and sent again while a
+  // screen still shows it as it was.
+  describe('an entry that changed since the approver saw it', () => {
+    const change = (entry: Tables<'time_entries'>) =>
+      t.db
+        .updateTable('time_entries')
+        .set({
+          minutes: 1440,
+          updated_at: new Date(
+            Date.parse(entry.updated_at) + 60_000,
+          ).toISOString(),
+        })
+        .where('id', '=', entry.id)
+        .execute();
+
+    it('is not approved, but shown as it is now', async () => {
+      const entry = await submitted(member);
+      const seen = await openAppHomeTab(t, workspace, manager, APPROVALS_TAB);
+
+      await change(entry);
+      const again = await actOnTab(
+        t,
+        workspace,
+        manager,
+        seen,
+        ApprovalsTabActionId.ApproveEntry,
+      );
+
+      expect(await statusOf(entry)).toBe(TimeEntryStatus.Submitted);
+      expect(noticeOf(again)).toBe(
+        '⚠️ This time entry changed since you opened the list. Look at it again.',
+      );
+      expect(JSON.stringify(again)).toContain('Time: 24h');
+
+      await actOnTab(
+        t,
+        workspace,
+        manager,
+        again,
+        ApprovalsTabActionId.ApproveEntry,
+      );
+      expect(await statusOf(entry)).toBe(TimeEntryStatus.Approved);
+    });
+
+    it('is not rejected either', async () => {
+      const entry = await submitted(member);
+      const reject = await openModalFrom(
+        t,
+        workspace,
+        manager,
+        await openAppHomeTab(t, workspace, manager, APPROVALS_TAB),
+        ApprovalsTabActionId.RejectEntry,
+      );
+
+      await change(entry);
+      const response = await t.slack
+        .submitView(workspace, manager, reject)
+        .expect(200);
+
+      expect(modalError(response.body.view)).toContain('changed since');
+      expect(await statusOf(entry)).toBe(TimeEntryStatus.Submitted);
+    });
+
+    it('is left out of Approve all, with those sent after it opened', async () => {
+      const [counted, changed] = [
+        await submitted(member),
+        await submitted(member),
+      ];
+      const confirmation = await openModalFrom(
+        t,
+        workspace,
+        manager,
+        await openAppHomeTab(t, workspace, manager, APPROVALS_TAB),
+        ApprovalsTabActionId.ApproveAll,
+      );
+
+      await change(changed);
+      await t.slack.submitView(workspace, manager, confirmation).expect(200);
+      await t.idle();
+
+      expect(await statusOf(counted)).toBe(TimeEntryStatus.Approved);
+      expect(await statusOf(changed)).toBe(TimeEntryStatus.Submitted);
+    });
+  });
 });

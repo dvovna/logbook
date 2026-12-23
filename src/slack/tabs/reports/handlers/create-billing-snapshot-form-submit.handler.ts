@@ -1,3 +1,4 @@
+import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { Injectable } from '@nestjs/common';
 import type { ViewResponseAction } from '@slack/bolt/dist/types/view';
 import { formatDateRange } from '@common/utils/date.utils';
@@ -126,7 +127,7 @@ export class CreateBillingSnapshotFormSubmitHandler extends BaseModalFormSubmitH
         {
           callbackId: ViewCallbackId.CreateBillingSnapshot,
           title: 'Lock in a snapshot',
-          message: `:warning: ${errorMessage}`,
+          message: `:warning: ${escapeMrkdwn(errorMessage)}`,
         },
         meta,
       ),

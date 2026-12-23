@@ -45,6 +45,31 @@ export class ReceiptsRepository extends BaseRepository<
     return owners;
   }
 
+  // How many drafts the person has, and the bytes of the files they sent
+  // since `since` that are still kept.
+  public async sumSent(
+    slackTeamId: string,
+    userId: string,
+    since: Date,
+  ): Promise<{ drafts: number; bytes: number }> {
+    const { drafts, bytes } = await this.selectInWorkspace(slackTeamId)
+      .select((eb) => [
+        eb.fn
+          .countAll()
+          .filterWhere('status', '=', ReceiptStatus.Draft)
+          .as('drafts'),
+        eb.fn
+          .sum('size_bytes')
+          .filterWhere('created_at', '>=', since.toISOString())
+          .filterWhere('file_deleted_at', 'is', null)
+          .as('bytes'),
+      ])
+      .where('user_id', '=', userId)
+      .executeTakeFirstOrThrow();
+
+    return { drafts: Number(drafts), bytes: Number(bytes ?? 0) };
+  }
+
   // Their files go with them (receipt_files cascades).
   public async deleteDraftsBefore(
     slackTeamId: string,

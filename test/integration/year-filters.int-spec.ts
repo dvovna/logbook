@@ -54,6 +54,25 @@ describe('Year filters', () => {
     ).toEqual(['2026', '2025', '2024']);
   });
 
+  // Slack refuses a screen with a select of more than 100 options.
+  it('opens All requests with a request of a hundred years', async () => {
+    const member = await workspace.addUser();
+    await workspace.addVacationRequest(member, {
+      start_date: '2026-07-01',
+      end_date: '2130-01-01',
+    });
+    const years = yearsOf(
+      await openAppHomeTab(t, workspace, admin, [
+        NavigationActionId.TimeOff,
+        NavigationActionId.AllRequests,
+      ]),
+      VacationRequestsTabViewActionId.FilterRequestsByYear,
+    );
+
+    expect(years).toHaveLength(50);
+    expect(years[49]).toBe('2026');
+  });
+
   it('offers Time off the years of the person’s own requests', async () => {
     const other = await workspace.addUser();
     await workspace.addVacationRequest(other, {

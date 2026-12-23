@@ -1,3 +1,4 @@
+import { heavyFiles } from '@modules/slack/common/utils/heavy-files';
 import pluralize from 'pluralize';
 import {
   ForbiddenException,
@@ -9,7 +10,6 @@ import {
 } from '@nestjs/common';
 import { JobsService } from '@common/jobs/jobs.service';
 import { ValidationError } from '@common/errors/validation.error';
-import { ConcurrencyLimit } from '@common/utils/concurrency-limit';
 import { formatMoney } from '@common/utils/money.utils';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { DmFileService } from '@modules/slack/common/services/dm-file.service';
@@ -76,14 +76,6 @@ const downloadKey = (userId: string, reimbursementId: string, month: string) =>
 @Injectable()
 export class ReceiptFilesDmService implements OnModuleInit {
   private readonly logger = new Logger(ReceiptFilesDmService.name);
-
-  // One file or part is read, zipped and uploaded at a time in the process.
-  // A part holds its files and the ZIP made of them, and pg reads bytea as
-  // hex text: about 100 MB each while it lasts, so as many at once as there
-  // are job slots is more than a 512 MB machine has. The saved copies of a
-  // download whose process stopped come due together, and the worker starts
-  // them together.
-  private readonly heavyWork = new ConcurrencyLimit(1);
 
   public constructor(
     private readonly receipts: ReceiptsService,
@@ -246,7 +238,7 @@ export class ReceiptFilesDmService implements OnModuleInit {
       .filter(Boolean)
       .join(' · ');
 
-    await this.heavyWork.run(async () => {
+    await heavyFiles.run(async () => {
       const content = await this.store.get(receipt.id, user.slack_team_id);
 
       // Deleted after the retention period since the receipt was read.
@@ -343,7 +335,7 @@ export class ReceiptFilesDmService implements OnModuleInit {
       ? `📦 Receipts for ${escapeMrkdwn(label)}: the two CSVs only. The month has ${pluralize('file', job.filesLeftOut, true)}, too many to send here. Open a file from Receipts when you need it.`
       : `📦 Receipts for ${escapeMrkdwn(label)} (${ofParts}).`;
 
-    await this.heavyWork.run(async () => {
+    await heavyFiles.run(async () => {
       const entries = await this.archive.readPart(
         job.receiptIds.flatMap((id) => files.get(id) ?? []),
         user.slack_team_id,

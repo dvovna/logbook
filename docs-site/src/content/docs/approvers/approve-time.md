@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Managers, HR and admins approve or reject the time entries people submit. Nobody approves their own entries.
+Managers, HR and admins approve or reject the time entries people submit. Nobody approves their own entries. HR and admins can't do it with the status in **Log Time** either, unless nobody else has the Admin or HR role.
 
 ## What waits for whom
 
@@ -51,7 +51,9 @@ The owner's DM names the entry, who rejected it and why, and the week to fix it 
 This approves every entry that waits for you, not only the page you see. The screen then says how many were approved.
 
 :::note
-**Approve all** covers what waits for you only. HR and admins don't approve everyone's time with it.
+**Approve all** covers what waits for you only, as it was when its form opened. HR and admins don't approve everyone's time with it.
+
+You decide on an entry as you saw it. If it changed since you opened the list, it stays there with "⚠️ This time entry changed since you opened the list. Look at it again."
 :::
 
 ## All pending entries

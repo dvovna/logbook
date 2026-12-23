@@ -202,14 +202,14 @@ The time report, billing snapshot and time off CSVs and the team and leave file 
 | Separator | `,` |
 | Line ends | CRLF |
 | Quotes | A field with a comma, a quote or a line break is put in double quotes; a quote inside is doubled. |
-| Formula guard | Text people typed that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front, so a spreadsheet doesn't run it as a formula. Logbook drops that `'` again when it reads a team or leave file. |
+| Formula guard | Text people typed that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a `'` in front, also where that follows a `;`, a tab or a line break inside the text, so a spreadsheet doesn't run it as a formula. Logbook drops that `'` again when it reads a team or leave file. |
 
 ## Receipts
 
 | | |
 | --- | --- |
 | File types | JPG, PNG, HEIC, WebP, GIF and PDF, told by the file's name |
-| Size | At most 10 MB a file |
+| Size | At most 10 MB a file, and 500 MB in 30 days per person |
 | Same file twice | A person can send a file once; after a rejection they can send it again |
 | Reimbursements | At most 10 active ones in a workspace |
 | Drafts | A receipt with no details is deleted, with its file, after 30 days |

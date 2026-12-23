@@ -11,7 +11,7 @@ Logbook reads its configuration from environment variables, usually from a `.env
 
 | Variable | Value |
 | --- | --- |
-| `DATABASE_URL` | The Postgres connection string. On Supabase, the session pooler string from the project's "Connect" dialog (port 5432, not 6543). Logbook keeps all its data there, and its job queue too, in a `pgboss` schema it creates. It doesn't use Supabase's API or its keys. |
+| `DATABASE_URL` | The Postgres connection string. On Supabase, the session pooler string from the project's "Connect" dialog (port 5432, not 6543). Logbook keeps all its data there, and its job queue too, in a `pgboss` schema it creates. It doesn't use Supabase's API or its keys. A database on another network is reached over TLS, see [TLS to the database](#tls-to-the-database). |
 | `SLACK_CLIENT_ID` | Slack app → Basic Information → Client ID. |
 | `SLACK_CLIENT_SECRET` | Slack app → Basic Information → Client Secret. |
 | `SLACK_SIGN_IN_SECRET` | Slack app → Basic Information → Signing Secret. Logbook refuses any request whose signature doesn't match it. |
@@ -59,6 +59,18 @@ These aren't checked at startup.
 | `LOG_LEVEL` | From `NODE_ENV` | The lowest level logged: `debug`, `info`, `warn` or `error`. |
 | `SLACK_APP_ID` | none | The Slack app's ID. Logbook doesn't read it: `pnpm slack:app create` writes it, and `pnpm slack:app update` takes the app to update from it. |
 | `LOGBOOK_VERSION` | `latest` | Read by `docker-compose.yml` only: the image tag to run, such as `0.6`. |
+
+## TLS to the database
+
+When `DATABASE_URL` names no `sslmode`, Logbook encrypts the connection to a database on another network. A database on the same machine, on a private address or under a Docker service name is reached as it is. The parameter at the end of the URL changes that:
+
+| Parameter | Connection |
+| --- | --- |
+| none | Encrypted; the server's certificate isn't checked. |
+| `?sslmode=verify-full&sslrootcert=/path/to/ca.crt` | Encrypted, and the server has to prove who it is by a certificate of that authority. Supabase signs its own: download its certificate in the project's database settings, under "SSL Configuration", and mount it into the container. |
+| `?sslmode=disable` | Not encrypted. Only for a network you trust. |
+
+`sslmode=require` checks the certificate too, so with Supabase it fails unless `sslrootcert` names Supabase's certificate.
 
 ## Example
 

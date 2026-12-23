@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ValidationError } from '@common/errors/validation.error';
 import { formatDate } from '@common/utils/date.utils';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
 import {
@@ -63,13 +64,26 @@ export class ReceiptIntakeService {
       user.slack_team_id,
       MAX_RECEIPT_FILE_BYTES,
     );
-    const { outcome, receipt } = await this.receipts.receive({
-      user,
-      slackFileId: file.id,
-      fileName: file.name,
-      mimeType: file.mimetype,
-      content,
-    });
+    let received: Awaited<ReturnType<ReceiptsService['receive']>>;
+
+    try {
+      received = await this.receipts.receive({
+        user,
+        slackFileId: file.id,
+        fileName: file.name,
+        mimeType: file.mimetype,
+        content,
+      });
+    } catch (error) {
+      // They sent as much as one person may: a retry would say the same.
+      if (error instanceof ValidationError) {
+        return this.reply(user, `❗️ ${error.message}`);
+      }
+
+      throw error;
+    }
+
+    const { outcome, receipt } = received;
 
     // The same bytes, or the same Slack file shared again once its receipt
     // was sent. A second run of a file whose receipt is still a draft (the

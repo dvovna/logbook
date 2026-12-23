@@ -57,6 +57,13 @@ export const receiptLock = (receiptId: string): IAdvisoryLock => ({
   rank: RANK.receipt,
 });
 
+// A new receipt of a person: what they sent is counted before it is saved.
+// Taken alone.
+export const newReceiptLock = (userId: string): IAdvisoryLock => ({
+  key: `new-receipt:${userId}`,
+  rank: RANK.receipt,
+});
+
 export const reimbursementsLock = (slackTeamId: string): IAdvisoryLock => ({
   key: `reimbursements:${slackTeamId}`,
   rank: RANK.clients,
