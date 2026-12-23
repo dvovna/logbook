@@ -11,6 +11,8 @@ import {
   UsersTabService,
 } from '@modules/slack/tabs/users/services/users-tab.service';
 import { IUsersTabMetaData } from '@modules/slack/tabs/users/views/users-tab.view';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { ActionMapType } from '@modules/slack/common/handlers/base-action.handler';
@@ -46,6 +48,7 @@ export default class UsersTabActionHandler extends BaseTabActionHandler {
     tabNavigationService: TabNavigationService,
     private readonly usersTabService: UsersTabService,
     private readonly leaveFileDmService: LeaveFileDmService,
+    private readonly workspaceFeaturesService: WorkspaceFeaturesService,
   ) {
     super(tabNavigationService);
 
@@ -77,11 +80,14 @@ export default class UsersTabActionHandler extends BaseTabActionHandler {
   }
 
   // Slack takes action ids from the client, so the role is checked here.
-  private sendLeaveTemplates = (
-    _payload: ISlackInteractionPayload,
+  private sendLeaveTemplates = async (
+    payload: ISlackInteractionPayload,
     user: IUserViewModel,
   ) => {
-    if (!ADMIN_AND_HR_ROLES.includes(user.role)) {
+    if (
+      !ADMIN_AND_HR_ROLES.includes(user.role) ||
+      (await this.saysTimeOffIsOff(payload, user))
+    ) {
       return;
     }
 
@@ -89,6 +95,27 @@ export default class UsersTabActionHandler extends BaseTabActionHandler {
       this.leaveFileDmService.sendTemplates(user),
     );
   };
+
+  // True on a view published before time off was turned off: People is then
+  // shown as it is now, with why nothing happened.
+  private async saysTimeOffIsOff(
+    payload: ISlackInteractionPayload,
+    user: IUserViewModel,
+  ) {
+    const { timeOff } = await this.workspaceFeaturesService.read(
+      user.slack_team_id,
+    );
+
+    if (!timeOff) {
+      await this.usersTabService.publish({
+        user,
+        metadata: parseMetadata<IUsersTabMetaData>(payload),
+        notice: TIME_OFF_IS_OFF,
+      });
+    }
+
+    return !timeOff;
+  }
 
   private updateTab = async (
     metadata: IUsersTabMetaData,
@@ -128,6 +155,10 @@ export default class UsersTabActionHandler extends BaseTabActionHandler {
   ) => {
     switch (actionType) {
       case UsersTabViewActionId.ViewVacationUsage: {
+        if (await this.saysTimeOffIsOff(payload, user)) {
+          return;
+        }
+
         await this.usersTabService.openModal(
           payload.trigger_id || user.slack_id,
           UsersTabModalName.ViewVacationUsage,

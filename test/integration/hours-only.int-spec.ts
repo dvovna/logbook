@@ -1,3 +1,4 @@
+import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
 import { sql } from 'kysely';
 import UserRole from '@common/enums/user-role.enum';
 import VacationType from '@common/enums/vacation-type.enum';
@@ -1095,6 +1096,158 @@ describe('Hours only', () => {
       expect(textOf(message)).toContain(
         "Until then, Nia New's hours go to HR or an admin.",
       );
+    });
+  });
+
+  describe('People while time off is off', () => {
+    let person: Tables<'users'>;
+
+    beforeEach(async () => {
+      person = await workspace.addUser({
+        name: 'Zoe Zimmer',
+        contract_start_date: '2025-03-01',
+        carryover_days: 4,
+        created_at: '2026-04-01T09:00:00Z',
+      });
+    });
+
+    const peopleOf = (user: Tables<'users'>) =>
+      openAppHomeTab(t, workspace, user, [NavigationActionId.People]);
+    const editForm = async () =>
+      openModalFrom(
+        t,
+        workspace,
+        admin,
+        await peopleOf(admin),
+        UsersTabViewActionId.ManageUserMenu,
+        `${UsersTabViewActionId.EditUser}:${person.id}`,
+      );
+    const save = (form: View, values: Record<string, string | undefined>) =>
+      t.slack.submitView(workspace, admin, form, values).expect(200);
+    const saved = async () => {
+      const row = (await workspace.rows('users')).find(
+        ({ id }) => id === person.id,
+      )!;
+
+      return {
+        role: row.role,
+        contractStart: row.contract_start_date,
+        carryover: row.carryover_days,
+      };
+    };
+
+    it('show nothing about vacations', async () => {
+      const team = await workspace.addTeam();
+      const manager = await workspace.addUser({
+        role: UserRole.Manager,
+        team_id: team.id,
+      });
+      await t.db
+        .updateTable('teams')
+        .set({ manager_approvers: [manager.slack_id] })
+        .where('id', '=', team.id)
+        .execute();
+      await workspace.setTimeOff(false);
+
+      const people = await peopleOf(admin);
+
+      expect(sectionTexts(people)).toContain(
+        'Everyone in the workspace, with their role and team.',
+      );
+      expect(actionIdsOf(people)).not.toContain(
+        UsersTabViewActionId.ImportLeave,
+      );
+      const shown = JSON.stringify(people.blocks);
+      expect(shown).not.toContain('Contract start');
+      expect(shown).not.toContain('Carryover');
+      expect(shown).not.toContain('View Vacation Usage');
+      expect(actionIdsOf(await peopleOf(manager))).not.toContain(
+        UsersTabViewActionId.ManageUserMenu,
+      );
+
+      expect(
+        ((await editForm()).blocks as SlackJson[]).map(
+          ({ block_id }) => block_id,
+        ),
+      ).toEqual([
+        'user_name_block',
+        'user_email_block',
+        'role_block',
+        'team_block',
+      ]);
+    });
+
+    it.each(FORM_MOMENTS)(
+      "keep a person's contract start and carryover in a form %s",
+      async (_when, opensOn, savesOn) => {
+        await workspace.setTimeOff(opensOn);
+        const form = await editForm();
+        await workspace.setTimeOff(savesOn);
+
+        await save(form, { role: UserRole.HR });
+
+        expect(await saved()).toEqual({
+          role: UserRole.HR,
+          contractStart: '2025-03-01',
+          carryover: 4,
+        });
+      },
+    );
+
+    it('still take an emptied date and carryover while time off is on', async () => {
+      await save(await editForm(), {
+        contract_start_date: undefined,
+        carryover_days: '0',
+      });
+
+      expect(await saved()).toEqual({
+        role: UserRole.Member,
+        contractStart: null,
+        carryover: 0,
+      });
+    });
+
+    it('answer the old buttons about vacations with why', async () => {
+      const oldPeople = await peopleOf(admin);
+      const oldHome = await openAppHomeTab(t, workspace, admin);
+      await workspace.setTimeOff(false);
+      const since = t.slackApi.mark();
+
+      const views = [
+        await actOnTab(
+          t,
+          workspace,
+          admin,
+          oldPeople,
+          UsersTabViewActionId.ImportLeave,
+        ),
+        await actOnTab(
+          t,
+          workspace,
+          admin,
+          oldPeople,
+          UsersTabViewActionId.ManageUserMenu,
+          `${UsersTabViewActionId.ViewVacationUsage}:${person.id}`,
+        ),
+        await actOnTab(
+          t,
+          workspace,
+          admin,
+          oldHome,
+          UsersTabViewActionId.ImportLeave,
+        ),
+      ];
+
+      expect(views.map(({ callback_id }) => callback_id)).toEqual([
+        ViewCallbackId.UsersTabView,
+        ViewCallbackId.UsersTabView,
+        ViewCallbackId.HomeTabView,
+      ]);
+      expect(views.map(noticeOf)).toEqual(Array(3).fill(TIME_OFF_IS_OFF));
+      expect(opened(since)).toEqual([]);
+      expect(
+        t.slackApi.postedMessages(workspace.token, admin.slack_id, { since }),
+      ).toEqual([]);
     });
   });
 });

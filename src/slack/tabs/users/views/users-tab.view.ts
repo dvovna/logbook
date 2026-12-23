@@ -50,6 +50,8 @@ export interface IUsersTabMetaData {
 interface IGetViewParams extends IBaseTabViewParams {
   users: ISearchResult<IUserViewModel>;
   teams: ITeamViewModel[];
+  // Off, nothing about vacations shows.
+  timeOff: boolean;
 }
 
 const INACTIVE_PLAIN_TEXT_OPTIONS: PlainTextOption[] = [
@@ -77,7 +79,7 @@ export class UsersTabView extends BaseTabView<
   }
 
   protected getContentBlocks(
-    { users, teams, userRole },
+    { users, teams, userRole, timeOff }: IGetViewParams,
     { filters, includeInactive },
   ): AnyBlock[] {
     const blocks: AnyBlock[] = [
@@ -85,12 +87,12 @@ export class UsersTabView extends BaseTabView<
         type: 'section',
         text: {
           type: 'plain_text',
-          text: "Everyone in the workspace, with their role and team. ⋯ → View Vacation Usage shows someone's balance.",
+          text: `Everyone in the workspace, with their role and team.${timeOff ? " ⋯ → View Vacation Usage shows someone's balance." : ''}`,
         },
       },
     ];
 
-    if (ADMIN_AND_HR_ROLES.includes(userRole)) {
+    if (timeOff && ADMIN_AND_HR_ROLES.includes(userRole)) {
       blocks.push({
         type: 'actions',
         elements: [
@@ -118,7 +120,12 @@ export class UsersTabView extends BaseTabView<
       ],
     });
 
-    const blocksToAdd = this.getUsersListBlocks(users, teams, userRole);
+    const blocksToAdd = this.getUsersListBlocks(
+      users,
+      teams,
+      userRole,
+      timeOff,
+    );
 
     blocks.push(...blocksToAdd);
 
@@ -129,6 +136,7 @@ export class UsersTabView extends BaseTabView<
     usersData: ISearchResult<IUserViewModel>,
     teams: ITeamViewModel[],
     userRole: UserRole,
+    timeOff: boolean,
   ): AnyBlock[] {
     const teamsById = teams.reduce(
       (acc, team) => {
@@ -141,7 +149,7 @@ export class UsersTabView extends BaseTabView<
     return PaginatedListView.getBlocks<IUserViewModel>({
       itemsData: usersData,
       getItemBlocks: (item) =>
-        this.getUserListItemBlocks(item, teamsById, userRole),
+        this.getUserListItemBlocks(item, teamsById, userRole, timeOff),
       prevPageActionId: UsersTabViewActionId.PaginationPrev,
       nextPageActionId: UsersTabViewActionId.PaginationNext,
       emptyText: '_No users found_',
@@ -152,15 +160,20 @@ export class UsersTabView extends BaseTabView<
   private getUserRowAccessory(
     user: IUserViewModel,
     userRole: UserRole,
+    timeOff: boolean,
   ): SectionBlockAccessory | undefined {
     const items = [
       ...(user.is_active
         ? [
             { id: UsersTabViewActionId.EditUser, name: 'Edit User' },
-            {
-              id: UsersTabViewActionId.ViewVacationUsage,
-              name: 'View Vacation Usage',
-            },
+            ...(timeOff
+              ? [
+                  {
+                    id: UsersTabViewActionId.ViewVacationUsage,
+                    name: 'View Vacation Usage',
+                  },
+                ]
+              : []),
           ]
         : []),
       {
@@ -203,6 +216,7 @@ export class UsersTabView extends BaseTabView<
     user: IUserViewModel,
     teamsById: Record<string, ITeamViewModel>,
     userRole: UserRole,
+    timeOff: boolean,
   ): AnyBlock[] {
     const blocks: AnyBlock[] = [];
 
@@ -220,15 +234,17 @@ export class UsersTabView extends BaseTabView<
           ]
             .filter(Boolean)
             .join(' · '),
-          user.contract_start_date &&
+          timeOff &&
+            user.contract_start_date &&
             `Contract start: ${formatDate(user.contract_start_date)}`,
           // What HR entered counts in the year the person joined; later
           // years carry over on their own (their usage shows it).
-          !!user.carryover_days &&
+          timeOff &&
+            !!user.carryover_days &&
             isJoinedYear(user) &&
             `Carryover: ${user.carryover_days} days`,
         ],
-        accessory: this.getUserRowAccessory(user, userRole),
+        accessory: this.getUserRowAccessory(user, userRole, timeOff),
       }),
     );
 

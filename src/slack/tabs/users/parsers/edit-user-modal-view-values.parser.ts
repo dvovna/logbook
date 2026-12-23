@@ -2,6 +2,8 @@ import { MAX_POLICY_DAYS } from '@modules/vacation-policies/constants/policy-lim
 import { z } from 'zod';
 import BaseValuesParser from '@modules/slack/common/parsers/base-values.parser';
 import ViewFieldType from '@modules/slack/enums/view-field-type.enum';
+import { ISlackView } from '@modules/slack/common/types/slack-interaction-payload.interface';
+import { IViewParseResult } from '@modules/slack/common/types/form-parser.types';
 import { Injectable } from '@nestjs/common';
 import UserRole from '@common/enums/user-role.enum';
 import { ISelectedOption } from '@modules/slack/common/utils/parsing-utils';
@@ -17,7 +19,7 @@ export const editUserFormSchema = z.object({
     value: z.string().min(1, 'Team is required'),
     text: z.string(),
   }),
-  contract_start_date: z.string().nullable(),
+  contract_start_date: z.string().nullable().optional(),
   carryover_days: z.coerce
     .number()
     .min(0, 'Carryover days cannot be negative')
@@ -25,11 +27,13 @@ export const editUserFormSchema = z.object({
     .default(0),
 });
 
+// The date and the carryover are undefined on a form that didn't show them
+// (time off is turned off), null and 0 when emptied.
 export interface IEditUserFormData {
   role: ISelectedOption<UserRole>;
   team_id: ISelectedOption;
   contract_start_date?: string | null;
-  carryover_days: number;
+  carryover_days?: number;
 }
 
 @Injectable()
@@ -53,5 +57,14 @@ export default class EditUserModalViewValuesParser extends BaseValuesParser<IEdi
         type: ViewFieldType.Text,
       },
     });
+  }
+
+  // The schema's default reads a carryover that wasn't on the form as 0.
+  public parse(view: ISlackView): IViewParseResult<IEditUserFormData> {
+    const result = super.parse(view);
+
+    return result.data && !this.blockIdOf('carryover_days', view)
+      ? { data: { ...result.data, carryover_days: undefined } }
+      : result;
   }
 }

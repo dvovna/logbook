@@ -161,11 +161,14 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
     );
   };
 
-  private handleImportLeave = (
+  private handleImportLeave = async (
     _payload: ISlackInteractionPayload,
     user: IUserViewModel,
   ) => {
-    if (!ADMIN_AND_HR_ROLES.includes(user.role)) {
+    if (
+      !ADMIN_AND_HR_ROLES.includes(user.role) ||
+      (await this.saysTimeOffIsOff(user))
+    ) {
       return;
     }
 
