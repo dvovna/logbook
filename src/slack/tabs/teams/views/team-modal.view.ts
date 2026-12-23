@@ -29,6 +29,8 @@ interface IGetViewParams extends IBaseModalViewParams {
   // What the rule fields show when the team has its own rules.
   ruleValues: IRuleFieldValues;
   ruleFieldsVersion?: string;
+  // Off, the form leaves out the rules, which are about it.
+  timeOff: boolean;
   policies: IOption[];
   managers: IOption[];
   hrUsers: IOption[];
@@ -74,10 +76,10 @@ export class TeamModalView extends BaseModalView<
           text: 'Team Name',
         },
       },
-      this.getRulesBlock(params.rules),
+      ...(params.timeOff ? [this.getRulesBlock(params.rules)] : []),
       ...this.getMembersBlocks(params),
       ...this.getManagerBlocks(params),
-      ...(params.rules === TeamRulesChoice.Own
+      ...(params.timeOff && params.rules === TeamRulesChoice.Own
         ? ruleFields({
             values: params.ruleValues,
             policies: params.policies,
@@ -105,7 +107,10 @@ export class TeamModalView extends BaseModalView<
     ];
   }
 
-  private getMembersBlocks({ initialData }: IGetViewParams): AnyBlock[] {
+  private getMembersBlocks({
+    initialData,
+    timeOff,
+  }: IGetViewParams): AnyBlock[] {
     const members = initialData?.members ?? [];
 
     if (members.length > MAX_TEAM_MEMBERS) {
@@ -130,7 +135,7 @@ export class TeamModalView extends BaseModalView<
         label: { type: 'plain_text', text: 'Members' },
         hint: {
           type: 'plain_text',
-          text: "Someone in another team moves to this one. Their time off goes to this team's approvers.",
+          text: `Someone in another team moves to this one. Their ${timeOff ? 'time off goes' : 'hours go'} to this team's approvers.`,
         },
         element: {
           type: 'multi_external_select',
@@ -195,7 +200,7 @@ export class TeamModalView extends BaseModalView<
         label: { type: 'plain_text', text: 'Team approvers' },
         hint: {
           type: 'plain_text',
-          text: "They approve this team's time off first. Someone with the Member role becomes a Manager.",
+          text: `They approve this team's ${params.timeOff ? 'time off first' : 'hours'}. Someone with the Member role becomes a Manager.`,
         },
         element: {
           type: 'multi_external_select',
@@ -206,17 +211,22 @@ export class TeamModalView extends BaseModalView<
           ...(initialOptions.length ? { initial_options: initialOptions } : {}),
         },
       } as AnyBlock,
-      ...InputCheckboxesBlockBuilder.build({
-        blockId: 'manager_approvers_rule_block',
-        actionId: 'manager_approvers_rule',
-        label: "Team approvers' rule",
-        options: [{ name: 'All of them must approve', id: ApprovalRule.All }],
-        initialValues:
-          params.initialData?.managerApproversRule === ApprovalRule.All
-            ? [ApprovalRule.All]
-            : [],
-        optional: true,
-      }),
+      // Any one of them approves hours: the rule is about time off.
+      ...(params.timeOff
+        ? InputCheckboxesBlockBuilder.build({
+            blockId: 'manager_approvers_rule_block',
+            actionId: 'manager_approvers_rule',
+            label: "Team approvers' rule",
+            options: [
+              { name: 'All of them must approve', id: ApprovalRule.All },
+            ],
+            initialValues:
+              params.initialData?.managerApproversRule === ApprovalRule.All
+                ? [ApprovalRule.All]
+                : [],
+            optional: true,
+          })
+        : []),
     ];
   }
 }

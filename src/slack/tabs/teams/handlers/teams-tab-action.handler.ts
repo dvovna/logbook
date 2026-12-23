@@ -7,6 +7,9 @@ import {
   TeamsTabModalName,
   TeamsTabService,
 } from '@modules/slack/tabs/teams/services/teams-tab.service';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
+import { parseMetadata } from '@modules/slack/common/utils/slack-metadata.utils';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { ITeamsTabMetaData } from '@modules/slack/tabs/teams/views/teams-tab.view';
@@ -34,6 +37,7 @@ export default class TeamsTabActionHandler extends BaseTabActionHandler {
     tabNavigationService: TabNavigationService,
     private readonly teamsTabService: TeamsTabService,
     private readonly teamFileDmService: TeamFileDmService,
+    private readonly workspaceFeaturesService: WorkspaceFeaturesService,
   ) {
     super(tabNavigationService);
 
@@ -77,6 +81,21 @@ export default class TeamsTabActionHandler extends BaseTabActionHandler {
     payload: ISlackInteractionPayload,
     user: IUserViewModel,
   ) => {
+    const { timeOff } = await this.workspaceFeaturesService.read(
+      user.slack_team_id,
+    );
+
+    // On a view published before time off was turned off.
+    if (!timeOff) {
+      await this.teamsTabService.publish({
+        user,
+        metadata: parseMetadata<ITeamsTabMetaData>(payload),
+        notice: TIME_OFF_IS_OFF,
+      });
+
+      return;
+    }
+
     await this.teamsTabService.openModal(
       payload.trigger_id || user.slack_id,
       TeamsTabModalName.CompanyRules,

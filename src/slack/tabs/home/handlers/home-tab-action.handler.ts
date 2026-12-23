@@ -122,6 +122,10 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
       return;
     }
 
+    if (await this.saysTimeOffIsOff(user)) {
+      return;
+    }
+
     await this.teamsTabService.openModal(
       payload.trigger_id || user.slack_id,
       TeamsTabModalName.CompanyRules,

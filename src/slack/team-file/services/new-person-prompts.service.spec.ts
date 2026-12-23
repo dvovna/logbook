@@ -1,3 +1,4 @@
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
 import UserRole from '@common/enums/user-role.enum';
 import { JobsService } from '@common/jobs/jobs.service';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
@@ -32,6 +33,7 @@ describe('NewPersonPromptsService', () => {
       {} as unknown as CompanyRulesService,
       prompts as unknown as NewPersonPromptsRepository,
       {} as unknown as NewPersonPromptView,
+      {} as unknown as WorkspaceFeaturesService,
     );
 
     return { service, slack, users, teams, prompts };

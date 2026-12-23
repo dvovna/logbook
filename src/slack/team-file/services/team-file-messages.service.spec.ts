@@ -1,3 +1,4 @@
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
 import { Logger } from '@nestjs/common';
 import UserRole from '@common/enums/user-role.enum';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
@@ -56,6 +57,9 @@ describe('TeamFileMessagesService', () => {
         } as unknown as IRuleSetViewModel),
       } as unknown as CompanyRulesService,
       new TeamFileMessageView(),
+      {
+        read: jest.fn().mockResolvedValue({ hasProjects: true, timeOff: true }),
+      } as unknown as WorkspaceFeaturesService,
     );
 
     return { service, slack };
@@ -151,6 +155,7 @@ describe('TeamFileMessagesService', () => {
         uploads as unknown as TeamFileUploadsService,
         {} as unknown as CompanyRulesService,
         new TeamFileMessageView(),
+        {} as unknown as WorkspaceFeaturesService,
       );
 
       return { service, slack: built.slack };

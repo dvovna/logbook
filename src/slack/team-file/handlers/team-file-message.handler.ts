@@ -18,6 +18,8 @@ import {
 } from '@modules/slack/common/services/tab-navigation.service';
 import { ISlackBlockActionPayload } from '@modules/slack/common/types/slack-interaction-payload.interface';
 import { withButtonAction } from '@modules/slack/common/utils/view.utils';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { TeamFileMessageActionId } from '@modules/slack/team-file/enums/team-file-message-action-id.enum';
@@ -59,6 +61,7 @@ export class TeamFileMessageHandler
     private readonly tabNavigationService: TabNavigationService,
     private readonly jobs: JobsService,
     private readonly usersService: UsersService,
+    private readonly workspaceFeaturesService: WorkspaceFeaturesService,
   ) {
     super();
 
@@ -156,6 +159,17 @@ export class TeamFileMessageHandler
     user: IUserViewModel,
     triggerId: string,
   ) => {
+    const { timeOff } = await this.workspaceFeaturesService.read(
+      user.slack_team_id,
+    );
+
+    // On a preview sent before time off was turned off.
+    if (!timeOff) {
+      await this.messagesService.tell(user, TIME_OFF_IS_OFF);
+
+      return;
+    }
+
     await this.teamsTabService.openModal(
       triggerId,
       TeamsTabModalName.CompanyRules,

@@ -5,6 +5,7 @@ import { RuleInputsValidationService } from '@modules/slack/tabs/teams/services/
 import { ValidationError } from '@common/errors/validation.error';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import SlackViewResponseFactory from '@modules/slack/factories/slack-response.factory';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import TeamModalViewValuesParser, {
@@ -36,6 +37,7 @@ interface ISavedTeam {
   team: ITeamViewModel;
   // Members chosen as its approvers, now Managers.
   promoted: IUserViewModel[];
+  timeOff: boolean;
 }
 
 @Injectable()
@@ -57,13 +59,14 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
     private readonly ruleInputsValidationService: RuleInputsValidationService,
     private readonly usersService: UsersService,
     private readonly transactions: TransactionService,
+    private readonly workspaceFeaturesService: WorkspaceFeaturesService,
     teamModalViewValuesParser: TeamModalViewValuesParser,
   ) {
     super(teamModalViewValuesParser);
   }
 
   protected successResponse(
-    { team, promoted }: ISavedTeam,
+    { team, promoted, timeOff }: ISavedTeam,
     user: IUserViewModel,
     metadata: ITeamModalViewMetadata,
   ) {
@@ -77,7 +80,7 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
       notice: [
         `✅ Team ${team.name} ${metadata.id ? 'updated' : 'created'}.`,
         promoted.length &&
-          `Now Managers, to approve its time off: ${listNames(promoted.map(({ name }) => name))}.`,
+          `Now Managers, to approve its ${timeOff ? 'time off' : 'hours'}: ${listNames(promoted.map(({ name }) => name))}.`,
       ]
         .filter(Boolean)
         .join(' '),
@@ -91,20 +94,26 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
     metadata: ITeamModalViewMetadata,
     user: IUserViewModel,
   ): Promise<ISavedTeam> {
+    const { timeOff } = await this.workspaceFeaturesService.read(
+      user.slack_team_id,
+    );
+    // The rules are about time off. Off, or on a form opened while it was
+    // off, they aren't taken: the team keeps what the form didn't show.
+    const rules = timeOff ? data.rules?.value : undefined;
     const [toPromote] = await Promise.all([
       this.ruleInputsValidationService.teamApproversToPromote(
         (data.manager_approvers ?? []).map(({ value }) => value),
         user,
       ),
-      this.assertOwnRules(data, user),
+      rules === TeamRulesChoice.Own ? this.assertOwnRules(data, user) : null,
     ]);
 
     // One transaction: a team never names approvers left Members, who
     // couldn't approve, because the promotion failed after it was saved.
     return this.transactions.transaction(async () => {
       const team = metadata.id
-        ? await this.update(metadata.id, data, user)
-        : await this.create(data, user);
+        ? await this.update(metadata.id, data, rules, user)
+        : await this.create(data, rules, user);
 
       // Only users of the workspace are touched, whatever IDs the form sends.
       if (metadata.setsMembers) {
@@ -122,17 +131,13 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
         user,
       );
 
-      return { team, promoted };
+      return { team, promoted, timeOff };
     });
   }
 
   // The fields of its own rules are checked only while the team has its
   // own rules.
   private async assertOwnRules(data: ITeamFormViewData, user: IUserViewModel) {
-    if (data.rules.value === TeamRulesChoice.Company) {
-      return;
-    }
-
     // The policy is required wherever the fields are shown: without it the
     // rebuild of the form after choosing "own" never reached the user.
     if (!data.policy) {
@@ -158,12 +163,20 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
   // The fields of its own rules are only on the form, and only taken, while
   // the team has its own rules. A team that follows the company rules keeps
   // whatever it holds in them, which nothing reads.
-  private ownRulesOf(data: ITeamFormViewData) {
-    if (data.rules.value === TeamRulesChoice.Company) {
-      return { followsCompanyRules: true };
+  private rulesOf(data: ITeamFormViewData, rules: TeamRulesChoice | undefined) {
+    if (!rules) {
+      return {};
+    }
+
+    const managerApproversRule =
+      data.manager_approvers_rule?.[0]?.value || ApprovalRule.Any;
+
+    if (rules === TeamRulesChoice.Company) {
+      return { managerApproversRule, followsCompanyRules: true };
     }
 
     return {
+      managerApproversRule,
       followsCompanyRules: false,
       vacationPolicyId:
         data.policy?.value === NO_POLICY_VALUE ? null : data.policy?.value,
@@ -175,6 +188,7 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
 
   private create(
     data: ITeamFormViewData,
+    rules: TeamRulesChoice | undefined,
     user: IUserViewModel,
   ): Promise<ITeamViewModel> {
     return this.teamsService.create(
@@ -183,9 +197,8 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
         description: data.description,
         slackTeamId: user.slack_team_id,
         managerApprovers: data.manager_approvers?.map((option) => option.value),
-        managerApproversRule:
-          data.manager_approvers_rule?.[0]?.value || ApprovalRule.Any,
-        ...this.ownRulesOf(data),
+        followsCompanyRules: true,
+        ...this.rulesOf(data, rules),
       },
       user,
     );
@@ -194,6 +207,7 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
   private update(
     id: string,
     data: ITeamFormViewData,
+    rules: TeamRulesChoice | undefined,
     user: IUserViewModel,
   ): Promise<ITeamViewModel> {
     return this.teamsService.update(
@@ -205,9 +219,7 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
         name: data.name,
         description: data.description,
         managerApprovers: data.manager_approvers?.map((option) => option.value),
-        managerApproversRule:
-          data.manager_approvers_rule?.[0]?.value || ApprovalRule.Any,
-        ...this.ownRulesOf(data),
+        ...this.rulesOf(data, rules),
       },
       user,
     );
@@ -223,7 +235,7 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
       metadata,
       errorMessage,
       user,
-      data.rules.value,
+      data.rules?.value,
     );
 
     return SlackViewResponseFactory.update(updatedModalView);
@@ -233,7 +245,7 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
     metadata: ITeamModalViewMetadata,
     errorMessage: string,
     user: IUserViewModel,
-    rules: TeamRulesChoice,
+    rules: TeamRulesChoice | undefined,
   ) {
     if (metadata.id) {
       return this.teamsTabService.getModalView(TeamsTabModalName.UpdateTeam, {

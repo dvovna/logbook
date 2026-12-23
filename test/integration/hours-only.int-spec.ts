@@ -13,6 +13,7 @@ import { acknowledged } from './support/slack-test-client';
 import {
   actionIdsOf,
   buttonText,
+  listItems,
   modalError,
   noticeOf,
   sectionTexts,
@@ -25,7 +26,7 @@ import {
   publishedHome,
 } from './support/app-home';
 import { ProjectsTabViewActionId } from '@modules/slack/tabs/projects/enums/projects-tab-view-actions-id.enum';
-import { SlackJson } from './support/block-kit';
+import { SlackJson, textOf } from './support/block-kit';
 import { View } from '@slack/types/dist/views';
 import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
@@ -48,9 +49,14 @@ import {
 import { balancesCsv, historyCsv, shareLeaveFile } from './support/leave-file';
 import {
   clickInMessage,
+  messageTexts,
   shareTeamFile,
   teamFileCsv,
 } from './support/team-file';
+import { TeamsTabViewActionId } from '@modules/slack/tabs/teams/enums/teams-tab-view-actions-id.enum';
+import { TeamFileMessageActionId } from '@modules/slack/team-file/enums/team-file-message-action-id.enum';
+import { NEW_PERSON_PROMPT_JOB } from 'src/team-file/constants/jobs';
+import { JobsService } from '@common/jobs/jobs.service';
 
 const ONE_PENDING =
   '1 request is waiting for a decision. Approve, reject or cancel it first (Approvals → All pending requests).';
@@ -886,6 +892,209 @@ describe('Hours only', () => {
           "• Submitted hours go to your team's approvers, and Logbook messages you if any are rejected.",
         ].join('\n'),
       ]);
+    });
+  });
+
+  // A form with fields left out while time off is off, saved after the
+  // setting changed or not: each keeps what it didn't show.
+  const FORM_MOMENTS: [string, boolean, boolean][] = [
+    ['opened and saved while off', false, false],
+    ['opened on, saved off', true, false],
+    ['opened off, saved on', false, true],
+  ];
+
+  describe('Teams while time off is off', () => {
+    const teamsOf = () =>
+      openAppHomeTab(t, workspace, admin, [NavigationActionId.Teams]);
+    const editForm = async (team: Tables<'teams'>) =>
+      openModalFrom(
+        t,
+        workspace,
+        admin,
+        await teamsOf(),
+        TeamsTabViewActionId.ManageTeamMenu,
+        `${TeamsTabViewActionId.EditTeam}:${team.id}`,
+      );
+    const FIELDS = [
+      'name_block',
+      'members_block',
+      'manager_approvers_block',
+      'description_block',
+    ];
+    const blockIds = (view: View) =>
+      (view.blocks as SlackJson[]).map(({ block_id }) => block_id);
+
+    const addOwnRulesTeam = async () => {
+      const policy = await workspace.addVacationPolicy();
+
+      return workspace.addTeam({
+        name: 'Design',
+        vacation_policy_id: policy.id,
+        hr_approvers: [admin.slack_id],
+        hr_approvers_rule: 'ALL',
+        approval_notification_recipients: [admin.slack_id],
+        manager_approvers: [admin.slack_id],
+        manager_approvers_rule: 'ALL',
+      });
+    };
+
+    it('show members and approvers alone', async () => {
+      await addOwnRulesTeam();
+      await workspace.setTimeOff(false);
+
+      const teams = await teamsOf();
+
+      expect(sectionTexts(teams)[0]).toBe(
+        "*🏢 Teams*\nEach team's members and approvers.",
+      );
+      expect(actionIdsOf(teams)).not.toContain(
+        TeamsTabViewActionId.CompanyRules,
+      );
+      expect(listItems(teams)).toEqual([
+        expect.objectContaining({
+          title: 'Design',
+          fields: {
+            Approvers: `<@${admin.slack_id}>`,
+            Members: 'none yet',
+          },
+        }),
+      ]);
+    });
+
+    it('ask in the form only for what hours need', async () => {
+      const team = await addOwnRulesTeam();
+      await workspace.setTimeOff(false);
+
+      expect(blockIds(await editForm(team))).toEqual(FIELDS);
+
+      const create = await openModalFrom(
+        t,
+        workspace,
+        admin,
+        await teamsOf(),
+        TeamsTabViewActionId.AddTeam,
+      );
+      expect(blockIds(create)).toEqual(FIELDS);
+
+      const { body } = await t.slack
+        .submitView(workspace, admin, create, { name: 'Support' })
+        .expect(200);
+      expect(body).toEqual({ response_action: 'clear' });
+      expect(
+        (await workspace.rows('teams')).find(({ name }) => name === 'Support')!
+          .rule_set_id,
+      ).toEqual(expect.any(String));
+    });
+
+    it.each(FORM_MOMENTS)(
+      "keep a team's rules in a form %s",
+      async (_when, opensOn, savesOn) => {
+        const team = await addOwnRulesTeam();
+        await workspace.setTimeOff(opensOn);
+        const form = await editForm(team);
+        await workspace.setTimeOff(savesOn);
+
+        const { body } = await t.slack
+          .submitView(workspace, admin, form, { name: 'Product design' })
+          .expect(200);
+
+        expect(body).toEqual({ response_action: 'clear' });
+        expect(await workspace.rows('teams')).toEqual([
+          {
+            ...team,
+            name: 'Product design',
+            updated_at: expect.any(String),
+            updated_by: admin.id,
+          },
+        ]);
+      },
+    );
+
+    it('open no company rules from an old view', async () => {
+      const oldTeams = await teamsOf();
+      const oldHome = await openAppHomeTab(t, workspace, admin);
+      await workspace.setTimeOff(false);
+      const since = t.slackApi.mark();
+      const click = (view: View) =>
+        actOnTab(t, workspace, admin, view, TeamsTabViewActionId.CompanyRules);
+
+      const teams = await click(oldTeams);
+      expect(teams.callback_id).toBe(ViewCallbackId.TeamsTabView);
+      expect(noticeOf(teams)).toBe(TIME_OFF_IS_OFF);
+
+      const home = await click(oldHome);
+      expect(home.callback_id).toBe(ViewCallbackId.HomeTabView);
+      expect(noticeOf(home)).toBe(TIME_OFF_IS_OFF);
+      expect(opened(since)).toEqual([]);
+    });
+
+    it("say where hours go in a team file's preview", async () => {
+      await workspace.addTeam({ name: 'Support' });
+      const csv = teamFileCsv(
+        `Mo Member,${member.email},Design,`,
+        `Ann Admin,${admin.email},Support,`,
+      );
+      const [before] = await shareTeamFile(t, workspace, admin, csv);
+      await workspace.setTimeOff(false);
+
+      const since = t.slackApi.mark();
+      await t.slack
+        .actOnMessage(workspace, admin, before, TeamFileMessageActionId.Rules)
+        .expect(200);
+      await t.idle();
+      expect(told(admin, since)).toEqual([TIME_OFF_IS_OFF]);
+      expect(opened(since)).toEqual([]);
+
+      const [preview] = await shareTeamFile(t, workspace, admin, csv);
+      const texts = messageTexts(preview).join('\n');
+
+      expect(texts).toContain('no lead, so hours go to HR or an admin');
+      expect(texts).toContain('Their hours go to HR or an admin.');
+      expect(texts).not.toContain('company rules');
+      expect(texts).not.toContain('request');
+      expect(actionIdsOf(preview)).toEqual([
+        TeamFileMessageActionId.Apply,
+        TeamFileMessageActionId.Cancel,
+      ]);
+
+      await clickInMessage(
+        t,
+        workspace,
+        admin,
+        preview,
+        TeamFileMessageActionId.Apply,
+      );
+      expect(
+        (await workspace.rows('teams')).map(({ name }) => name).sort(),
+      ).toEqual(['Design', 'Support']);
+    });
+
+    it('say where the hours of a new person go', async () => {
+      await workspace.addTeam();
+      await t.db
+        .insertInto('rule_sets')
+        .values({
+          slack_team_id: workspace.id,
+          is_default: true,
+          hr_approvers: [admin.slack_id],
+        })
+        .execute();
+      const person = await workspace.addUser({ name: 'Nia New' });
+      await workspace.setTimeOff(false);
+
+      await t.app.get(JobsService).run(NEW_PERSON_PROMPT_JOB, {
+        slackTeamId: workspace.id,
+        userId: person.id,
+      });
+      await t.idle();
+
+      const [message] = t.slackApi.postedMessages(
+        workspace.token,
+        admin.slack_id,
+      );
+      expect(textOf(message)).toContain(
+        "Until then, Nia New's hours go to HR or an admin.",
+      );
     });
   });
 });
