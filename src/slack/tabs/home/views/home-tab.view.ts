@@ -23,6 +23,8 @@ import { IUserTimeSummary } from 'src/time-entries/services/time-entries-summary
 import { IPendingApprovals } from '@modules/slack/common/services/pending-approvals.service';
 import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
 import { TeamsTabViewActionId } from '@modules/slack/tabs/teams/enums/teams-tab-view-actions-id.enum';
+import { ProjectsTabViewActionId } from '@modules/slack/tabs/projects/enums/projects-tab-view-actions-id.enum';
+import UserRole from '@common/enums/user-role.enum';
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
 import { ISetupProgress } from '@modules/slack/tabs/home/types/setup-progress.interface';
 import { ILeaveBalance } from '@modules/vacation-requests/types/leave-balance.interface';
@@ -85,6 +87,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
     pendingApprovals,
     setup,
     receipts,
+    userRole,
   }: IGetViewParams) {
     const hasTime =
       tracksTime ||
@@ -92,7 +95,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
       timeSummary.unsubmitted.count > 0;
     // Each part only when it has something to say, with a divider between.
     const parts = [
-      setup ? this.getSetupBlocks(setup) : [],
+      setup ? this.getSetupBlocks(setup, userRole, timeOff) : [],
       this.getAttentionBlocks(pendingApprovals),
       hasTime ? this.getTimeTrackingBlocks(timeSummary) : [],
       // Reminders are set from the time row; someone who tracks no time
@@ -139,16 +142,20 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
   // ones in one line, the next step with why it matters and its buttons,
   // the required ones after it as a line with a button each, and the
   // optional ones in one row.
-  private getSetupBlocks({
-    policyApplies,
-    companyRulesSet,
-    hasTeamWithApprovers,
-    companyRulesNameApprovers,
-    peopleWithoutTeam,
-    teamTold,
-    hasProjects,
-    hasLeaveImport,
-  }: ISetupProgress): AnyBlock[] {
+  private getSetupBlocks(
+    {
+      policyApplies,
+      companyRulesSet,
+      hasTeamWithApprovers,
+      companyRulesNameApprovers,
+      peopleWithoutTeam,
+      teamTold,
+      hasProjects,
+      hasLeaveImport,
+    }: ISetupProgress,
+    userRole: UserRole,
+    timeOff: boolean,
+  ): AnyBlock[] {
     const steps = [
       {
         key: 'policy',
@@ -235,6 +242,22 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
     const done = steps.filter((step) => step.done);
     const [next, ...later] = required.filter((step) => !step.done);
     const optional = steps.filter((step) => step.optional && !step.done);
+    // The optional steps', and an admin's way out of the ones about time off.
+    const lastButtons = [
+      ...optional.map(({ buttons }) => buttons[0]),
+      ...(timeOff &&
+      this.slackActionPermissionsService.can(
+        userRole,
+        ProjectsTabViewActionId.TurnTimeOffOff,
+      )
+        ? [
+            {
+              text: 'We only track hours',
+              actionId: ProjectsTabViewActionId.TurnTimeOffOff,
+            },
+          ]
+        : []),
+    ];
     const toButton = ({
       text,
       actionId,
@@ -313,10 +336,14 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
                 },
               ],
             },
+          ]
+        : []),
+      ...(lastButtons.length
+        ? [
             {
               type: 'actions' as const,
               block_id: `${SETUP_BLOCK_ID}_optional_buttons`,
-              elements: optional.map(({ buttons }) => toButton(buttons[0])),
+              elements: lastButtons.map(toButton),
             },
           ]
         : []),

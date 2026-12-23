@@ -38,6 +38,7 @@ import {
 } from '@modules/slack/common/views/builders/filters-block.builder';
 import { BILLABLE_PLAIN_TEXT_OPTIONS } from '@modules/slack/tabs/projects/data/billable-options';
 import { IncludeArchivedButtonView } from '@modules/slack/common/views/components/include-archvied-button.view';
+import { ADMIN_AND_HR_ROLES } from '@common/constants/role-groups';
 import UserRole from '@common/enums/user-role.enum';
 import { formatHourlyRate } from '@common/utils/money.utils';
 import { IProjectRates } from 'src/projects/types/project-user-rate.types';
@@ -59,7 +60,9 @@ interface IGetProjectsViewParams extends IBaseTabViewParams {
   rates: Map<string, IProjectRates> | null;
   currency: string | null;
   // What time off is logged as, for whoever may set it; null for anyone else.
-  timeOff: ITimeOffSetup | null;
+  timeOffSetup: ITimeOffSetup | null;
+  // Whether the workspace has time off turned on.
+  timeOff: boolean;
   // The workspace has a project, archived ones included.
   hasProjects: boolean;
 }
@@ -116,6 +119,7 @@ export class ProjectsTabView extends BaseTabView<
       peopleByProject,
       rates,
       currency,
+      timeOffSetup,
       timeOff,
       hasProjects,
     }: IGetProjectsViewParams,
@@ -129,14 +133,18 @@ export class ProjectsTabView extends BaseTabView<
       blocks.push(this.getCurrencyBlock(currency, userRole));
     }
 
+    if (ADMIN_AND_HR_ROLES.includes(userRole)) {
+      blocks.push(this.getTimeOffSwitchBlock(timeOff, userRole));
+    }
+
     if (
-      timeOff &&
+      timeOffSetup &&
       this.slackActionPermissionsService.can(
         userRole,
         ProjectsTabViewActionId.TimeOffSettings,
       )
     ) {
-      blocks.push(this.getTimeOffBlock(timeOff));
+      blocks.push(this.getTimeOffBlock(timeOffSetup));
     }
 
     // Nothing to narrow before the first project: an empty workspace gets
@@ -188,6 +196,38 @@ export class ProjectsTabView extends BaseTabView<
     blocks.push(...listBlocks);
 
     return blocks;
+  }
+
+  // Whether people take time off here, and an admin's button to change it.
+  private getTimeOffSwitchBlock(
+    timeOff: boolean,
+    userRole: UserRole,
+  ): AnyBlock {
+    const actionId = timeOff
+      ? ProjectsTabViewActionId.TurnTimeOffOff
+      : ProjectsTabViewActionId.TurnTimeOffOn;
+
+    return {
+      type: 'section',
+      text: {
+        type: 'mrkdwn',
+        text: timeOff
+          ? 'Time off is on: people request it in Logbook.'
+          : 'Time off is off: people only log hours.',
+      },
+      ...(this.slackActionPermissionsService.can(userRole, actionId)
+        ? {
+            accessory: {
+              type: 'button',
+              text: {
+                type: 'plain_text',
+                text: timeOff ? 'Turn off time off' : 'Turn on time off',
+              },
+              action_id: actionId,
+            },
+          }
+        : {}),
+    };
   }
 
   // An admin's button to choose the projects that time off is logged on, and

@@ -27,6 +27,7 @@ import { ReceiptsModule } from 'src/receipts/receipts.module';
 import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
 import { TeamAnnouncementService } from '@modules/slack/tabs/home/services/team-announcement.service';
 import { RequesterNoticeMessageHandler } from '@modules/slack/tabs/home/handlers/requester-notice-message.handler';
+import { ProjectsTabModule } from '@modules/slack/tabs/projects/projects-tab.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { RequesterNoticeMessageHandler } from '@modules/slack/tabs/home/handlers
     TeamsModule,
     UsersModule,
     ProjectsModule,
+    ProjectsTabModule,
     SlackCommunicationModule,
     SlackCommonModule,
     VacationRequestsModule,

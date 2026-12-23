@@ -35,6 +35,14 @@ import { PersonRateModalView } from '@modules/slack/tabs/projects/views/person-r
 import { TimeOffSettingsModalView } from '@modules/slack/tabs/projects/views/time-off-settings-modal.view';
 import { TimeOffSettingsService } from 'src/time-off-logging/services/time-off-settings.service';
 import { ProjectsTabViewActionId } from '@modules/slack/tabs/projects/enums/projects-tab-view-actions-id.enum';
+import {
+  ITimeOffSwitchModalViewMetadata,
+  TimeOffSwitchModalView,
+} from '@modules/slack/tabs/projects/views/time-off-switch-modal.view';
+import {
+  pendingRequestsText,
+  TimeOffSwitchService,
+} from '@modules/vacation-requests/services/time-off-switch.service';
 import { CurrencyModalView } from '@modules/slack/tabs/projects/views/currency-modal.view';
 import { SlackActionPermissionsService } from '@modules/slack/common/services/slack-action-permissions.service';
 
@@ -50,7 +58,11 @@ export enum ProjectsTabModalName {
   ManagePersonRates = 'ManagePersonRates',
   ChangeCurrency = 'ChangeCurrency',
   TimeOffSettings = 'TimeOffSettings',
+  TimeOffSwitch = 'TimeOffSwitch',
 }
+
+type TimeOffSwitchModalParams = IOpenModalBaseParams<string> &
+  ITimeOffSwitchModalViewMetadata;
 
 interface IGetProjectsTabViewParams extends IPublishBaseParams {
   metadata?: IProjectsTabMetaData;
@@ -78,6 +90,9 @@ type ProjectsTabModalViewResolversMapType = {
   [ProjectsTabModalName.TimeOffSettings]: (
     params: IOpenModalBaseParams<string>,
   ) => Promise<View>;
+  [ProjectsTabModalName.TimeOffSwitch]: (
+    params: TimeOffSwitchModalParams,
+  ) => Promise<View>;
 };
 
 @Injectable()
@@ -97,6 +112,8 @@ export class ProjectsTabService extends BaseTabService<ProjectsTabModalViewResol
     private readonly currencyModalView: CurrencyModalView,
     private readonly timeOffSettingsModalView: TimeOffSettingsModalView,
     private readonly timeOffSettingsService: TimeOffSettingsService,
+    private readonly timeOffSwitchModalView: TimeOffSwitchModalView,
+    private readonly timeOffSwitchService: TimeOffSwitchService,
     private readonly projectsTabView: ProjectsTabView,
     private readonly confirmationModalView: ConfirmationModalView,
     private readonly slackActionPermissionsService: SlackActionPermissionsService,
@@ -116,6 +133,8 @@ export class ProjectsTabService extends BaseTabService<ProjectsTabModalViewResol
         this.getChangeCurrencyModalView(params),
       [ProjectsTabModalName.TimeOffSettings]: (params) =>
         this.getTimeOffSettingsModalView(params),
+      [ProjectsTabModalName.TimeOffSwitch]: (params) =>
+        this.getTimeOffSwitchModalView(params),
     });
   }
 
@@ -124,28 +143,29 @@ export class ProjectsTabService extends BaseTabService<ProjectsTabModalViewResol
     metadata = {},
     features,
   }: IGetProjectsTabViewParams) {
-    const [projectsListData, timeOff, hasProjects] = await Promise.all([
-      this.projectsListQuery.execute({
-        slackTeamId: user.slack_team_id,
-        page: metadata.page,
-        pageSize: PROJECTS_TAB_PAGE_SIZE,
-        status: metadata?.filters?.status,
-        billable:
-          metadata?.filters?.billable !== undefined
-            ? metadata?.filters?.billable === YesNoValue.Yes
-            : undefined,
-        projectId: metadata?.filters?.project?.id,
-        includeArchived: metadata?.includeArchived,
-      }),
-      this.slackActionPermissionsService.can(
-        user.role,
-        ProjectsTabViewActionId.TimeOffSettings,
-      )
-        ? this.timeOffSettingsService.getSetup(user.slack_team_id)
-        : null,
-      // Archived ones too; read by BaseTabService for the navigation.
-      features?.then(({ hasProjects: any }) => any) ?? true,
-    ]);
+    const [projectsListData, timeOffSetup, workspaceFeatures] =
+      await Promise.all([
+        this.projectsListQuery.execute({
+          slackTeamId: user.slack_team_id,
+          page: metadata.page,
+          pageSize: PROJECTS_TAB_PAGE_SIZE,
+          status: metadata?.filters?.status,
+          billable:
+            metadata?.filters?.billable !== undefined
+              ? metadata?.filters?.billable === YesNoValue.Yes
+              : undefined,
+          projectId: metadata?.filters?.project?.id,
+          includeArchived: metadata?.includeArchived,
+        }),
+        this.slackActionPermissionsService.can(
+          user.role,
+          ProjectsTabViewActionId.TimeOffSettings,
+        )
+          ? this.timeOffSettingsService.getSetup(user.slack_team_id)
+          : null,
+        // Read by BaseTabService for the navigation too.
+        features ?? this.workspaceFeaturesService.read(user.slack_team_id),
+      ]);
 
     const projectIds = projectsListData.items.map(({ id }) => id);
     // Rates and the currency are Admin's and Finance's.
@@ -170,8 +190,9 @@ export class ProjectsTabService extends BaseTabService<ProjectsTabModalViewResol
         peopleByProject,
         rates,
         currency,
-        timeOff,
-        hasProjects,
+        timeOffSetup: workspaceFeatures.timeOff ? timeOffSetup : null,
+        timeOff: workspaceFeatures.timeOff,
+        hasProjects: workspaceFeatures.hasProjects,
       },
       metadata,
     );
@@ -378,6 +399,31 @@ export class ProjectsTabService extends BaseTabService<ProjectsTabModalViewResol
     return this.timeOffSettingsModalView.getView(
       { settings, projects, errorMessage },
       { pageMetadata },
+    );
+  }
+
+  private async getTimeOffSwitchModalView({
+    user,
+    enable,
+    openedFrom,
+    errorMessage,
+    pageMetadata,
+  }: TimeOffSwitchModalParams) {
+    if (user.role !== UserRole.Admin) {
+      throw new ForbiddenException('Only an admin turns time off on or off.');
+    }
+
+    const pending = enable
+      ? 0
+      : await this.timeOffSwitchService.countPending(user.slack_team_id);
+
+    return this.timeOffSwitchModalView.getView(
+      {
+        enable,
+        errorMessage,
+        ...(pending ? { refusal: pendingRequestsText(pending) } : {}),
+      },
+      { enable, openedFrom, pageMetadata },
     );
   }
 }

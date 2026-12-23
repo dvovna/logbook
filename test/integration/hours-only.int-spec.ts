@@ -12,11 +12,19 @@ import { TestWorkspace } from './support/test-workspace';
 import { acknowledged } from './support/slack-test-client';
 import {
   actionIdsOf,
+  buttonText,
   modalError,
   noticeOf,
   sectionTexts,
 } from './support/tab-readers';
-import { actOnTab, navigate, openAppHomeTab } from './support/app-home';
+import {
+  actOnTab,
+  navigate,
+  openAppHomeTab,
+  openModalFrom,
+  publishedHome,
+} from './support/app-home';
+import { ProjectsTabViewActionId } from '@modules/slack/tabs/projects/enums/projects-tab-view-actions-id.enum';
 import { SlackJson } from './support/block-kit';
 import { View } from '@slack/types/dist/views';
 import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
@@ -599,6 +607,187 @@ describe('Hours only', () => {
       expect(
         (await workspace.rows('time_entries')).map(({ status }) => status),
       ).toEqual([TimeEntryStatus.Approved]);
+    });
+  });
+
+  describe('the switch', () => {
+    const OFF_NOTICE = '✅ Time off is off. People only log hours.';
+    const ON_NOTICE = '✅ Time off is on.';
+    const { TurnTimeOffOff, TurnTimeOffOn, TimeOffSettings } =
+      ProjectsTabViewActionId;
+
+    const projectsOf = (user: Tables<'users'>) =>
+      openAppHomeTab(t, workspace, user, [NavigationActionId.Projects]);
+
+    const submit = (form: View, user = admin) =>
+      t.slack.submitView(workspace, user, form, {});
+
+    // Submits the form and returns the screen it shows.
+    const save = async (form: View) => {
+      const since = t.slackApi.mark();
+
+      expect((await submit(form).expect(200)).body).toEqual({
+        response_action: 'clear',
+      });
+
+      return publishedHome(t, workspace, admin, since);
+    };
+
+    it('is on Projects for an admin', async () => {
+      const on = await projectsOf(admin);
+
+      expect(sectionTexts(on)).toContain(
+        'Time off is on: people request it in Logbook.',
+      );
+      expect(buttonText(on, TurnTimeOffOff)).toBe('Turn off time off');
+
+      const off = await save(
+        await openModalFrom(t, workspace, admin, on, TurnTimeOffOff),
+      );
+
+      expect(await isTimeOffOn()).toBe(false);
+      expect(off.callback_id).toBe(ViewCallbackId.ProjectsTabView);
+      expect(noticeOf(off)).toBe(OFF_NOTICE);
+      expect(sectionTexts(off)).toContain(
+        'Time off is off: people only log hours.',
+      );
+      expect(buttonText(off, TurnTimeOffOn)).toBe('Turn on time off');
+      expect(actionIdsOf(off)).not.toContain(TimeOffSettings);
+
+      const again = await save(
+        await openModalFrom(t, workspace, admin, off, TurnTimeOffOn),
+      );
+
+      expect(await isTimeOffOn()).toBe(true);
+      expect(noticeOf(again)).toBe(ON_NOTICE);
+      expect(actionIdsOf(again)).toContain(TimeOffSettings);
+    });
+
+    it('shows HR the state alone, and the others nothing', async () => {
+      const [hr, manager, finance] = await Promise.all(
+        [UserRole.HR, UserRole.Manager, UserRole.Finance].map((role) =>
+          workspace.addUser({ role }),
+        ),
+      );
+      const line = 'Time off is on: people request it in Logbook.';
+
+      const forHr = await projectsOf(hr);
+      expect(sectionTexts(forHr)).toContain(line);
+      expect(actionIdsOf(forHr)).not.toContain(TurnTimeOffOff);
+
+      for (const user of [manager, finance]) {
+        const view = await projectsOf(user);
+        expect(sectionTexts(view)).not.toContain(line);
+        expect(actionIdsOf(view)).not.toContain(TurnTimeOffOff);
+      }
+    });
+
+    it("is in an admin's setup checklist, the optional steps done or not", async () => {
+      const hr = await workspace.addUser({ role: UserRole.HR });
+      const home = await openAppHomeTab(t, workspace, admin);
+
+      expect(buttonText(home, TurnTimeOffOff)).toBe('We only track hours');
+      expect(actionIdsOf(await openAppHomeTab(t, workspace, hr))).not.toContain(
+        TurnTimeOffOff,
+      );
+
+      await workspace.addProject();
+      await t.db
+        .insertInto('leave_file_uploads')
+        .values({
+          slack_team_id: workspace.id,
+          uploaded_by: admin.id,
+          kind: 'balances',
+          file_name: 'leave-balances.csv',
+          rows: '[]',
+          plan_digest: 'digest',
+          status: 'applied',
+          applied_at: new Date().toISOString(),
+        })
+        .execute();
+      const later = await openAppHomeTab(t, workspace, admin);
+
+      expect(actionIdsOf(later)).toContain(TurnTimeOffOff);
+
+      const shown = await save(
+        await openModalFrom(t, workspace, admin, later, TurnTimeOffOff),
+      );
+
+      expect(shown.callback_id).toBe(ViewCallbackId.HomeTabView);
+      expect(noticeOf(shown)).toBe(OFF_NOTICE);
+      expect(actionIdsOf(shown)).not.toContain(TurnTimeOffOff);
+    });
+
+    it('only names the requests to decide first while any wait', async () => {
+      await Promise.all([1, 2, 3].map(() => addRequest({ status: 'pending' })));
+
+      const form = await openModalFrom(
+        t,
+        workspace,
+        admin,
+        await projectsOf(admin),
+        TurnTimeOffOff,
+      );
+
+      expect(form).not.toHaveProperty('submit');
+      expect(sectionTexts(form)).toEqual([
+        '3 requests are waiting for a decision. Approve, reject or cancel them first (Approvals → All pending requests).',
+      ]);
+    });
+
+    it('is refused for a request that came after the form opened', async () => {
+      const form = await openModalFrom(
+        t,
+        workspace,
+        admin,
+        await projectsOf(admin),
+        TurnTimeOffOff,
+      );
+      await addRequest({ status: 'pending' });
+
+      const { body } = await submit(form).expect(200);
+
+      expect(sectionTexts(body.view)).toEqual([ONE_PENDING]);
+      expect(await isTimeOffOn()).toBe(true);
+    });
+
+    it('may be saved twice', async () => {
+      const form = await openModalFrom(
+        t,
+        workspace,
+        admin,
+        await projectsOf(admin),
+        TurnTimeOffOff,
+      );
+
+      expect(noticeOf(await save(form))).toBe(OFF_NOTICE);
+      expect(noticeOf(await save(form))).toBe(OFF_NOTICE);
+    });
+
+    it('takes nothing from HR, whatever the client sends', async () => {
+      const hr = await workspace.addUser({ role: UserRole.HR });
+      const view = await projectsOf(admin);
+      const form = await openModalFrom(
+        t,
+        workspace,
+        admin,
+        view,
+        TurnTimeOffOff,
+      );
+      const since = t.slackApi.mark();
+
+      await t.slack.actOnView(workspace, hr, view, TurnTimeOffOff);
+      await t.slack.actOnView(
+        workspace,
+        hr,
+        await openAppHomeTab(t, workspace, admin),
+        TurnTimeOffOff,
+      );
+      await submit(form, hr);
+      await t.idle();
+
+      expect(opened(since)).toEqual([]);
+      expect(await isTimeOffOn()).toBe(true);
     });
   });
 });
