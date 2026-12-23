@@ -30,6 +30,7 @@ Every release has a section in [CHANGELOG.md](https://github.com/dvovna/logbook/
 | 0.9.1 | Optional: the Slack app manifest again, to drop `im:history` and `message.im`; no new install. |
 | 0.9.2 | None: only the new image. |
 | 0.9.3 | None for a database on Supabase: only the new image. A database on another network that takes no TLS needs `?sslmode=disable` at the end of `DATABASE_URL` first. |
+| 0.10.0 | One database migration. |
 
 When you skip releases, take the steps of every release in between. The migrations of all of them apply in one push.
 
@@ -39,7 +40,7 @@ When you skip releases, take the steps of every release in between. The migratio
 2. Check out the new release's tag in your copy of the source, and install its tools:
    ```bash
    git fetch --tags
-   git checkout v0.9.3
+   git checkout v0.10.0
    pnpm install
    ```
    Use the tag of the version you update to.
@@ -55,7 +56,7 @@ When you skip releases, take the steps of every release in between. The migratio
    ```
    With `docker run`, pull the new tag, stop and remove the old container, and start it again with the same command as at [install](/logbook/docs/self-hosting/install/#4-run):
    ```bash
-   docker pull ghcr.io/dvovna/logbook:0.9
+   docker pull ghcr.io/dvovna/logbook:0.10
    docker stop logbook && docker rm logbook
    ```
 

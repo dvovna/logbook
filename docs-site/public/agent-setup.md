@@ -19,7 +19,7 @@ These instructions are for Logbook 0.5.0 or later.
 
 Ask for the data and the facts together, then repeat back what you understood.
 
-First ask whether the company wants time off in Logbook, or only hours. For hours alone, only the team file is needed: ask for people, teams and leads, skip everything about leave, policies, holidays and the company rules, and tell an admin to click **We only track hours** on Logbook's **Home**. This needs a Logbook version that has that button; without it, leave the time off steps undone.
+First ask whether the company wants time off in Logbook, or only hours. For hours alone, only the team file is needed: ask for people, teams and leads, skip everything about leave, policies, holidays and the company rules, and tell an admin to click **We only track hours** on Logbook's **Home**. The button is there from Logbook 0.10.0 on; in an earlier version, leave the time off steps undone.
 
 The data, in any format they have (spreadsheets, an HR system's export, a document):
 

@@ -4,6 +4,23 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-23
+
+A workspace can turn time off off and use Logbook only for hours. Update step: one database migration, see Running it.
+
+### Hours only
+- An admin can turn time off off: **Turn off time off** on Projects, or **We only track hours** in Home's setup checklist. Time off, policies, balances and `/vacations` then go away for everyone, and Teams, People and Projects leave out what is about them. My time and Reports show even before the first project.
+- The setup checklist of such a workspace has four steps: teams with their approvers, people in teams, projects and the message for the team. It asks for no policy and no company rules.
+- Nothing is deleted: **Turn on time off** brings policies, balances, company rules and past requests back as they were. While requests wait for a decision, time off can't be turned off. Approved time off still counts as absence, so HR can approve hours for a manager who is on leave.
+- While it is off, nobody can request, change or cancel time off, HR and admins included, and leave files aren't taken.
+
+### Other changes
+- The form that deletes a request says why it was refused, instead of always asking to try again later.
+- A team file says that a person with the HR or Finance role "can't lead a team".
+
+### Running it
+- Update step: one database migration. `20261223120000_time_off_setting` adds `slack_teams.time_off_enabled`, on by default, so every workspace works as before. Apply it before the new version starts.
+
 ## [0.9.3] - 2026-12-23
 
 Fixes from a security review. Update step: none for a database on Supabase; one for a database on another network that takes no TLS, see Running it.
@@ -340,6 +357,8 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.10.0]: https://github.com/dvovna/logbook/releases/tag/v0.10.0
+[0.9.3]: https://github.com/dvovna/logbook/releases/tag/v0.9.3
 [0.9.2]: https://github.com/dvovna/logbook/releases/tag/v0.9.2
 [0.9.1]: https://github.com/dvovna/logbook/releases/tag/v0.9.1
 [0.9.0]: https://github.com/dvovna/logbook/releases/tag/v0.9.0
