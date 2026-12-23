@@ -42,10 +42,14 @@ export class ApproveAllTimeEntriesFormSubmitHandler extends BaseModalFormSubmitH
 
   protected onSubmit(
     _data: never,
-    _meta: IConfirmationModalViewMetadata,
+    meta: IConfirmationModalViewMetadata,
     user: IUserViewModel,
   ) {
-    return this.timeEntryApprovalsService.approve(user);
+    return this.timeEntryApprovalsService.approve(
+      user,
+      undefined,
+      meta.id || undefined,
+    );
   }
 
   protected successResponse(

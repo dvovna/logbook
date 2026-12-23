@@ -45,7 +45,12 @@ export class BillingReportFormSubmitHandler extends BaseModalFormSubmitHandler<
   ): Promise<void> {
     const clientId = data.clientId.value;
 
-    await this.billingReportService.assertCanReport({ user, clientId });
+    await this.billingReportService.assertCanReport({
+      user,
+      clientId,
+      fromDate: data.fromDate,
+      toDate: data.toDate,
+    });
 
     this.tabNavigationService.navigate<{
       user: IUserViewModel;

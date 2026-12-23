@@ -175,6 +175,23 @@ describe('ReceiptsArchiveService', () => {
       expect(name).not.toMatch(/[/\\]/);
     });
 
+    it('tells names apart that a disk would take for one', () => {
+      const { parts } = service.plan(
+        month([
+          person({ userId: 'u1', name: 'Anna Kim' }),
+          person({
+            userId: 'u2',
+            name: 'anna kim',
+            receipts: [receipt({ id: 'r2', userId: 'u2' })],
+          }),
+        ]),
+        'USD',
+      );
+      const names = parts.flat().map(({ name }) => name.toLowerCase());
+
+      expect(new Set(names).size).toBe(2);
+    });
+
     it('does not let two people with one name share a file name', () => {
       const { parts } = service.plan(
         month([

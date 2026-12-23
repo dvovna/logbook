@@ -1,3 +1,4 @@
+import { assertReportPeriod } from 'src/time-entries/utils/report-period';
 import { canSeeRates } from 'src/projects/constants/rate-roles';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { ValidationError } from '@common/errors/validation.error';
@@ -127,12 +128,15 @@ export class BillingReportService {
     private readonly slackTeamsService: SlackTeamsService,
   ) {}
 
-  // What the report form checks before Slack's answer: the role, and that
-  // the client is the workspace's. The report itself comes after.
+  // What the report form checks before Slack's answer: the period, the role,
+  // and that the client is the workspace's. The report itself comes after.
   public async assertCanReport({
     user,
     clientId,
-  }: Pick<IReportParams, 'user' | 'clientId'>): Promise<void> {
+    fromDate,
+    toDate,
+  }: IReportParams): Promise<void> {
+    assertReportPeriod(fromDate, toDate);
     await this.findClient(user, clientId);
   }
 
@@ -142,6 +146,8 @@ export class BillingReportService {
     fromDate,
     toDate,
   }: IReportParams): Promise<IBillingReport> {
+    assertReportPeriod(fromDate, toDate);
+
     const slackTeamId = user.slack_team_id;
     const client = await this.findClient(user, clientId);
 

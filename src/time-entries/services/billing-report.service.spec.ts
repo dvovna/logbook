@@ -255,6 +255,8 @@ describe('BillingReportService', () => {
       await service.assertCanReport({
         user: userWith(UserRole.Finance),
         clientId: 'acme',
+        fromDate: '2026-10-01',
+        toDate: '2026-10-31',
       });
 
       expect(clientsService.findOne).toHaveBeenCalledWith({
@@ -269,8 +271,24 @@ describe('BillingReportService', () => {
         service.assertCanReport({
           user: userWith(UserRole.Admin),
           clientId: 'elsewhere',
+          fromDate: '2026-10-01',
+          toDate: '2026-10-31',
         }),
       ).rejects.toThrow(new ValidationError('Client not found.'));
+    });
+
+    it('refuses more than a year, as the report itself does', async () => {
+      const params = {
+        user: userWith(UserRole.Finance),
+        clientId: 'acme',
+        fromDate: '1970-01-01',
+        toDate: '2100-01-01',
+      };
+      const refused = new ValidationError('Choose a period of a year at most.');
+
+      await expect(service.assertCanReport(params)).rejects.toThrow(refused);
+      await expect(service.getClientReport(params)).rejects.toThrow(refused);
+      expect(clientsService.findOne).not.toHaveBeenCalled();
     });
 
     it('refuses a manager without reading anything', async () => {
@@ -278,6 +296,8 @@ describe('BillingReportService', () => {
         service.assertCanReport({
           user: userWith(UserRole.Manager),
           clientId: 'acme',
+          fromDate: '2026-10-01',
+          toDate: '2026-10-31',
         }),
       ).rejects.toThrow(ForbiddenException);
       expect(clientsService.findOne).not.toHaveBeenCalled();

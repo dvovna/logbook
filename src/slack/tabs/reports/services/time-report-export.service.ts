@@ -1,3 +1,4 @@
+import { heavyFiles } from '@modules/slack/common/utils/heavy-files';
 import { Injectable, OnModuleInit } from '@nestjs/common';
 import { JobsService } from '@common/jobs/jobs.service';
 import { formatDateRange } from '@common/utils/date.utils';
@@ -101,7 +102,15 @@ export class TimeReportExportService implements OnModuleInit {
   }
 
   // `report` is the one on show, made with `filters`.
-  private async send(
+  private send(
+    user: IUserViewModel,
+    report: ITimeReport,
+    filters: ITimeReportFilters,
+  ) {
+    return heavyFiles.run(() => this.makeAndSend(user, report, filters));
+  }
+
+  private async makeAndSend(
     user: IUserViewModel,
     report: ITimeReport,
     filters: ITimeReportFilters,

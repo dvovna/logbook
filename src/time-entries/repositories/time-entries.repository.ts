@@ -316,6 +316,7 @@ export class TimeEntriesRepository extends BaseRepository<
         'time_entries.rejection_reason',
         'time_entries.user_id',
         'time_entries.status',
+        'time_entries.updated_at',
       ])
       .orderBy('time_entries.work_date', 'desc')
       .orderBy('time_entries.created_at', 'desc')
@@ -331,6 +332,27 @@ export class TimeEntriesRepository extends BaseRepository<
       description: row.description ?? '',
       status: row.status as TimeEntryStatus,
     }));
+  }
+
+  // How many entries wait for `approverId`, and when the last of them to
+  // change did.
+  public async summarizeWaiting(
+    slackTeamId: string,
+    approverId: string,
+    today: string,
+  ): Promise<{ count: number; changedAt: string | null }> {
+    const { count, changedAt } = await this.waitingEntries(
+      slackTeamId,
+      approverId,
+      today,
+    )
+      .select((eb) => [
+        eb.fn.countAll().as('count'),
+        eb.fn.max('time_entries.updated_at').as('changedAt'),
+      ])
+      .executeTakeFirstOrThrow();
+
+    return { count: Number(count), changedAt: changedAt ?? null };
   }
 
   // The IDs of all the submitted entries that wait for `approverId`.

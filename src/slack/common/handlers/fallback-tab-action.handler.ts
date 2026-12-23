@@ -33,6 +33,11 @@ export class FallbackTabActionHandler extends BaseTabActionHandler {
   }
 
   private handleButtonAction = (tabId: TabId, user: IUserViewModel) => {
-    this.tabNavigationService.navigate(tabId, { user });
+    // The value comes from the client, and navigation is an event of the
+    // tab's name: any other name would reach another event's listeners.
+    this.tabNavigationService.navigate(
+      Object.values(TabId).includes(tabId) ? tabId : TabId.Home,
+      { user },
+    );
   };
 }

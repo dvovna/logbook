@@ -11,7 +11,8 @@ export class SlackPayloadParseMiddleware implements NestMiddleware {
   private readonly logger = new Logger(SlackPayloadParseMiddleware.name);
 
   public use(req: Request, res: Response, next: NextFunction) {
-    if (req.body.payload && typeof req.body.payload !== 'string') {
+    // Before the signature is checked: the body is anyone's, `null` too.
+    if (typeof req.body?.payload !== 'string') {
       this.logger.log(
         'SlackPayloadParseInterceptor: Missing or invalid payload',
       );

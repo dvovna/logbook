@@ -1,3 +1,4 @@
+import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { canChangeUser } from '@modules/users/utils/admin-role.utils';
 import UserRole from '@common/enums/user-role.enum';
 import { MAX_POLICY_DAYS } from '@modules/vacation-policies/constants/policy-limits';
@@ -74,7 +75,7 @@ export class EditUserModalView extends BaseModalView<
         block_id: 'user_name_block',
         text: {
           type: 'mrkdwn',
-          text: `*Name:* ${user.name}`,
+          text: `*Name:* ${escapeMrkdwn(user.name)}`,
         },
       },
       {
@@ -82,7 +83,7 @@ export class EditUserModalView extends BaseModalView<
         block_id: 'user_email_block',
         text: {
           type: 'mrkdwn',
-          text: `*Email:* ${user.email}`,
+          text: `*Email:* ${escapeMrkdwn(user.email)}`,
         },
       },
       {

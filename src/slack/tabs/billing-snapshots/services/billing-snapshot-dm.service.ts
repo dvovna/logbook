@@ -1,3 +1,4 @@
+import { heavyFiles } from '@modules/slack/common/utils/heavy-files';
 import {
   ForbiddenException,
   Injectable,
@@ -91,7 +92,7 @@ export class BillingSnapshotDmService implements OnModuleInit {
   // with snapshots, won't change on a retry: the job ends.
   private async deliver(user: IUserViewModel, snapshotId: string) {
     try {
-      await this.send(user, snapshotId);
+      await heavyFiles.run(() => this.send(user, snapshotId));
     } catch (error) {
       if (
         !(error instanceof ValidationError) &&

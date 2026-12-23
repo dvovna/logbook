@@ -1,3 +1,5 @@
+import { OTHERS_TIME_ROLES } from '@common/constants/role-groups';
+import { GetUserProjectsQuery } from 'src/projects/queries/get-user-projects.query';
 import { Injectable } from '@nestjs/common';
 import ClientsService from '@modules/clients/services/clients.service';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
@@ -65,6 +67,7 @@ export class TimeReportService {
     private readonly teamsService: TeamsService,
     private readonly usersService: UsersService,
     private readonly slackTeamsService: SlackTeamsService,
+    private readonly getUserProjectsQuery: GetUserProjectsQuery,
   ) {}
 
   // The filters narrow the entries of the viewer's scope (a client's
@@ -121,9 +124,17 @@ export class TimeReportService {
       }),
       emptyRow('Total', withAmounts),
     );
-    // As the entries' own names showed it: a person is named only when the
-    // report has their time.
-    const person = groups.length ? names.person : undefined;
+    // As the entries' own names showed them: a filter is named only when the
+    // report has its time, or the viewer may see it anyway. The IDs come from
+    // the form, where a member could put any.
+    const named = groups.length > 0;
+    const seesAll = OTHERS_TIME_ROLES.includes(user.role);
+    const person = named ? names.person : undefined;
+    const client = named || seesAll ? names.client : undefined;
+    const project =
+      named || seesAll || (await this.isOwnProject(user, filters.projectId))
+        ? names.project
+        : undefined;
 
     return {
       groupBy,
@@ -131,12 +142,8 @@ export class TimeReportService {
       toDate,
       scope: scope.kind,
       filters: {
-        ...(filters.clientId
-          ? { client: names.client ?? 'Unknown client' }
-          : {}),
-        ...(filters.projectId
-          ? { project: names.project ?? 'Unknown project' }
-          : {}),
+        ...(filters.clientId ? { client: client ?? 'Unknown client' } : {}),
+        ...(filters.projectId ? { project: project ?? 'Unknown project' } : {}),
         ...(filters.userId ? { person: person ?? 'Unknown person' } : {}),
       } as IAppliedFilters,
       currency,
@@ -197,6 +204,21 @@ export class TimeReportService {
             a.name.localeCompare(b.name),
         ),
     };
+  }
+
+  // Whether the person logs time on the project: the form offers them those.
+  private async isOwnProject(user: IUserViewModel, projectId?: string) {
+    if (!projectId) {
+      return false;
+    }
+
+    const projects = await this.getUserProjectsQuery.execute({
+      userId: user.id,
+      slackTeamId: user.slack_team_id,
+      includeArchived: true,
+    });
+
+    return projects.some(({ id }) => id === projectId);
   }
 
   // The names of what the filters chose, where the workspace has it.

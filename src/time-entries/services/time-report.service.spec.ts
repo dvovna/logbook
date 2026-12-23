@@ -1,3 +1,4 @@
+import { GetUserProjectsQuery } from 'src/projects/queries/get-user-projects.query';
 import UserRole from 'src/common/enums/user-role.enum';
 import { ValidationError } from 'src/common/errors/validation.error';
 import ClientsService from 'src/clients/services/clients.service';
@@ -45,10 +46,12 @@ describe('TimeReportService', () => {
   let slackTeamsService: { getCurrency: jest.Mock };
   let scopeService: { scopeOf: jest.Mock; findPeople: jest.Mock };
   let timeEntriesService: { sumReportGroups: jest.Mock; sumOfUsers: jest.Mock };
+  let getUserProjects: jest.Mock;
   let service: TimeReportService;
 
   beforeEach(() => {
     groups = [];
+    getUserProjects = jest.fn().mockResolvedValue([{ id: 'int' }]);
     sums = [];
     scope = { kind: 'workspace' };
     slackTeamsService = { getCurrency: jest.fn().mockResolvedValue('EUR') };
@@ -85,6 +88,9 @@ describe('TimeReportService', () => {
         ),
       } as unknown as UsersService,
       slackTeamsService as unknown as SlackTeamsService,
+      {
+        execute: getUserProjects,
+      } as unknown as GetUserProjectsQuery,
     );
   });
 
@@ -93,6 +99,27 @@ describe('TimeReportService', () => {
     role = UserRole.Admin,
     filters = {},
   ) => service.getReport({ user: userWith(role), groupBy, ...PERIOD, filters });
+
+  // A member could put any ID into the form.
+  it('names to a member only a filter of theirs', async () => {
+    const byProject = (filters: object, role = UserRole.Member) =>
+      report(TimeReportGrouping.Project, role, filters).then(
+        (made) => made.filters,
+      );
+
+    expect(await byProject({ projectId: 'int' })).toEqual({
+      project: 'Internal',
+    });
+
+    getUserProjects.mockResolvedValue([]);
+    expect(await byProject({ projectId: 'int', clientId: 'acme' })).toEqual({
+      project: 'Unknown project',
+      client: 'Unknown client',
+    });
+    expect(
+      await byProject({ projectId: 'int', clientId: 'acme' }, UserRole.HR),
+    ).toEqual({ project: 'Internal', client: 'Acme' });
+  });
 
   it('shows the groups the database added up, most time first, with their total', async () => {
     groups.push(
