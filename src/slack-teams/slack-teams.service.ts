@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import UserRole from '@common/enums/user-role.enum';
 import { ValidationError } from '@common/errors/validation.error';
+import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
 import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { isCurrencyCode } from '@common/utils/money.utils';
 import { IUserViewModel } from '@modules/users/types/user.interface';
@@ -345,6 +346,10 @@ export class SlackTeamsService implements OnApplicationBootstrap {
     );
 
     return code;
+  }
+
+  public readFeatures(id: string): Promise<IWorkspaceFeatures> {
+    return this.slackTeamsRepository.readFeatures(id);
   }
 
   public async isTimeOffEnabled(id: string): Promise<boolean> {

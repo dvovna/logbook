@@ -55,6 +55,9 @@ export interface IScreen {
   // Only about logged time: left out of the navigation of a workspace with
   // no project, where nobody can log any. It still opens (/log, a link).
   aboutTime?: boolean;
+  // Only about time off: while the workspace has it turned off, left out of
+  // the navigation, and BaseTabService shows Home instead.
+  aboutTimeOff?: boolean;
 }
 
 export const SCREENS: Record<ScreenId, IScreen> = {
@@ -77,6 +80,7 @@ export const SCREENS: Record<ScreenId, IScreen> = {
     roles: ALL_ROLES,
     tabId: TabId.TimeOff,
     actionId: NavigationActionId.TimeOff,
+    aboutTimeOff: true,
   },
   [ScreenId.Approvals]: {
     title: '✅ Approvals',
@@ -116,6 +120,7 @@ export const SCREENS: Record<ScreenId, IScreen> = {
     tabId: TabId.VacationPolicies,
     actionId: NavigationActionId.Policies,
     menuGroup: MenuGroup.Settings,
+    aboutTimeOff: true,
   },
   [ScreenId.Projects]: {
     title: '📁 Projects',
@@ -137,6 +142,7 @@ export const SCREENS: Record<ScreenId, IScreen> = {
     roles: ADMIN_AND_HR_ROLES,
     tabId: TabId.Holidays,
     parent: ScreenId.Policies,
+    aboutTimeOff: true,
   },
   [ScreenId.AllRequests]: {
     title: '📋 All requests',
@@ -144,6 +150,7 @@ export const SCREENS: Record<ScreenId, IScreen> = {
     tabId: TabId.VacationRequests,
     actionId: NavigationActionId.AllRequests,
     parent: ScreenId.TimeOff,
+    aboutTimeOff: true,
   },
   [ScreenId.TimeLogs]: {
     title: '⏱ Time logs',

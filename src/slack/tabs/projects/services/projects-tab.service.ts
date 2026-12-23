@@ -122,7 +122,7 @@ export class ProjectsTabService extends BaseTabService<ProjectsTabModalViewResol
   public async getTabView({
     user,
     metadata = {},
-    tracksTime,
+    features,
   }: IGetProjectsTabViewParams) {
     const [projectsListData, timeOff, hasProjects] = await Promise.all([
       this.projectsListQuery.execute({
@@ -144,7 +144,7 @@ export class ProjectsTabService extends BaseTabService<ProjectsTabModalViewResol
         ? this.timeOffSettingsService.getSetup(user.slack_team_id)
         : null,
       // Archived ones too; read by BaseTabService for the navigation.
-      tracksTime ?? true,
+      features?.then(({ hasProjects: any }) => any) ?? true,
     ]);
 
     const projectIds = projectsListData.items.map(({ id }) => id);

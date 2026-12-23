@@ -12,15 +12,15 @@ import { PendingApprovalsService } from '@modules/slack/common/services/pending-
 import { RequestWorkflowsModule } from '@modules/request-workflows/request-workflows.module';
 import { TimeEntriesModule } from 'src/time-entries/time-entries.module';
 import { DmFileService } from '@modules/slack/common/services/dm-file.service';
-import { TimeTrackingUseService } from '@modules/slack/common/services/time-tracking-use.service';
-import { ProjectsModule } from 'src/projects/projects.module';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
 
 @Module({
   imports: [
     SlackCommunicationModule,
     RequestWorkflowsModule,
     TimeEntriesModule,
-    ProjectsModule,
+    SlackTeamsModule,
   ],
   providers: [
     ConfirmationModalView,
@@ -33,7 +33,7 @@ import { ProjectsModule } from 'src/projects/projects.module';
     InactiveUserTabView,
     PendingApprovalsService,
     DmFileService,
-    TimeTrackingUseService,
+    WorkspaceFeaturesService,
   ],
   exports: [
     ConfirmationModalView,
@@ -46,7 +46,7 @@ import { ProjectsModule } from 'src/projects/projects.module';
     InactiveUserTabView,
     PendingApprovalsService,
     DmFileService,
-    TimeTrackingUseService,
+    WorkspaceFeaturesService,
   ],
 })
 export class SlackCommonModule {}

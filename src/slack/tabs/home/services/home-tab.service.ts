@@ -46,7 +46,7 @@ type HomeTabModalViewResolversMapType = {
   ) => Promise<View>;
 };
 
-import { TimeTrackingUseService } from '@modules/slack/common/services/time-tracking-use.service';
+import { showsTime } from '@modules/slack/common/services/workspace-features.service';
 import { SetupProgressService } from '@modules/slack/tabs/home/services/setup-progress.service';
 
 @Injectable()
@@ -62,7 +62,6 @@ export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapT
     private readonly timeEntriesSummaryService: TimeEntriesSummaryService,
     private readonly setupProgressService: SetupProgressService,
     private readonly receiptsHomeService: ReceiptsHomeService,
-    private readonly timeTracking: TimeTrackingUseService,
   ) {
     super(TabId.Home, {
       [HomeTabModalName.ViewVacationRequest]: (params) =>
@@ -79,11 +78,11 @@ export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapT
   public async getTabView({
     user,
     pendingApprovals,
-    tracksTime: tracking,
+    features: reading,
   }: IPublishBaseParams) {
     // Read by BaseTabService for the navigation too.
-    const tracksTime =
-      tracking ?? this.timeTracking.tracksTime(user.slack_team_id);
+    const features =
+      reading ?? this.workspaceFeaturesService.read(user.slack_team_id);
     const [
       vacationUsageInfo,
       requestedVacations,
@@ -91,7 +90,7 @@ export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapT
       setup,
       receipts,
       approvals,
-      workspaceTracksTime,
+      workspaceFeatures,
     ] = await Promise.all([
       this.userVacationsUsageService.getCurrentVacationPeriodUsage(user),
       this.vacationsService.findMany({
@@ -101,11 +100,14 @@ export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapT
         statuses: [VacationRequestStatus.Pending],
       }),
       this.timeEntriesSummaryService.getUserSummary(user),
-      this.setupProgressService.get(user, tracksTime),
+      this.setupProgressService.get(
+        user,
+        features.then(({ hasProjects }) => hasProjects),
+      ),
       this.receiptsHomeService.summaryFor(user, getDateOnly(new Date())),
       // Counted by BaseTabService for the Approvals button too.
       pendingApprovals,
-      tracksTime,
+      features,
     ]);
 
     return this.homeTabViewService.getView({
@@ -115,7 +117,8 @@ export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapT
       fileBalance: vacationUsageInfo.fileBalance,
       requestedVacations,
       timeSummary,
-      tracksTime: workspaceTracksTime,
+      tracksTime: showsTime(workspaceFeatures),
+      timeOff: workspaceFeatures.timeOff,
       pendingApprovals: approvals ?? { timeOff: 0, timeEntries: 0 },
       setup,
       receipts,

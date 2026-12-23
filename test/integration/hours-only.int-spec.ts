@@ -10,9 +10,30 @@ import { TimeOffLoggingService } from 'src/time-off-logging/services/time-off-lo
 import { createTestApp, ITestApp } from './support/test-app';
 import { TestWorkspace } from './support/test-workspace';
 import { acknowledged } from './support/slack-test-client';
-import { modalError } from './support/tab-readers';
+import {
+  actionIdsOf,
+  modalError,
+  noticeOf,
+  sectionTexts,
+} from './support/tab-readers';
+import { actOnTab, navigate, openAppHomeTab } from './support/app-home';
+import { SlackJson } from './support/block-kit';
+import { View } from '@slack/types/dist/views';
+import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
+import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
+import { HEADER_BLOCK_IDS } from '@modules/slack/common/views/components/screen-header.view';
+import { HomeTabActionId } from '@modules/slack/tabs/home/views/home-tab.view';
+import { PolicyTabViewActionId } from '@modules/slack/tabs/vacation-policies/views/vacation-policy-tab.view';
+import { RequesterNoticeActionId } from '@modules/slack/tabs/vacation-requests/enums/requester-notice-action-id.enum';
+import { ApprovalsTabActionId } from '@modules/slack/tabs/approvals/enums/approvals-tab-action-id.enum';
+import { TimeEntryStatus } from 'src/time-entries/enums/time-entry-status.enum';
 import { workWeek } from './support/dates';
-import { VACATIONS_COMMAND } from './support/vacation-flows';
+import { ApproverMessageActionId } from '@modules/slack/approvals/enums/approver-message-action-id.enum';
+import {
+  approvalMessageTo,
+  requestVacation,
+  VACATIONS_COMMAND,
+} from './support/vacation-flows';
 import { balancesCsv, historyCsv, shareLeaveFile } from './support/leave-file';
 import {
   clickInMessage,
@@ -68,6 +89,14 @@ describe('Hours only', () => {
       end_date: end,
       ...fields,
     });
+
+  const told = (user: Tables<'users'>, since: number) =>
+    t.slackApi
+      .ephemeralMessages(workspace.token, user.slack_id, { since })
+      .map(({ text }) => text);
+
+  const opened = (since: number) =>
+    t.slackApi.callsWith(workspace.token, 'views.open', { since });
 
   describe('Turning time off off', () => {
     it('is refused while a request is pending', async () => {
@@ -230,10 +259,6 @@ describe('Hours only', () => {
       hr = await workspace.addUser({ role: UserRole.HR, name: 'Hana HR' });
     });
 
-    const told = (user: Tables<'users'>, since: number) =>
-      t.slackApi
-        .ephemeralMessages(workspace.token, user.slack_id, { since })
-        .map(({ text }) => text);
     const balances = () =>
       balancesCsv(`Mo Member,${member.email},,2026-06-17,12,,`);
     const history = () =>
@@ -255,9 +280,7 @@ describe('Hours only', () => {
         expect(told(member, since)).toEqual([
           'Time off is turned off in this workspace. Use `/log` to log your hours.',
         ]);
-        expect(
-          t.slackApi.callsWith(workspace.token, 'views.open', { since }),
-        ).toEqual([]);
+        expect(opened(since)).toEqual([]);
       },
     );
 
@@ -337,6 +360,245 @@ describe('Hours only', () => {
           .map(({ status }) => status)
           .sort(),
       ).toEqual(['applied', 'previewed']);
+    });
+  });
+
+  describe('the screens while time off is off', () => {
+    // The navigation row's buttons and the More menu's options, by action.
+    const navigationOf = (view: View) => {
+      const { elements } = (view.blocks as SlackJson[]).find(
+        ({ block_id }) => block_id === HEADER_BLOCK_IDS.navigation,
+      )!;
+
+      return elements.flatMap(
+        ({ action_id, options, option_groups }: SlackJson) =>
+          action_id === NavigationActionId.Menu
+            ? (option_groups ?? [{ options }]).flatMap((group: SlackJson) =>
+                group.options.map(({ value }: SlackJson) => value),
+              )
+            : [action_id],
+      );
+    };
+
+    it.each([
+      [
+        UserRole.Member,
+        [
+          NavigationActionId.Home,
+          NavigationActionId.MyTime,
+          NavigationActionId.Reports,
+        ],
+      ],
+      [
+        UserRole.Admin,
+        [
+          NavigationActionId.Home,
+          NavigationActionId.MyTime,
+          NavigationActionId.Approvals,
+          NavigationActionId.People,
+          NavigationActionId.Reports,
+          NavigationActionId.Receipts,
+          NavigationActionId.Teams,
+          NavigationActionId.Projects,
+          NavigationActionId.Clients,
+        ],
+      ],
+      [
+        UserRole.HR,
+        [
+          NavigationActionId.Home,
+          NavigationActionId.MyTime,
+          NavigationActionId.Approvals,
+          NavigationActionId.People,
+          NavigationActionId.Reports,
+          NavigationActionId.Teams,
+          NavigationActionId.Projects,
+          NavigationActionId.Clients,
+        ],
+      ],
+    ])('leave time off out of the navigation of %s', async (role, screens) => {
+      const user = await workspace.addUser({ role });
+      await workspace.setTimeOff(false);
+
+      expect(navigationOf(await openAppHomeTab(t, workspace, user))).toEqual(
+        screens,
+      );
+    });
+
+    it.each([
+      NavigationActionId.TimeOff,
+      NavigationActionId.Policies,
+      NavigationActionId.AllRequests,
+    ])('show Home and why for %s on an old view', async (actionId) => {
+      const old = await openAppHomeTab(
+        t,
+        workspace,
+        admin,
+        actionId === NavigationActionId.AllRequests
+          ? [NavigationActionId.TimeOff]
+          : [],
+      );
+      await workspace.setTimeOff(false);
+
+      const shown = await navigate(t, workspace, admin, old, actionId);
+
+      expect(shown.callback_id).toBe(ViewCallbackId.HomeTabView);
+      expect(noticeOf(shown)).toBe(TIME_OFF_IS_OFF);
+    });
+
+    it("show Home for a policy's holidays on an old view", async () => {
+      const policy = await workspace.addVacationPolicy();
+      const old = await openAppHomeTab(t, workspace, admin, [
+        NavigationActionId.Policies,
+      ]);
+      await workspace.setTimeOff(false);
+
+      const shown = await actOnTab(
+        t,
+        workspace,
+        admin,
+        old,
+        PolicyTabViewActionId.ManagePolicyMenu,
+        `${PolicyTabViewActionId.EditHolidays}:${policy.id}`,
+      );
+
+      expect(shown.callback_id).toBe(ViewCallbackId.HomeTabView);
+      expect(noticeOf(shown)).toBe(TIME_OFF_IS_OFF);
+    });
+
+    it('show a member their hours only, before the first project too', async () => {
+      await addRequest();
+      await workspace.setTimeOff(false);
+
+      const home = await openAppHomeTab(t, workspace, member);
+
+      expect(actionIdsOf(home)).toContain(HomeTabActionId.LogTime);
+      expect(actionIdsOf(home)).not.toContain(
+        HomeTabActionId.OpenVacationModal,
+      );
+      expect(sectionTexts(home)).toEqual([
+        '*🕒 Time Tracking*',
+        'Nothing logged this week yet.',
+      ]);
+      expect(
+        (await navigate(t, workspace, member, home, NavigationActionId.MyTime))
+          .callback_id,
+      ).toBe(ViewCallbackId.TimeEntriesTabView);
+    });
+
+    it('open no request or cancel form from an old Home', async () => {
+      const request = await addRequest({ status: 'pending' });
+      const old = await openAppHomeTab(t, workspace, member);
+      await workspace.setTimeOff(false);
+      const since = t.slackApi.mark();
+
+      const views = [
+        await actOnTab(
+          t,
+          workspace,
+          member,
+          old,
+          HomeTabActionId.OpenVacationModal,
+        ),
+        await actOnTab(
+          t,
+          workspace,
+          member,
+          old,
+          HomeTabActionId.ManagePendingRequestMenu,
+          `${HomeTabActionId.CancelRequest}:${request.id}`,
+        ),
+      ];
+
+      expect(views.map(noticeOf)).toEqual([TIME_OFF_IS_OFF, TIME_OFF_IS_OFF]);
+      expect(opened(since)).toEqual([]);
+    });
+
+    it('answer Cancel in an old DM, and still show the details', async () => {
+      // The DM about an approver's comment has both buttons.
+      await requestVacation(t, workspace, member, { start, end });
+      const asked = await approvalMessageTo(t, workspace, admin);
+      const before = t.slackApi.mark();
+      await t.slack
+        .actOnMessage(
+          workspace,
+          admin,
+          asked,
+          ApproverMessageActionId.AddComment,
+        )
+        .expect(200);
+      await t.idle();
+      await t.slack
+        .submitView(
+          workspace,
+          admin,
+          t.slackApi.openedModal(workspace.token, { since: before }),
+          { comment: 'Is it urgent?' },
+        )
+        .expect(200);
+      await t.idle();
+      const [message] = t.slackApi.postedMessages(
+        workspace.token,
+        member.slack_id,
+        { since: before },
+      );
+      await workspace.setTimeOff(false);
+      const since = t.slackApi.mark();
+
+      await t.slack
+        .actOnMessage(
+          workspace,
+          member,
+          message,
+          RequesterNoticeActionId.CancelRequest,
+        )
+        .expect(200);
+      await t.idle();
+
+      expect(told(member, since)).toEqual([TIME_OFF_IS_OFF]);
+      expect(opened(since)).toEqual([]);
+
+      await t.slack
+        .actOnMessage(
+          workspace,
+          member,
+          message,
+          RequesterNoticeActionId.ViewDetails,
+        )
+        .expect(200);
+      await t.idle();
+
+      expect(opened(since)).toHaveLength(1);
+    });
+
+    it('leave only time entries to approve', async () => {
+      const hr = await workspace.addUser({ role: UserRole.HR });
+      const project = await workspace.addProject();
+      await workspace.addTimeEntry(member, project, {
+        status: TimeEntryStatus.Submitted,
+      });
+      await workspace.setTimeOff(false);
+
+      const approvals = await openAppHomeTab(t, workspace, hr, [
+        NavigationActionId.Approvals,
+      ]);
+
+      expect(sectionTexts(approvals).join()).not.toContain('Time off');
+      expect(actionIdsOf(approvals)).not.toContain(
+        ApprovalsTabActionId.AllPendingTimeOff,
+      );
+
+      await actOnTab(
+        t,
+        workspace,
+        hr,
+        approvals,
+        ApprovalsTabActionId.ApproveEntry,
+      );
+
+      expect(
+        (await workspace.rows('time_entries')).map(({ status }) => status),
+      ).toEqual([TimeEntryStatus.Approved]);
     });
   });
 });

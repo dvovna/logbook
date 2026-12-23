@@ -33,8 +33,9 @@ interface IGetViewParams extends IBaseTabViewParams {
   fileBalance: ILeaveBalance | null;
   requestedVacations?: IVacationRequestViewModel[];
   timeSummary: IUserTimeSummary;
-  // Whether the workspace has any project: without one nobody can log time.
+  // Whether people log time here (showsTime).
   tracksTime: boolean;
+  timeOff: boolean;
   pendingApprovals: IPendingApprovals;
   // The setup checklist, for Admin and HR until the workspace is set up.
   setup: ISetupProgress | null;
@@ -80,6 +81,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
     requestedVacations,
     timeSummary,
     tracksTime,
+    timeOff,
     pendingApprovals,
     setup,
     receipts,
@@ -97,24 +99,30 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
       // gets the button with their receipts.
       receipts ? this.getReceiptsBlocks(receipts, !hasTime) : [],
       // Last: the button under the parts requests time off.
-      this.getVacationUsageBlocks(vacationUsageInfo, fileBalance),
-      this.getRequestedVacationsBlocks(requestedVacations),
+      timeOff
+        ? this.getVacationUsageBlocks(vacationUsageInfo, fileBalance)
+        : [],
+      timeOff ? this.getRequestedVacationsBlocks(requestedVacations) : [],
     ].filter((blocks) => blocks.length);
 
     return [
       ...parts.flatMap((blocks, index) =>
         index ? [...Divider.getBlocks(), ...blocks] : blocks,
       ),
-      {
-        type: 'actions',
-        elements: [
-          {
-            type: 'button',
-            text: { type: 'plain_text', text: '🌴 Request time off' },
-            action_id: HomeTabActionId.OpenVacationModal,
-          },
-        ],
-      } as AnyBlock,
+      ...(timeOff
+        ? [
+            {
+              type: 'actions',
+              elements: [
+                {
+                  type: 'button',
+                  text: { type: 'plain_text', text: '🌴 Request time off' },
+                  action_id: HomeTabActionId.OpenVacationModal,
+                },
+              ],
+            } as AnyBlock,
+          ]
+        : []),
     ];
   }
 

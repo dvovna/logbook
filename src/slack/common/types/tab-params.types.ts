@@ -1,4 +1,5 @@
 import type { IPendingApprovals } from '@modules/slack/common/services/pending-approvals.service';
+import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 
 export type IOpenModalBaseParams<PageMetadata = undefined> = {
@@ -20,9 +21,9 @@ export interface IPublishBaseParams<TabMetadata = unknown> {
   // BaseTabService, beside the screen's own reads, for the Approvals button
   // and for Home. Never rejects; undefined when it couldn't be counted.
   pendingApprovals?: Promise<IPendingApprovals | undefined>;
-  // Whether the workspace has a project, read once per publish beside the
-  // screen's own reads, for the navigation and for Home.
-  tracksTime?: Promise<boolean>;
+  // What the workspace uses, read once per publish beside the screen's own
+  // reads, for the navigation and for the screens. Never rejects.
+  features?: Promise<IWorkspaceFeatures>;
 }
 
 export const TAB_NOTICE_BLOCK_ID = 'tab_notice';

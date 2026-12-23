@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { BaseRepository } from '@common/repositories/base.repository';
 import { SqlRow } from '@common/types/sql-database.types';
 import UserRole from '@common/enums/user-role.enum';
+import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
 import ISlackTeamViewModel from '@modules/slack-teams/types/slack-team.interface';
 
 interface IStoredToken {
@@ -50,6 +51,34 @@ export class SlackTeamsRepository extends BaseRepository<
       team_told_at: row.team_told_at,
     };
   };
+
+  // In one statement: every screen reads it.
+  public async readFeatures(id: string): Promise<IWorkspaceFeatures> {
+    const row = await this.failingWith(
+      'Failed to read what the workspace uses',
+      () =>
+        this.db
+          .selectFrom('slack_teams')
+          .select((eb) => [
+            'time_off_enabled',
+            eb
+              .exists(
+                eb
+                  .selectFrom('projects')
+                  .select('projects.id')
+                  .whereRef('projects.slack_team_id', '=', 'slack_teams.id'),
+              )
+              .as('has_projects'),
+          ])
+          .where('slack_teams.id', '=', id)
+          .executeTakeFirstOrThrow(),
+    );
+
+    return {
+      hasProjects: !!row.has_projects,
+      timeOff: row.time_off_enabled,
+    };
+  }
 
   // Whether time off is on, with the row locked FOR SHARE till the end of the
   // caller's transaction: turning it off waits for that, and the callers

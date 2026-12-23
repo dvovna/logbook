@@ -13,6 +13,8 @@ import {
   SCREENS,
   ScreenId,
 } from '@modules/slack/common/navigation/screens';
+import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
+import { showsTime } from '@modules/slack/common/services/workspace-features.service';
 import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
 
 export const HEADER_BLOCK_IDS = {
@@ -28,9 +30,9 @@ export interface IScreenHeaderParams {
   role: UserRole;
   // What waits for the viewer's decision, on the Approvals button.
   approvalsCount?: number;
-  // The workspace has a project. Without one the screens about time are
-  // left out, but the one on show.
-  tracksTime?: boolean;
+  // What the workspace uses: the screens about the rest are left out, but
+  // the one on show.
+  features?: IWorkspaceFeatures;
 }
 
 const button = (
@@ -57,11 +59,13 @@ export class ScreenHeader {
     screenId,
     role,
     approvalsCount,
-    tracksTime = true,
+    features = { hasProjects: true, timeOff: true },
   }: IScreenHeaderParams): AnyBlock[] {
     const root = rootOf(screenId);
     const shown = (id: ScreenId) =>
-      tracksTime || !SCREENS[id].aboutTime || id === root;
+      id === root ||
+      ((showsTime(features) || !SCREENS[id].aboutTime) &&
+        (features.timeOff || !SCREENS[id].aboutTimeOff));
     const blocks: AnyBlock[] = [
       {
         type: 'actions',

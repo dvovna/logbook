@@ -12,6 +12,7 @@ import { InactiveUserTabView } from '@modules/slack/common/views/inactive-user-t
 import { trackInBackground } from '@common/utils/run-in-background';
 import {
   canOpenScreen,
+  SCREENS,
   ScreenId,
   screenOfTab,
 } from '@modules/slack/common/navigation/screens';
@@ -20,7 +21,9 @@ import {
   IPendingApprovals,
   PendingApprovalsService,
 } from '@modules/slack/common/services/pending-approvals.service';
-import { TimeTrackingUseService } from '@modules/slack/common/services/time-tracking-use.service';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
+import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
 import { AnyBlock } from '@slack/web-api';
 
 // Kept apart, so that TabNavigationService can use them without importing
@@ -61,8 +64,8 @@ export default abstract class BaseTabService<
   @Inject(PendingApprovalsService)
   private readonly pendingApprovalsService: PendingApprovalsService;
 
-  @Inject(TimeTrackingUseService)
-  private readonly timeTrackingUseService: TimeTrackingUseService;
+  @Inject(WorkspaceFeaturesService)
+  protected readonly workspaceFeaturesService: WorkspaceFeaturesService;
 
   protected constructor(
     private tabId: TabId,
@@ -102,26 +105,33 @@ export default abstract class BaseTabService<
     }
 
     try {
+      // An inactive person's screen has no navigation to fit.
+      const reading: Promise<IWorkspaceFeatures> = params.user.is_active
+        ? this.workspaceFeaturesService.read(params.user.slack_team_id)
+        : Promise.resolve({ hasProjects: true, timeOff: true });
+
+      // From a view published before time off was turned off.
+      if (SCREENS[screenId].aboutTimeOff && !(await reading).timeOff) {
+        this.tabNavigationService.navigate(TabId.Home, {
+          user: params.user,
+          notice: TIME_OFF_IS_OFF,
+        });
+
+        return;
+      }
+
       // Beside the screen's own reads, not before them.
       const counting = params.user.is_active
         ? this.countPendingApprovals(params.user)
         : Promise.resolve(undefined);
-      // Navigation without the screens about time is only tidier: when
-      // this fails, they show.
-      // An inactive person's screen has no navigation to tidy.
-      const tracking = params.user.is_active
-        ? this.timeTrackingUseService
-            .tracksTime(params.user.slack_team_id)
-            .catch(() => true)
-        : Promise.resolve(true);
-      const [tabView, pendingApprovals, tracksTime] = await Promise.all([
+      const [tabView, pendingApprovals, features] = await Promise.all([
         this.getSafeTabView({
           ...params,
           pendingApprovals: counting,
-          tracksTime: tracking,
+          features: reading,
         }),
         counting,
-        tracking,
+        reading,
       ]);
       const header = params.user.is_active
         ? [
@@ -131,7 +141,7 @@ export default abstract class BaseTabService<
               approvalsCount:
                 pendingApprovals &&
                 pendingApprovals.timeOff + pendingApprovals.timeEntries,
-              tracksTime,
+              features,
             }),
             ...this.getNoticeBlocks(params.notice),
           ]

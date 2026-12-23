@@ -6,6 +6,7 @@ import {
 } from '@modules/slack/common/views/data/labels';
 import { SCREENS, ScreenId } from '@modules/slack/common/navigation/screens';
 import { formatDate, formatDateRange } from '@common/utils/date.utils';
+import UserRole from '@common/enums/user-role.enum';
 import { Injectable } from '@nestjs/common';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { AnyBlock, Button } from '@slack/web-api';
@@ -31,8 +32,9 @@ import { ADMIN_AND_HR_ROLES } from '@common/constants/role-groups';
 import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
 
 interface IGetViewParams extends IBaseTabViewParams {
-  // The viewer's open approval steps, oldest first.
-  timeOff: ISearchResult<IRequestWorkflowStepViewModel>;
+  // The viewer's open approval steps, oldest first; null while time off is
+  // turned off.
+  timeOff: ISearchResult<IRequestWorkflowStepViewModel> | null;
   pendingEntries: ITimeEntryListData;
 }
 
@@ -78,13 +80,20 @@ export class ApprovalsTabView extends BaseTabView<
     metadata: IApprovalsTabMetaData,
   ): AnyBlock[] {
     return [
-      ...this.getTimeOffBlocks(params),
+      ...(params.timeOff
+        ? [
+            ...this.getTimeOffBlocks(params.timeOff, params.userRole),
+            ...Divider.getBlocks(),
+          ]
+        : []),
       ...this.getTimeEntriesBlocks(params, metadata),
     ];
   }
 
-  private getTimeOffBlocks({ timeOff, userRole }: IGetViewParams): AnyBlock[] {
-    const { items, totalCount } = timeOff;
+  private getTimeOffBlocks(
+    { items, totalCount }: ISearchResult<IRequestWorkflowStepViewModel>,
+    userRole: UserRole,
+  ): AnyBlock[] {
     const more =
       totalCount > items.length ? ` · ${items.length} of ${totalCount}` : '';
 
@@ -175,7 +184,6 @@ export class ApprovalsTabView extends BaseTabView<
     const showsAll = mayShowAll && !!allEntries;
 
     return [
-      ...Divider.getBlocks(),
       {
         type: 'section',
         text: {
