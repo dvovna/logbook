@@ -226,7 +226,7 @@ When a preview lists rows it can't use, ask the person for those lines, fix the 
 | "… isn't in this Slack workspace" | The email isn't the person's email in Slack, or they haven't joined. Logbook adds new Slack members once a day. |
 | "… is deactivated" | The person is deactivated in Logbook or left Slack. Leave the row out. |
 | "… follows no vacation policy" | The company rules, or the team's own rules, name no policy. Set it, then send the balances again. |
-| "… has the HR role, which can't approve a team's time off" | An HR or Finance person can't lead. Name another lead, or the person changes the role. |
+| "… has the HR role, which can't lead a team" | An HR or Finance person can't lead. Name another lead, or the person changes the role. |
 | "overlaps …" | The leave shares a day with one that is in Logbook already, or with an earlier row. |
 
 Each applied file has **Undo** for 7 days, which puts back everything that is still as the file left it.

@@ -383,6 +383,12 @@ export class ApproverRemindersService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    // The first of the two lists is gone while time off is turned off.
+    const allPending =
+      !stuck.length ||
+      (await this.slackTeamsService.isTimeOffEnabled(user.slack_team_id))
+        ? 'All pending requests and All pending entries'
+        : 'All pending entries';
     const own = [
       ':hourglass_flowing_sand: Still waiting for your decision:',
       timeOff.count > 0 &&
@@ -396,7 +402,7 @@ export class ApproverRemindersService implements OnModuleInit, OnModuleDestroy {
       ...stuck.slice(0, MAX_STUCK_LINES).map(({ text }) => `• ${text}`),
       stuck.length > MAX_STUCK_LINES &&
         `…and ${stuck.length - MAX_STUCK_LINES} more`,
-      'You can decide them for the approvers under ✅ Approvals → All pending requests and All pending entries.',
+      `You can decide them for the approvers under ✅ Approvals → ${allPending}.`,
     ];
 
     await this.slackCommunicationService.postMessage(

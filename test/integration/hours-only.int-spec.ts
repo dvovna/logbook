@@ -1,3 +1,6 @@
+import { VacationRequestsTabViewActionId } from '@modules/slack/tabs/vacation-requests/enums/vacation-requests-tab-view-action-id.enum';
+import { VacationHistoryTabViewActionId } from '@modules/slack/tabs/vacation-requests/enums/vacation-history-tab-view-action-id.enum';
+import { CSV_SENDING_NOTICE } from '@modules/slack/common/constants/csv-export';
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
 import { sql } from 'kysely';
 import UserRole from '@common/enums/user-role.enum';
@@ -530,6 +533,89 @@ describe('Hours only', () => {
 
       expect(views.map(noticeOf)).toEqual([TIME_OFF_IS_OFF, TIME_OFF_IS_OFF]);
       expect(opened(since)).toEqual([]);
+    });
+
+    it('open no form that changes a request from the old time off screens', async () => {
+      const request = await addRequest();
+      const own = await workspace.addVacationRequest(admin, {
+        start_date: start,
+        end_date: end,
+      });
+      const timeOff = await openAppHomeTab(t, workspace, admin, [
+        NavigationActionId.TimeOff,
+      ]);
+      const all = await navigate(
+        t,
+        workspace,
+        admin,
+        timeOff,
+        NavigationActionId.AllRequests,
+      );
+      await workspace.setTimeOff(false);
+      const since = t.slackApi.mark();
+      const { ManageRequestMenu, CreateRequest, EditRequest, DeleteRequest } =
+        VacationRequestsTabViewActionId;
+      const clicks: [View, string, string?][] = [
+        [timeOff, VacationHistoryTabViewActionId.RequestTimeOff],
+        [
+          timeOff,
+          VacationHistoryTabViewActionId.ManageRequestMenu,
+          `${VacationHistoryTabViewActionId.CancelRequest}:${own.id}`,
+        ],
+        [all, CreateRequest],
+        [all, ManageRequestMenu, `${EditRequest}:${request.id}`],
+        [all, ManageRequestMenu, `${DeleteRequest}:${request.id}`],
+      ];
+
+      for (const [view, actionId, value] of clicks) {
+        expect(
+          noticeOf(await actOnTab(t, workspace, admin, view, actionId, value)),
+        ).toBe(TIME_OFF_IS_OFF);
+      }
+      expect(opened(since)).toEqual([]);
+    });
+
+    it('say why in a delete form opened before', async () => {
+      const request = await addRequest();
+      const form = await openModalFrom(
+        t,
+        workspace,
+        admin,
+        await openAppHomeTab(t, workspace, admin, [
+          NavigationActionId.TimeOff,
+          NavigationActionId.AllRequests,
+        ]),
+        VacationRequestsTabViewActionId.ManageRequestMenu,
+        `${VacationRequestsTabViewActionId.DeleteRequest}:${request.id}`,
+      );
+      await workspace.setTimeOff(false);
+
+      const { body } = await t.slack
+        .submitView(workspace, admin, form, {})
+        .expect(200);
+
+      expect(modalError(body.view)).toContain(TIME_OFF_IS_OFF);
+      expect(await workspace.rows('vacation_requests')).toHaveLength(1);
+    });
+
+    it('keep the notice of what still worked', async () => {
+      await addRequest();
+      const all = await openAppHomeTab(t, workspace, admin, [
+        NavigationActionId.TimeOff,
+        NavigationActionId.AllRequests,
+      ]);
+      await workspace.setTimeOff(false);
+
+      const shown = await actOnTab(
+        t,
+        workspace,
+        admin,
+        all,
+        VacationRequestsTabViewActionId.SendCsv,
+      );
+
+      expect(shown.callback_id).toBe(ViewCallbackId.HomeTabView);
+      expect(noticeOf(shown)).toBe(`${CSV_SENDING_NOTICE} ${TIME_OFF_IS_OFF}`);
     });
 
     it('answer Cancel in an old DM, and still show the details', async () => {

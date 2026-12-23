@@ -605,7 +605,7 @@ describe('Requests HR and admins manage for someone else', () => {
 
       expect(response.body.response_action).toBe('update');
       expect(modalError(response.body.view)).toBe(
-        'An error occurred while deleting. Please try again later.',
+        'Something went wrong. Please try again later.',
       );
       expect(
         (await other.row('vacation_requests', otherRequest.id)).status,

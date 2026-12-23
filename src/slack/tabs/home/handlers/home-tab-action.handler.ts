@@ -34,8 +34,6 @@ import { TeamFileDmService } from '@modules/slack/team-file/services/team-file-d
 import { TeamsTabViewActionId } from '@modules/slack/tabs/teams/enums/teams-tab-view-actions-id.enum';
 import { RemindersModalService } from '@modules/slack/receipts/services/reminders-modal.service';
 import { TeamAnnouncementService } from '@modules/slack/tabs/home/services/team-announcement.service';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
-import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { submittedNotice } from '@modules/slack/tabs/time-tracking/utils/submitted-notice.utils';
 
 @Injectable()
@@ -57,7 +55,6 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
     private readonly leaveFileDmService: LeaveFileDmService,
     private readonly remindersModalService: RemindersModalService,
     private readonly teamAnnouncementService: TeamAnnouncementService,
-    private readonly workspaceFeaturesService: WorkspaceFeaturesService,
     private readonly projectsTabService: ProjectsTabService,
     protected readonly tabNavigationService: TabNavigationService,
   ) {
@@ -84,7 +81,7 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
     payload: ISlackInteractionPayload,
     user: IUserViewModel,
   ) => {
-    if (await this.saysTimeOffIsOff(user)) {
+    if (await this.homeTabService.saysTimeOffIsOff(user)) {
       return;
     }
 
@@ -94,23 +91,6 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
       { user },
     );
   };
-
-  // True when time off was turned off after the clicked Home was published:
-  // Home is then shown as it is now, with why nothing opened.
-  private async saysTimeOffIsOff(user: IUserViewModel) {
-    const { timeOff } = await this.workspaceFeaturesService.read(
-      user.slack_team_id,
-    );
-
-    if (!timeOff) {
-      this.tabNavigationService.navigate(TabId.Home, {
-        user,
-        notice: TIME_OFF_IS_OFF,
-      });
-    }
-
-    return !timeOff;
-  }
 
   // The setup checklist's buttons. Home is open to every role, so these
   // check the role themselves.
@@ -122,7 +102,7 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
       return;
     }
 
-    if (await this.saysTimeOffIsOff(user)) {
+    if (await this.homeTabService.saysTimeOffIsOff(user)) {
       return;
     }
 
@@ -167,7 +147,7 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
   ) => {
     if (
       !ADMIN_AND_HR_ROLES.includes(user.role) ||
-      (await this.saysTimeOffIsOff(user))
+      (await this.homeTabService.saysTimeOffIsOff(user))
     ) {
       return;
     }
@@ -261,7 +241,7 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
         );
       }
       case HomeTabActionId.CancelRequest: {
-        if (await this.saysTimeOffIsOff(user)) {
+        if (await this.homeTabService.saysTimeOffIsOff(user)) {
           return;
         }
 

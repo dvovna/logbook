@@ -70,10 +70,13 @@ export class UsersTabService extends BaseTabService<
   }
 
   protected async getTabView(params: IGetUsersTabViewParams) {
-    const { timeOff } = await (params.features ??
-      this.workspaceFeaturesService.read(params.user.slack_team_id));
-    const userTeams = await this.getUserTeams(params.user);
-    const users = await this.getUsers(params);
+    const [userTeams, users, { timeOff }] = await Promise.all([
+      this.getUserTeams(params.user),
+      this.getUsers(params),
+      // Read by BaseTabService for the navigation too.
+      params.features ??
+        this.workspaceFeaturesService.read(params.user.slack_team_id),
+    ]);
 
     return this.usersViewService.getView(
       {

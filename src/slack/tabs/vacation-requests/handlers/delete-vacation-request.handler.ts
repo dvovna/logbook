@@ -95,8 +95,7 @@ export class DeleteVacationRequestHandler extends BaseModalFormSubmitHandler<
         {
           requestId: metadata.id,
           user,
-          errorMessage:
-            'An error occurred while deleting. Please try again later.',
+          errorMessage,
           pageMetadata: metadata.pageMetadata!,
         },
       ),

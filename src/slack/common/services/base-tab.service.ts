@@ -114,7 +114,8 @@ export default abstract class BaseTabService<
       if (SCREENS[screenId].aboutTimeOff && !(await reading).timeOff) {
         this.tabNavigationService.navigate(TabId.Home, {
           user: params.user,
-          notice: TIME_OFF_IS_OFF,
+          // What was done before that, e.g. a policy saved, is still said.
+          notice: [params.notice, TIME_OFF_IS_OFF].filter(Boolean).join(' '),
         });
 
         return;
@@ -165,6 +166,24 @@ export default abstract class BaseTabService<
         stack,
       );
     }
+  }
+
+  // For a click that would open a form about time off, on a view published
+  // before it was turned off: true when it is off, and Home then shows with
+  // why nothing opened.
+  public async saysTimeOffIsOff(user: IUserViewModel): Promise<boolean> {
+    const { timeOff } = await this.workspaceFeaturesService.read(
+      user.slack_team_id,
+    );
+
+    if (!timeOff) {
+      this.tabNavigationService.navigate(TabId.Home, {
+        user,
+        notice: TIME_OFF_IS_OFF,
+      });
+    }
+
+    return !timeOff;
   }
 
   // Which screen of SCREENS the tab shows for `params`.

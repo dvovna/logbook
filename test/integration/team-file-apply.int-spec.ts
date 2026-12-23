@@ -512,7 +512,7 @@ describe('Team file Apply', () => {
       '✅ Created 1 team, placed 1 person and made 1 person a Manager.',
       [
         "⚠️ *Rows it didn't use (2)*",
-        "• Row 3: Hal Hughes has the HR role, which can't approve a team's time off",
+        "• Row 3: Hal Hughes has the HR role, which can't lead a team",
         "• Row 4: nobody@example.test isn't in this Slack workspace",
       ].join('\n'),
     ]);
