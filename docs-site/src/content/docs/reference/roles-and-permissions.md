@@ -143,6 +143,9 @@ Nobody changes time that is in a billing snapshot, Admin included, until an admi
 | --- | --- | --- | --- | --- | --- |
 | **Change currency** | Yes | — | — | — | — |
 | **🌴 Time off projects** (time off as time) | Yes | — | — | — | — |
+| **Turn off time off**, **Turn on time off** | Yes | — | — | — | — |
+
+While time off is turned off, nobody sees or does what this page says about time off, policies, holidays and company rules. See [Turn time off off and on](/logbook/docs/finance/projects-and-clients/#turn-time-off-off-and-on).
 
 ## How people get their roles
 

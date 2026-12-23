@@ -19,6 +19,7 @@ Open **☰ More** and choose **💼 Clients** or **📁 Projects** under Setting
 | **Manage Assignments** | yes | yes | yes | no |
 | Archive or restore a project | yes | yes | yes | yes |
 | **Person Rates**, hourly rate | yes | no | no | yes |
+| Turn time off off and on | yes | no | no | no |
 
 Members don't see these screens. They log time on the projects they are assigned to. See [Roles and permissions](/logbook/docs/reference/roles-and-permissions/) for the full list.
 
@@ -69,6 +70,26 @@ Saving replaces the earlier assignments. Admin and HR can log time on any active
 
 :::note
 Removing a person or team from a project doesn't delete the time they already logged there.
+:::
+
+## Turn time off off and on
+
+A company that uses Logbook only for hours can turn time off off. An admin does it on **📁 Projects**, where a line says whether time off is on. HR sees the line without the button.
+
+1. Click **Turn off time off**.
+2. Read what changes and click **Turn off**.
+
+While it is off:
+
+- **🌴 Time off**, **📜 Policies**, the balance and **🌴 Request time off** don't show, and `/vacations` answers that time off is turned off.
+- **🏢 Teams** has no company rules: a team has members and approvers, who approve its hours.
+- **👥 People** has no **📥 Import leave**, vacation usage, contract start or carryover, and Logbook takes no leave files.
+- Nobody can request, change or cancel time off, HR and admins included.
+
+Nothing is deleted. **Turn on time off** brings back the policies, balances, company rules and past requests as they were. Time off that is already approved still counts while time off is off: its days still show who is away, so HR can approve hours for a manager who is on leave. To cancel it, turn time off on again.
+
+:::note
+Time off can't be turned off while requests wait for a decision: the form says how many. Approve, reject or cancel them first, under **✅ Approvals** → **All pending requests**.
 :::
 
 ## Related
