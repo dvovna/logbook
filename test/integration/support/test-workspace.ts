@@ -43,6 +43,15 @@ export class TestWorkspace implements ISlackWorkspace {
     return new TestWorkspace(db, row.id, teamSlackId, token);
   }
 
+  // Turns time off on or off, with nothing checked.
+  public async setTimeOff(enabled: boolean) {
+    await this.db
+      .updateTable('slack_teams')
+      .set({ time_off_enabled: enabled })
+      .where('id', '=', this.id)
+      .execute();
+  }
+
   public async addUser(
     fields: Partial<TablesInsert<'users'>> = {},
   ): Promise<Tables<'users'>> {

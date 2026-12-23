@@ -1,3 +1,4 @@
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { TimeReminder } from '@modules/users/enums/time-reminder.enum';
 import { vacationRequestLock } from 'src/database/advisory-locks';
 import { ForbiddenException } from '@nestjs/common';
@@ -184,6 +185,7 @@ describe('VacationRequestsService', () => {
       usersService as unknown as UsersService,
       transactions as unknown as TransactionService,
       workflowService as unknown as RequestWorkflowService,
+      { assertTimeOffEnabled: jest.fn() } as unknown as SlackTeamsService,
     );
     inTransaction = false;
   });

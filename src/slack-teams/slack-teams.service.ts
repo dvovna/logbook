@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import UserRole from '@common/enums/user-role.enum';
 import { ValidationError } from '@common/errors/validation.error';
+import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { isCurrencyCode } from '@common/utils/money.utils';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { SlackTeamsRepository } from '@modules/slack-teams/slack-teams.repository';
@@ -344,6 +345,27 @@ export class SlackTeamsService implements OnApplicationBootstrap {
     );
 
     return code;
+  }
+
+  public async isTimeOffEnabled(id: string): Promise<boolean> {
+    return (await this.findOneWithValidation({ id })).time_off_enabled;
+  }
+
+  // For a transaction that writes requests: time off can't be turned off
+  // before it ends (TimeOffSwitchService). Call it right before the write,
+  // since other updates of the workspace's row wait too.
+  public async assertTimeOffEnabled(id: string): Promise<void> {
+    if (!(await this.slackTeamsRepository.lockTimeOffEnabled(id))) {
+      throw new ValidationError(TIME_OFF_IS_OFF);
+    }
+  }
+
+  // Through TimeOffSwitchService, which checks who and when.
+  public async setTimeOffEnabled(id: string, enabled: boolean): Promise<void> {
+    await this.slackTeamsRepository.update(
+      { id },
+      { time_off_enabled: enabled },
+    );
   }
 
   public async getTimeOffMinutesPerDay(id: string): Promise<number> {

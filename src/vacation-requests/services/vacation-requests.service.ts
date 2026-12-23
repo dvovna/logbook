@@ -5,6 +5,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { VacationRequestsRepository } from '@modules/vacation-requests/repositories/vacation-requests.repository';
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { TransactionService } from 'src/database/transaction.service';
 import getDaysBetweenDates from '@common/utils/get-days-between-dates';
 import { IVacationRequestViewModel } from '@modules/vacation-requests/types/vacation-request.interface';
@@ -87,6 +88,7 @@ export class VacationRequestsService implements IVacationRequestsService {
     private readonly usersService: UsersService,
     private readonly transactions: TransactionService,
     private readonly requestWorkflowService: RequestWorkflowService,
+    private readonly slackTeamsService: SlackTeamsService,
   ) {}
 
   public async create(
@@ -158,6 +160,8 @@ export class VacationRequestsService implements IVacationRequestsService {
     // The listeners save the jobs that follow a new request (its approval,
     // an offer to log it as time) in its transaction: emitAsync.
     return this.transactions.transaction(async () => {
+      await this.slackTeamsService.assertTimeOffEnabled(user.slack_team_id);
+
       const request =
         await this.vacationRequestsRepository.create(vacationRecord);
 
@@ -305,6 +309,7 @@ export class VacationRequestsService implements IVacationRequestsService {
     const previous = await this.findOneWithValidation({ id, slackTeamId });
 
     assertCurrent?.(previous);
+    await this.slackTeamsService.assertTimeOffEnabled(slackTeamId);
 
     const request = await this.vacationRequestsRepository.update(
       {
@@ -473,6 +478,7 @@ export class VacationRequestsService implements IVacationRequestsService {
     user: IUserViewModel,
   ) {
     this.transactions.assertHolds(vacationRequestLock(request.id));
+    await this.slackTeamsService.assertTimeOffEnabled(request.slack_team_id);
     await this.requestWorkflowService.closeBeforeDelete(request.id, user);
     await this.vacationRequestsRepository.deleteMany(
       this.getFindQuery({ id: request.id, slackTeamId: request.slack_team_id }),

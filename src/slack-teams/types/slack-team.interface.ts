@@ -6,6 +6,8 @@ interface ISlackTeamViewModel {
   // ISO 4217 code of the currency that rates and amounts are in.
   currency: string;
   time_off_minutes_per_day: number;
+  // False when the workspace only logs hours.
+  time_off_enabled: boolean;
   // Set while the app is uninstalled: the data waits for a reinstall.
   uninstalled_at: string | null;
   // Set when the first member import finished; people added after it are

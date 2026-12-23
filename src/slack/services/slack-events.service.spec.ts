@@ -33,6 +33,7 @@ const slackTeam: ISlackTeamViewModel = {
   created_at: '2026-01-01T00:00:00Z',
   currency: 'USD',
   time_off_minutes_per_day: 480,
+  time_off_enabled: true,
   uninstalled_at: null,
   members_imported_at: null,
   team_told_at: null,
