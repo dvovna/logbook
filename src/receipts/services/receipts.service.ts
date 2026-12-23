@@ -4,12 +4,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash } from 'crypto';
-import { receiptLock } from 'src/database/advisory-locks';
+import { newReceiptLock, receiptLock } from 'src/database/advisory-locks';
 import { TransactionService } from 'src/database/transaction.service';
 import { ValidationError } from '@common/errors/validation.error';
-import { getDateOnly } from '@common/utils/date.utils';
+import { DAY_MS, getDateOnly } from '@common/utils/date.utils';
 import { IUserViewModel } from '@modules/users/types/user.interface';
-import { MAX_RECEIPT_AMOUNT_CENTS } from '@modules/receipts/constants/receipt-limits';
+import {
+  MAX_DRAFTS_PER_PERSON,
+  MAX_RECEIPT_AMOUNT_CENTS,
+  MAX_RECEIVED_BYTES_PER_PERSON,
+  RECEIVED_WITHIN_DAYS,
+} from '@modules/receipts/constants/receipt-limits';
 import { ReceiptStatus } from '@modules/receipts/enums/receipt-status.enum';
 import { ReceiptChangedError } from '@modules/receipts/errors/receipt-changed.error';
 import { ReceiptsRepository } from '@modules/receipts/repositories/receipts.repository';
@@ -86,6 +91,9 @@ export class ReceiptsService {
 
     try {
       const receipt = await this.transactions.transaction(async () => {
+        await this.transactions.lock(newReceiptLock(input.user.id));
+        await this.assertRoomFor(input);
+
         const created = await this.receipts.create({
           slack_team_id: slackTeamId,
           user_id: input.user.id,
@@ -114,6 +122,26 @@ export class ReceiptsService {
       }
 
       return { outcome: 'again', receipt: first };
+    }
+  }
+
+  private async assertRoomFor({ user, content }: IReceivedFile) {
+    const { drafts, bytes } = await this.receipts.sumSent(
+      user.slack_team_id,
+      user.id,
+      new Date(Date.now() - RECEIVED_WITHIN_DAYS * DAY_MS),
+    );
+
+    if (drafts >= MAX_DRAFTS_PER_PERSON) {
+      throw new ValidationError(
+        `You have ${drafts} files without details. Add their details or discard them, then send this one again.`,
+      );
+    }
+
+    if (bytes + content.length > MAX_RECEIVED_BYTES_PER_PERSON) {
+      throw new ValidationError(
+        `You sent ${MAX_RECEIVED_BYTES_PER_PERSON / 1024 ** 2} MB of files in the last ${RECEIVED_WITHIN_DAYS} days, the most Logbook keeps from one person. Send this one later, or as a smaller photo.`,
+      );
     }
   }
 

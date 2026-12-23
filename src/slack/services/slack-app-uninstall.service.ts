@@ -4,6 +4,9 @@ import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import AccessTokenService from '@modules/slack-communication/services/slack-access-token.service';
 import EnvironmentVariable from '@common/enums/environment-variable.enum';
 
+// Slack's bot tokens with rotation on (oauth.v2.access, expires_in 43200).
+const TOKEN_LIFETIME_MS = 12 * 60 * 60 * 1000;
+
 // app_uninstalled: the token goes at once. The data stays for
 // UNINSTALLED_DATA_RETENTION_DAYS, so that installing again restores the
 // workspace (WorkspaceRetentionService deletes it afterwards); with 0 it is
@@ -18,13 +21,29 @@ export class SlackAppUninstallService {
     private readonly config: ConfigService,
   ) {}
 
-  public async uninstall(teamSlackId: string): Promise<void> {
+  // `uninstalledAt`: when the app heard of it. The job may run hours later
+  // (retries), when the workspace has installed the app again.
+  public async uninstall(
+    teamSlackId: string,
+    uninstalledAt?: Date,
+  ): Promise<void> {
     const slackTeam = await this.slackTeamService.findOne({
       slackId: teamSlackId,
     });
 
     if (!slackTeam) {
       this.logger.warn(`Slack team with ID ${teamSlackId} not found.`);
+      return;
+    }
+
+    if (
+      uninstalledAt &&
+      (await this.hasNewerToken(slackTeam.id, uninstalledAt))
+    ) {
+      this.logger.log(
+        `Workspace ${teamSlackId} installed the app again after this uninstall; nothing to do.`,
+      );
+
       return;
     }
 
@@ -43,5 +62,19 @@ export class SlackAppUninstallService {
     }
 
     await this.accessTokenService.forget(slackTeam.id);
+  }
+
+  // An uninstall revokes the tokens there are, so one Slack gave after it is
+  // a new install's. A token lasts TOKEN_LIFETIME_MS from when Slack gave it;
+  // one that doesn't rotate has no expiry and tells nothing. One given within
+  // a minute of the uninstall may be a refresh just before it.
+  private async hasNewerToken(slackTeamId: string, uninstalledAt: Date) {
+    const tokens = await this.slackTeamService.findTokens(slackTeamId);
+
+    return (
+      !!tokens?.expiresAt &&
+      tokens.expiresAt.getTime() - TOKEN_LIFETIME_MS >
+        uninstalledAt.getTime() + 60_000
+    );
   }
 }

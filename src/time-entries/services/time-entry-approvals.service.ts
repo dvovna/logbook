@@ -1,3 +1,4 @@
+import { TimeEntryChangedSinceSeenError } from 'src/time-entries/errors/time-entry-changed-since-seen.error';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import UserRole from '@common/enums/user-role.enum';
 import { MANAGER_ROLES } from '@common/constants/role-groups';
@@ -141,12 +142,37 @@ export class TimeEntryApprovalsService {
     );
   }
 
-  // Approves the entry `id`, or every entry waiting for the user.
-  public async approve(user: IUserViewModel, id?: string) {
+  // What Approve all would approve now: how many entries, and when the last
+  // of them to change did, for approve().
+  public async summarizePending(
+    user: IUserViewModel,
+  ): Promise<{ count: number; changedAt: string | null }> {
+    return approvesTime(user)
+      ? this.timeEntriesRepository.summarizeWaiting(
+          user.slack_team_id,
+          user.id,
+          todayIso(),
+        )
+      : { count: 0, changedAt: null };
+  }
+
+  // Approves the entry `id`, or every entry waiting for the user, as the
+  // user saw them: `seenAt` is the entry's updated_at on their screen, or the
+  // latest one of all those counted. An owner may have changed an entry and
+  // sent it again since (someone else rejected it), and nobody approves what
+  // they didn't see. None in a view published before it was added.
+  public async approve(user: IUserViewModel, id?: string, seenAt?: string) {
     return this.decide(
       user,
       TimeEntryStatus.Approved,
-      id ? { id } : this.waitingFilter(user),
+      id
+        ? { id, ...asSeen(seenAt) }
+        : this.waitingFilter(user).then((waiting) => ({
+            ...waiting,
+            ...(seenAt
+              ? { updated_at: { operator: 'lte' as const, value: seenAt } }
+              : {}),
+          })),
     );
   }
 
@@ -154,6 +180,7 @@ export class TimeEntryApprovalsService {
     user: IUserViewModel,
     id: string,
     reason?: string,
+    seenAt?: string,
   ): Promise<ITimeEntryViewModel> {
     if (reason && reason.trim().length > MAX_REJECTION_REASON_LENGTH) {
       throw new ValidationError(
@@ -165,7 +192,7 @@ export class TimeEntryApprovalsService {
     const [entry] = await this.decide(
       user,
       TimeEntryStatus.Rejected,
-      { id },
+      { id, ...asSeen(seenAt) },
       reason,
     );
 
@@ -382,6 +409,18 @@ export class TimeEntryApprovalsService {
     );
 
     if (filter.id && typeof filter.id === 'string' && !decided.length) {
+      const { updated_at: seen, ...asItIsNow } = filter;
+
+      if (
+        seen &&
+        (await this.timeEntriesRepository.count({
+          ...this.getPendingFilter(user, scope),
+          ...asItIsNow,
+        }))
+      ) {
+        throw new TimeEntryChangedSinceSeenError();
+      }
+
       throw new ValidationError(
         'This time entry is no longer waiting for your approval.',
       );
@@ -437,6 +476,9 @@ export class TimeEntryApprovalsService {
     };
   }
 }
+
+const asSeen = (seenAt?: string): RepositoryFilter =>
+  seenAt ? { updated_at: seenAt } : {};
 
 // Only these roles decide on time entries; nothing waits for anyone else.
 const approvesTime = (user: IUserViewModel) =>

@@ -59,7 +59,7 @@ In the tables below:
 | Approve the waiting level for its approvers (**Approve for Approvers**) | Yes | Yes | — | — | — |
 | Approve or reject submitted time | Yes | Yes | Their teams | — | — |
 | See and decide anyone's submitted time (**📋 All pending entries**) | Yes | Yes | — | — | — |
-| Approve their own time off or time | — | — | — | — | — |
+| Approve their own time off or time, or change their approved ones | Only if nobody else active has the Admin or HR role | Only if nobody else active has the Admin or HR role | — | — | — |
 
 Who is asked:
 - **Team approvers** of a team lists people with the Manager, HR or Admin role. Someone with the Member role chosen there becomes a Manager; people with the Finance role can't be chosen.

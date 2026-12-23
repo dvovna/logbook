@@ -1,3 +1,4 @@
+import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { yearOptions } from '@common/utils/year-options';
 import { Injectable } from '@nestjs/common';
 import VacationPoliciesService from '@modules/vacation-policies/services/vacation-policies.service';
@@ -236,7 +237,7 @@ export class HolidaysTabService extends BaseTabService<
       {
         callbackId: ViewCallbackId.ToggleHolidayStatus,
         title: `${holiday.is_disabled ? 'Activate' : 'Deactivate'} Holiday`,
-        message: `Are you sure you want to ${holiday.is_disabled ? 'activate' : 'deactivate'} the holiday *${holiday.name}*?`,
+        message: `Are you sure you want to ${holiday.is_disabled ? 'activate' : 'deactivate'} the holiday *${escapeMrkdwn(holiday.name)}*?`,
         errorMessage,
       },
       {
@@ -261,7 +262,7 @@ export class HolidaysTabService extends BaseTabService<
       {
         callbackId: ViewCallbackId.DeleteHoliday,
         title: 'Delete Holiday',
-        message: `Are you sure you want to delete the holiday *${holiday.name}*? This action cannot be undone.`,
+        message: `Are you sure you want to delete the holiday *${escapeMrkdwn(holiday.name)}*? This action cannot be undone.`,
         errorMessage,
       },
       {

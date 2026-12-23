@@ -59,6 +59,7 @@ export class RejectTimeEntryFormSubmitHandler extends BaseModalFormSubmitHandler
         user,
         meta.id,
         data.reason,
+        this.pageOf(meta).seen?.[meta.id],
       );
 
       await this.timeEntryNotificationsService.notifyRejected(
@@ -78,13 +79,19 @@ export class RejectTimeEntryFormSubmitHandler extends BaseModalFormSubmitHandler
   ) {
     this.tabNavigationService.navigate(TabId.Approvals, {
       user,
-      metadata: meta.pageMetadata
-        ? (JSON.parse(meta.pageMetadata) as IApprovalsTabMetaData)
-        : {},
+      metadata: this.pageOf(meta),
       notice: `❌ Rejected. ${entry.user?.name ?? 'Its owner'} gets a message about it.`,
     });
 
     return SlackViewResponseFactory.success();
+  }
+
+  private pageOf({
+    pageMetadata,
+  }: IRejectWithReasonModalViewMetadata): IApprovalsTabMetaData {
+    return pageMetadata
+      ? (JSON.parse(pageMetadata) as IApprovalsTabMetaData)
+      : {};
   }
 
   protected async errorResponse(

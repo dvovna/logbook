@@ -13,7 +13,7 @@ The billing report shows a client's approved time for a period, with rates and a
 
 1. Open **Reports** and choose **📊 Billing report**.
 2. Choose the **Client**, which can be an archived one.
-3. Pick a **Quick period** or set **From** and **To**.
+3. Pick a **Quick period** or set **From** and **To**, a year at most (366 days).
 4. Choose **Show report**.
 
 The report counts approved entries of the client's projects. It shows:

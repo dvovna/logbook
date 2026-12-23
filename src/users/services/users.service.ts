@@ -5,6 +5,7 @@ import { UsersRepository } from '@modules/users/repositories/users.repository';
 import { TransactionService } from 'src/database/transaction.service';
 import { adminsLock } from 'src/database/advisory-locks';
 import UserRole from '@common/enums/user-role.enum';
+import { PEOPLE_ADMIN_ROLES } from '@modules/users/utils/people-admin-roles';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { ISearchParams, ISearchResult } from '@common/types/pagination.types';
 import { RepositoryFilter } from '@common/repositories/repository.types';
@@ -353,6 +354,17 @@ export class UsersService implements IUsersService {
 
   public count(params: IFindParams) {
     return this.userRepository.count(this.getFindQuery(params));
+  }
+
+  // Whether someone else active has the Admin or HR role, who can decide for
+  // anyone.
+  public async hasOtherPeopleAdmin(user: IUserViewModel): Promise<boolean> {
+    const admins = await this.findMany({
+      slackTeamId: user.slack_team_id,
+      roles: [...PEOPLE_ADMIN_ROLES],
+    });
+
+    return admins.some(({ id }) => id !== user.id);
   }
 
   // The person's own choice of how often they are reminded of unsubmitted

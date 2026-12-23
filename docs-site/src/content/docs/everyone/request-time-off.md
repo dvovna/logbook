@@ -39,6 +39,7 @@ The form closes and Home, or **Time off** if you started there, shows "✅ Vacat
 - Annual leave counts calendar days and working days. Both must fit your balance. Bonus days count working days only. Weekends and your policy's holidays are not working days.
 - If you request more than you have, the form says "Not enough vacation days" (or "working" or "bonus" days) under the end date, with what you asked for and what is available.
 - If your policy gives annual leave monthly, Home shows what is **available now**, and a request is checked against what will be accrued by its first day: "Not enough vacation days accrued by 2 Mar 2026". See [Monthly accrual](/logbook/docs/admins/policies-and-holidays/#monthly-accrual).
+- One request covers three years at most, and its dates lie within ten years of today.
 - Two pending or approved requests can't cover the same day.
 - You get your balance from the vacation policy of your team, or of the company rules. With no policy, Logbook only tracks what you take and checks no balance. Home shows "no limit".
 

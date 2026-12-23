@@ -1,3 +1,4 @@
+import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { CLIENT_EDITOR_ROLES } from '@common/constants/role-groups';
 import { IUserViewModel } from '@modules/users/types/user.interface';
@@ -144,7 +145,7 @@ export class ClientsTabService extends BaseTabService<ClientsTabModalViewResolve
       {
         callbackId: ViewCallbackId.ChangeClientStatus,
         title: `${client.archived_at ? 'Restore' : 'Archive'} Client`,
-        message: `The client *${client.name}* will be ${client.archived_at ? 'restored' : 'archived'}.`,
+        message: `The client *${escapeMrkdwn(client.name)}* will be ${client.archived_at ? 'restored' : 'archived'}.`,
         errorMessage,
       },
       {

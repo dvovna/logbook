@@ -92,7 +92,7 @@ export class MyReceiptsTabService extends BaseTabService<MyReceiptsModalResolver
         {
           callbackId: ViewCallbackId.DeleteReceiptForm,
           title: 'Delete receipt',
-          message: `:warning: ${params.errorMessage}`,
+          message: `:warning: ${escapeMrkdwn(params.errorMessage)}`,
         },
         { id: params.receiptId, pageMetadata: params.pageMetadata },
       );

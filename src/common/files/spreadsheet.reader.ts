@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
-import { CellValue, Workbook } from 'exceljs';
+import { readExcelRows } from '@common/files/excel.reader';
 import { fromCsvText } from '@common/utils/csv.utils';
 import { unpackedSize } from '@common/files/zip-size';
 
@@ -78,57 +78,15 @@ const readExcel = async (content: Buffer): Promise<ISpreadsheetLine[]> => {
     );
   }
 
-  const workbook = new Workbook();
+  const answer = await readExcelRows(content);
 
-  try {
-    await workbook.xlsx.load(content as unknown as ArrayBuffer);
-  } catch {
-    throw new BadRequestException(UNREADABLE_FILE);
+  if ('problem' in answer) {
+    throw new BadRequestException(
+      answer.problem === 'too-large' ? TOO_LARGE_UNPACKED : UNREADABLE_FILE,
+    );
   }
 
-  const lines: ISpreadsheetLine[] = [];
-
-  workbook.worksheets[0]?.eachRow((row, rowNumber) => {
-    const cells: string[] = [];
-
-    row.eachCell({ includeEmpty: true }, (cell, column) => {
-      cells[column - 1] = textOfCell(cell.value);
-    });
-    lines.push({ row: rowNumber, cells: Array.from(cells, (c) => c ?? '') });
-  });
-
-  return lines;
-};
-
-const textOfCell = (value: CellValue): string => {
-  if (value === null || value === undefined) {
-    return '';
-  }
-
-  if (value instanceof Date) {
-    return value.toISOString();
-  }
-
-  if (typeof value === 'object') {
-    if ('richText' in value) {
-      return value.richText
-        .map(({ text }) => text)
-        .join('')
-        .trim();
-    }
-
-    if ('result' in value) {
-      return textOfCell(value.result as CellValue);
-    }
-
-    if ('text' in value) {
-      return textOfCell(value.text as CellValue);
-    }
-
-    return '';
-  }
-
-  return String(value).trim();
+  return answer.rows;
 };
 
 export const normalizeHeader = (header: string) =>

@@ -31,6 +31,9 @@ export const safeFileName = (name: string) =>
 const extensionOf = (fileName: string) =>
   /\.([A-Za-z0-9]{1,10})$/.exec(fileName)?.[1] ?? 'bin';
 
+// A name as Windows and macOS compare it.
+const asOnDisk = (name: string) => name.normalize('NFC').toLowerCase();
+
 // A month of one reimbursement as an archive: receipts.csv and totals.csv
 // in the first part, the files in as many parts as the limit asks for. The
 // plan holds no file content; readPart reads a part's files when it is its
@@ -68,14 +71,15 @@ export class ReceiptsArchiveService {
     ];
 
     for (const person of month.people) {
-      // Two people called alike keep their own files.
+      // Two people called alike keep their own files, also where the disk
+      // takes `Anna` and `anna` for one name.
       let base = safeFileName(person.name);
 
-      for (let n = 2; used.has(base); n++) {
+      for (let n = 2; used.has(asOnDisk(base)); n++) {
         base = `${safeFileName(person.name)} (${n})`;
       }
 
-      used.add(base);
+      used.add(asOnDisk(base));
 
       person.receipts.forEach((receipt, i) => {
         const name = `${base} - ${i + 1}.${extensionOf(receipt.fileName)}`;

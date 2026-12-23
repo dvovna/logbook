@@ -114,7 +114,7 @@ What is sent:
 Each event holds the error and its stack only: no request data, people, cookies, headers, bodies, query strings, job payloads or local variables, and no tracing. Stack traces name the TypeScript file and line.
 
 Each event carries:
-- the release, `logbook@<version>` (for example `logbook@0.9.2`), so an issue shows which version brought it;
+- the release, `logbook@<version>` (for example `logbook@0.9.3`), so an issue shows which version brought it;
 - the environment: `SENTRY_ENVIRONMENT`, else `NODE_ENV` (`production` in the Docker image), else `development`.
 
 ## Logs
@@ -137,7 +137,7 @@ With `UNINSTALLED_DATA_RETENTION_DAYS=0` the data is deleted when the app is uni
 
 ## Receipt files
 
-The photos and PDFs people send as receipts are kept in the database, in the table `receipt_files`, not on the app's disk. They are part of every backup, and the database grows with them. A photo from a phone is 1 to 4 MB, so 400 people who each send one receipt a month add about 10 GB a year. Receipts sent every working day (lunches) add about 190 GB a year for the same 400 people, which is more than this setup is meant for: check the size limit of your database plan before you collect receipts that often. Files are at most 10 MB each.
+The photos and PDFs people send as receipts are kept in the database, in the table `receipt_files`, not on the app's disk. They are part of every backup, and the database grows with them. A photo from a phone is 1 to 4 MB, so 400 people who each send one receipt a month add about 10 GB a year. Receipts sent every working day (lunches) add about 190 GB a year for the same 400 people, which is more than this setup is meant for: check the size limit of your database plan before you collect receipts that often. Files are at most 10 MB each, and one person can send at most 500 MB in 30 days.
 
 - The file of a receipt that Admin or Finance has decided is deleted `RECEIPT_FILE_RETENTION_DAYS` days after the decision (1095, three years, by default). The receipt itself stays. The file of a receipt still waiting is never deleted.
 - A file whose receipt got no details is deleted after 30 days, with the receipt.

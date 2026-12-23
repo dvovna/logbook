@@ -159,9 +159,13 @@ export default class SlackEventsService implements OnModuleInit {
       async ({ event, userId, slackTeamId }) =>
         this.handleUserChange(event, await this.findUser(userId, slackTeamId)),
     );
-    this.jobs.define<{ teamSlackId: string }>(
+    this.jobs.define<{ teamSlackId: string; uninstalledAt?: string }>(
       SlackEventJob.AppUninstalled,
-      ({ teamSlackId }) => this.handleAppUninstalled(teamSlackId),
+      ({ teamSlackId, uninstalledAt }) =>
+        this.slackAppUninstallService.uninstall(
+          teamSlackId,
+          uninstalledAt ? new Date(uninstalledAt) : undefined,
+        ),
     );
   }
 
@@ -212,7 +216,10 @@ export default class SlackEventsService implements OnModuleInit {
           body as unknown as IAppUninstalledEventBodyData;
 
         await this.saveJobOnce(body, () =>
-          this.jobs.enqueue(SlackEventJob.AppUninstalled, { teamSlackId }),
+          this.jobs.enqueue(SlackEventJob.AppUninstalled, {
+            teamSlackId,
+            uninstalledAt: new Date().toISOString(),
+          }),
         );
 
         break;
@@ -262,10 +269,6 @@ export default class SlackEventsService implements OnModuleInit {
         includeInactive: true,
       })) ?? undefined
     );
-  }
-
-  private async handleAppUninstalled(teamSlackId: string) {
-    await this.slackAppUninstallService.uninstall(teamSlackId);
   }
 
   private async handleUserChange(

@@ -48,6 +48,25 @@ describe('Time off request form', () => {
     member = await workspace.addUser({ team_id: team.id });
   });
 
+  // Each day is looked at one by one: up to the year 9999 it kept the whole
+  // app busy for seconds.
+  it.each([
+    ['9999-12-31', 'One request can cover at most three years'],
+    ['2030-01-01', 'One request can cover at most three years'],
+  ])('refuses time off until %s', async (end, message) => {
+    const answer = await submitVacationRequest(t, workspace, member, {
+      start: '2026-07-01',
+      end,
+      type: VacationType.SickLeave,
+    });
+
+    expect(answer).toEqual({
+      response_action: 'errors',
+      errors: { end_date_block: message },
+    });
+    expect(await workspace.rows('vacation_requests')).toEqual([]);
+  });
+
   const send = (form: View, { start, end }: { start: string; end: string }) =>
     t.slack
       .submitView(workspace, member, form, {

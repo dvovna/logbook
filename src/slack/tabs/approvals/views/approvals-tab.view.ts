@@ -44,6 +44,9 @@ export interface IApprovalsTabMetaData {
   // Admin and HR: every submitted entry rather than those waiting for them,
   // to decide for an approver who is away.
   allEntries?: boolean;
+  // The entries on the screen, by ID, with their updated_at: a decision is on
+  // the entry as it was shown.
+  seen?: Record<string, string>;
 }
 
 export const TIME_APPROVALS_PAGE_SIZE = 10;

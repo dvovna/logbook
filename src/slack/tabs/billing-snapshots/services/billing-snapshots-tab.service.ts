@@ -109,7 +109,11 @@ export class BillingSnapshotsTabService extends BaseTabService<
       const { callbackId, title } = MODALS[modalName];
 
       return this.confirmationModalView.getView(
-        { callbackId, title, message: `:warning: ${params.errorMessage}` },
+        {
+          callbackId,
+          title,
+          message: `:warning: ${escapeMrkdwn(params.errorMessage)}`,
+        },
         { id: params.snapshotId, pageMetadata: params.pageMetadata },
       );
     }

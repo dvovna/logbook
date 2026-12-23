@@ -9,19 +9,26 @@ const BYTE_ORDER_MARK = '\uFEFF';
 // text people typed ("=HYPERLINK(...)") could run when the file is opened.
 const FORMULA_START = /^[=+\-@\t\r]/;
 
-// Text people typed, made safe to open: a leading ' keeps a spreadsheet from
-// reading it as a formula. Numbers the app formats need no such care.
+// Where a cell may start inside a text: Excel splits lines at `;` where the
+// comma is the decimal separator, and doesn't see the quotes around a field
+// that isn't its cell's first.
+const INNER_FORMULA_START = /([;\t\r\n])(?=[=+\-@])/g;
+const INNER_PROTECTED = /([;\t\r\n])'(?=[=+\-@])/g;
+
+// Text people typed, made safe to open: a ' before a formula keeps a spreadsheet
+// from running it. Numbers the app formats need no such care.
 export const csvText = (value: string | null | undefined) => {
-  const text = value ?? '';
+  const text = (value ?? '').replace(INNER_FORMULA_START, "$1'");
 
   return FORMULA_START.test(text) ? `'${text}` : text;
 };
 
 // The text csvText wrote, read back: a spreadsheet keeps the ' it added.
 export const fromCsvText = (text: string) =>
-  text.startsWith("'") && FORMULA_START.test(text.slice(1))
+  (text.startsWith("'") && FORMULA_START.test(text.slice(1))
     ? text.slice(1)
-    : text;
+    : text
+  ).replace(INNER_PROTECTED, '$1');
 
 const csvField = (value: string) =>
   /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;

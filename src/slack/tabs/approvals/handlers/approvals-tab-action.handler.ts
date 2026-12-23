@@ -1,3 +1,4 @@
+import { TimeEntryChangedSinceSeenError } from 'src/time-entries/errors/time-entry-changed-since-seen.error';
 import { Injectable, Logger } from '@nestjs/common';
 import type { ButtonAction } from '@slack/bolt';
 import {
@@ -146,10 +147,15 @@ export default class ApprovalsTabActionHandler extends BaseTabActionHandler {
     payload: ISlackBlockActionPayload,
     user: IUserViewModel,
   ) => {
+    const metadata = parseMetadata<IApprovalsTabMetaData>(payload);
+    const id = this.entryIdOf(payload);
+    let notice: string | undefined;
+
     try {
       await this.timeEntryApprovalsService.approve(
         user,
-        this.entryIdOf(payload),
+        id,
+        metadata.seen?.[id],
       );
     } catch (error) {
       const kind = classifyActionError(error);
@@ -159,9 +165,14 @@ export default class ApprovalsTabActionHandler extends BaseTabActionHandler {
       }
 
       this.logger.warn(`Time entry not approved: ${error.message}`);
+
+      // It is still in the list, as it is now.
+      if (error instanceof TimeEntryChangedSinceSeenError) {
+        notice = `⚠️ ${error.message}`;
+      }
     }
 
-    await this.updateTab(parseMetadata<IApprovalsTabMetaData>(payload), user);
+    await this.approvalsTabService.publish({ user, metadata, notice });
   };
 
   private handleReject = async (

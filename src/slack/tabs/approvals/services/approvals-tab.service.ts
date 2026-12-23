@@ -123,7 +123,12 @@ export class ApprovalsTabService extends BaseTabService<ApprovalsTabModalViewRes
         timeOff: workspaceFeatures?.timeOff === false ? null : timeOff,
         pendingEntries,
       },
-      metadata,
+      {
+        ...metadata,
+        seen: Object.fromEntries(
+          pendingEntries.items.map(({ id, updated_at }) => [id, updated_at]),
+        ),
+      },
     );
   }
 
@@ -148,7 +153,8 @@ export class ApprovalsTabService extends BaseTabService<ApprovalsTabModalViewRes
     errorMessage,
     pageMetadata,
   }: IOpenModalBaseParams<string>) {
-    const count = await this.timeEntryApprovalsService.countPending(user);
+    const { count, changedAt } =
+      await this.timeEntryApprovalsService.summarizePending(user);
 
     return this.confirmationModalView.getView(
       {
@@ -157,7 +163,8 @@ export class ApprovalsTabService extends BaseTabService<ApprovalsTabModalViewRes
         message: `${pluralize('time entry', count, true)} waiting for you will be approved.`,
         errorMessage,
       },
-      { id: '', pageMetadata },
+      // Entries that change after this count wait for the next one.
+      { id: changedAt ?? '', pageMetadata },
     );
   }
 }

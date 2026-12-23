@@ -1,3 +1,4 @@
+import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { View } from '@slack/types/dist/views';
 import { AnyBlock } from '@slack/web-api';
 import type { PlainTextElement } from '@slack/types/dist/block-kit/composition-objects';
@@ -75,7 +76,7 @@ export default abstract class BaseModalView<
       type: 'section',
       text: {
         type: 'mrkdwn',
-        text: `:warning: ${errorMessage}`,
+        text: `:warning: ${escapeMrkdwn(errorMessage)}`,
       },
     };
   }

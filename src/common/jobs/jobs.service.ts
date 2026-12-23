@@ -29,6 +29,7 @@ import {
 } from '@common/utils/run-in-background';
 import { TransactionService } from 'src/database/transaction.service';
 import { singletonJobLock } from 'src/database/advisory-locks';
+import { databaseConnection } from 'src/database/connection';
 
 export interface IJobsOptions {
   // The Postgres schema of pg-boss's tables. The integration tests give each
@@ -96,8 +97,8 @@ export const createJobQueue = (
   options: IJobsOptions,
 ): JobQueue =>
   new PgBoss({
-    connectionString: config.getOrThrow<string>(
-      EnvironmentVariable.DatabaseUrl,
+    ...databaseConnection(
+      config.getOrThrow<string>(EnvironmentVariable.DatabaseUrl),
     ),
     schema: options.schema,
     application_name: 'logbook-jobs',

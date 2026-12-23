@@ -15,6 +15,7 @@ export interface ITimeEntryListItem {
   rejection_reason: string | null;
   user_id: string;
   status: TimeEntryStatus;
+  updated_at: string;
 }
 
 export interface ITimeEntriesListFilters {

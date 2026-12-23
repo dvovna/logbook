@@ -1,3 +1,4 @@
+import { SlackAppUninstallService } from '@modules/slack/services/slack-app-uninstall.service';
 import { ConfigService } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
 import { WorkspaceRetentionService } from '@modules/slack-teams/workspace-retention.service';
@@ -455,6 +456,39 @@ describe('Slack events', () => {
     });
     expect(await workspace.rows('users')).toHaveLength(1);
     expect(await workspace.rows('teams')).toHaveLength(1);
+  });
+
+  // The job of an uninstall is retried for hours when the database fails.
+  it('leaves a workspace that installed the app again after the uninstall', async () => {
+    const tokenFrom = (hours: number) =>
+      t.db
+        .updateTable('slack_teams')
+        .set({
+          slack_token_expires_at: new Date(
+            Date.now() + (12 + hours) * 60 * 60_000,
+          ).toISOString(),
+        })
+        .where('id', '=', workspace.id)
+        .execute();
+    const service = t.app.get(SlackAppUninstallService);
+
+    await tokenFrom(0);
+    await service.uninstall(
+      workspace.slackId,
+      new Date(Date.now() - 60 * 60_000),
+    );
+    expect(await workspaceRow()).toMatchObject({
+      slack_token: expect.any(String),
+      uninstalled_at: null,
+    });
+
+    // The token of the install it ended.
+    await tokenFrom(-3);
+    await service.uninstall(workspace.slackId, new Date());
+    expect(await workspaceRow()).toMatchObject({
+      slack_token: null,
+      uninstalled_at: expect.any(String),
+    });
   });
 
   // The grace period is 30 days by default. Only this workspace was

@@ -1,3 +1,4 @@
+import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { PROJECTS_TAB_PAGE_SIZE } from '@modules/slack/tabs/projects/views/projects-tab.view';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { MANAGER_ROLES } from '@common/constants/role-groups';
@@ -284,7 +285,7 @@ export class ProjectsTabService extends BaseTabService<ProjectsTabModalViewResol
       {
         callbackId: ViewCallbackId.ChangeProjectStatus,
         title: `${project.archived_at ? 'Restore' : 'Archive'} Project`,
-        message: `The project *${project.name}* will be ${project.archived_at ? 'restored' : 'archived'}.`,
+        message: `The project *${escapeMrkdwn(project.name)}* will be ${project.archived_at ? 'restored' : 'archived'}.`,
         errorMessage,
       },
       {
