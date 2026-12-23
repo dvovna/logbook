@@ -289,6 +289,17 @@ describe('Hours only', () => {
     });
 
     it('neither applies nor undoes a leave file of before', async () => {
+      // A balance needs a policy to be left of.
+      const policy = await workspace.addVacationPolicy({
+        vacation_days: 26,
+        working_days: 20,
+      });
+      const team = await workspace.addTeam({ vacation_policy_id: policy.id });
+      await t.db
+        .updateTable('users')
+        .set({ team_id: team.id, created_at: '2026-01-01T09:00:00Z' })
+        .where('id', '=', member.id)
+        .execute();
       const [applied] = await shareLeaveFile(
         t,
         workspace,
