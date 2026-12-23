@@ -16,7 +16,8 @@ One row of buttons at the top of every screen moves you between the main screens
 - The button of the screen you are on is highlighted.
 - **✅ Approvals** is for managers, HR and admins. It shows a count, such as "Approvals (3)", when requests or time entries wait for your decision.
 - **☰ More** opens a menu with the rest of what your role may open. Under **Manage** you find **👥 People** and **📊 Reports**, and **🧾 Receipts** for Admin and Finance. Under **Settings** you find **🏢 Teams**, **📜 Policies**, **📁 Projects** and **💼 Clients**. Members only have **📊 Reports**, so it shows as a button instead of a menu. Roles with more screens see the menu, which shows the screen you opened from it.
-- In a workspace with no project yet, nobody logs time, so the row leaves out **🕒 My time** and **📊 Reports**. They appear once an admin adds a project. `/log` still opens the **Log Time** form.
+- In a workspace with no project yet, nobody logs time, so (unless time off is turned off) the row leaves out **🕒 My time** and **📊 Reports**. They appear once an admin adds a project. `/log` still opens the **Log Time** form.
+- In a workspace that turned time off off, the row leaves out **🌴 Time off** and the menu **📜 Policies**, and Home shows only your hours, receipts and what waits for you. A button from before the change shows Home with "Time off is turned off in this workspace."
 - A screen opened from another one has **⬅️ Back to** … under the row, for example **⬅️ Back to 🌴 Time off** on **📋 All requests**.
 
 You can't open a screen your role doesn't allow. If you try, Logbook takes you to Home.

@@ -6,6 +6,8 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
 import { TeamFileMessagesService } from '@modules/slack/team-file/services/team-file-messages.service';
 import { LeaveFileMessagesService } from '@modules/slack/leave-file/services/leave-file-messages.service';
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
+import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { readSpreadsheet } from '@common/files/spreadsheet.reader';
 import { parseTeamFile } from 'src/team-file/parsers/team-file.parser';
 import { TeamFileUploadsService } from 'src/team-file/services/team-file-uploads.service';
@@ -24,6 +26,8 @@ const SPREADSHEET_NAME = /\.(csv|xlsx)$/i;
 const UNKNOWN_FILE =
   "❗️ I can't tell what this file is. A team file needs Email and Team columns; leave balances need Email and Days left, Working days left, Bonus days left or Contract start; a leave history needs Email, Leave type, From and To.";
 
+const NO_LEAVE_FILES = `${TIME_OFF_IS_OFF.slice(0, -1)}, so leave files can't be imported.`;
+
 // HR sends these files in their conversation with Logbook; a file shared in
 // a channel is for the people there.
 const isDirectMessage = (channelId: string) => channelId.startsWith('D');
@@ -37,6 +41,7 @@ export default class FileUploadService {
     private readonly leaveFileUploadsService: LeaveFileUploadsService,
     private readonly leaveFileMessagesService: LeaveFileMessagesService,
     private readonly receiptIntakeService: ReceiptIntakeService,
+    private readonly slackTeamsService: SlackTeamsService,
   ) {}
 
   // Files are the app's business only in the sharer's conversation with it;
@@ -145,6 +150,12 @@ export default class FileUploadService {
     }
 
     if (leaveFile) {
+      if (
+        !(await this.slackTeamsService.isTimeOffEnabled(user.slack_team_id))
+      ) {
+        return this.reply(user, { text: NO_LEAVE_FILES });
+      }
+
       const { upload, preview } = await this.leaveFileUploadsService.receive(
         leaveFile,
         fileName,

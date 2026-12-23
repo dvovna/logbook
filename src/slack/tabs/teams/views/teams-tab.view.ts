@@ -30,6 +30,8 @@ interface IGetViewParams extends IBaseTabViewParams {
   companyRules: IRuleSetViewModel;
   // What each team follows, by team ID.
   rulesByTeam: Record<string, IEffectiveTeamRules>;
+  // Off, only the team approvers count: the rest of the rules is about it.
+  timeOff: boolean;
 }
 
 export interface ITeamsTabMetaData {
@@ -49,8 +51,8 @@ export class TeamsTabView extends BaseTabView<
     super();
   }
 
-  protected getTabTitle() {
-    return `*${SCREENS[ScreenId.Teams].title}*\nEach team's members, approvers and vacation policy.`;
+  protected getTabTitle({ timeOff }: IGetViewParams) {
+    return `*${SCREENS[ScreenId.Teams].title}*\n${timeOff ? "Each team's members, approvers and vacation policy." : "Each team's members and approvers."}`;
   }
 
   protected getContentBlocks({
@@ -58,6 +60,7 @@ export class TeamsTabView extends BaseTabView<
     membersByTeam,
     companyRules,
     rulesByTeam,
+    timeOff,
   }: IGetViewParams): AnyBlock[] {
     const blocks: AnyBlock[] = [
       {
@@ -69,11 +72,18 @@ export class TeamsTabView extends BaseTabView<
             text: { type: 'plain_text', text: '➕ Add Team' },
             action_id: TeamsTabViewActionId.AddTeam,
           },
-          {
-            type: 'button',
-            text: { type: 'plain_text', text: '⚙️ Company rules' },
-            action_id: TeamsTabViewActionId.CompanyRules,
-          },
+          ...(timeOff
+            ? [
+                {
+                  type: 'button' as const,
+                  text: {
+                    type: 'plain_text' as const,
+                    text: '⚙️ Company rules',
+                  },
+                  action_id: TeamsTabViewActionId.CompanyRules,
+                },
+              ]
+            : []),
           {
             type: 'button',
             text: { type: 'plain_text', text: '📄 Set up from a file' },
@@ -91,11 +101,13 @@ export class TeamsTabView extends BaseTabView<
           membersByTeam[item.id] ?? [],
           rulesByTeam[item.id],
           companyRules,
+          timeOff,
         ),
       prevPageActionId: TeamsTabViewActionId.PaginationPrev,
       nextPageActionId: TeamsTabViewActionId.PaginationNext,
-      emptyText:
-        "_No teams yet._ A team's approvers decide its people's time off, under its vacation policy.",
+      emptyText: timeOff
+        ? "_No teams yet._ A team's approvers decide its people's time off, under its vacation policy."
+        : "_No teams yet._ A team's approvers decide its people's hours.",
       emptyAction: {
         text: 'Create a team',
         actionId: TeamsTabViewActionId.AddTeam,
@@ -112,6 +124,7 @@ export class TeamsTabView extends BaseTabView<
     members: string[],
     rules: IEffectiveTeamRules,
     companyRules: IRuleSetViewModel,
+    timeOff: boolean,
   ): AnyBlock[] {
     const policy = [companyRules.vacation_policy, team.vacation_policy].find(
       (candidate) => candidate?.id === rules.vacationPolicyId,
@@ -120,16 +133,26 @@ export class TeamsTabView extends BaseTabView<
     return ListItem.getBlocks({
       title: team.name,
       details: [
-        detail('Rules', rules.followsCompanyRules ? 'company' : 'own'),
-        detail(
-          'Vacation Policy',
-          policy?.name ? escapeMrkdwn(policy.name) : 'none',
-        ),
+        ...(timeOff
+          ? [
+              detail('Rules', rules.followsCompanyRules ? 'company' : 'own'),
+              detail(
+                'Vacation Policy',
+                policy?.name ? escapeMrkdwn(policy.name) : 'none',
+              ),
+            ]
+          : []),
         detail(
           'Description',
           team.description && escapeMrkdwn(team.description),
         ),
-        detail('Approvers', this.describeApprovers(rules)),
+        detail(
+          'Approvers',
+          timeOff
+            ? this.describeApprovers(rules)
+            : rules.managerApprovers.map((id) => `<@${id}>`).join(', ') ||
+                'none, so hours go to HR or the admins',
+        ),
         detail(
           'Members',
           members.length

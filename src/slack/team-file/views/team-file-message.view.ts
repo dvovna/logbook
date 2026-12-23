@@ -52,11 +52,12 @@ const joinNames = (names: string[]) =>
 @Injectable()
 export class TeamFileMessageView {
   // What the file will do, in the order HR needs to check it. `names` holds
-  // the name of every person and team of the plan by ID.
+  // the name of every person and team of the plan by ID. `companyRules` is
+  // null while time off is turned off: they are about it.
   public preview(
     plan: ITeamFilePlan,
     names: Map<string, string>,
-    companyRules: IRuleSetViewModel,
+    companyRules: IRuleSetViewModel | null,
     uploadId: string,
     fileName: string,
   ): KnownBlock[] {
@@ -73,7 +74,7 @@ export class TeamFileMessageView {
   public changedPreview(
     plan: ITeamFilePlan,
     names: Map<string, string>,
-    companyRules: IRuleSetViewModel,
+    companyRules: IRuleSetViewModel | null,
     uploadId: string,
   ): ITeamFileMessage {
     return {
@@ -225,7 +226,7 @@ export class TeamFileMessageView {
   private changes(
     plan: ITeamFilePlan,
     names: Map<string, string>,
-    companyRules: IRuleSetViewModel,
+    companyRules: IRuleSetViewModel | null,
     uploadId: string,
   ): KnownBlock[] {
     const name = (id: string | null) =>
@@ -234,9 +235,10 @@ export class TeamFileMessageView {
     const sections: KnownBlock[] = [];
     // A new team follows the company rules: with no level 2 there, a request
     // with no lead goes to the fallback approvers.
-    const withoutLeadGoTo = companyRules.hr_approvers.length
+    const withoutLeadGoTo = companyRules?.hr_approvers.length
       ? 'straight to the second approval'
       : 'to HR or an admin';
+    const decided = companyRules ? 'requests' : 'hours';
 
     if (plan.createTeams.length) {
       sections.push(
@@ -248,7 +250,7 @@ export class TeamFileMessageView {
 
             return leads.length
               ? `*${safe(team.name)}*: ${joinNames(leads)} ${leads.length === 1 ? 'leads' : 'lead'}, ${count}`
-              : `*${safe(team.name)}*: ${count}, no lead, so requests go ${withoutLeadGoTo}`;
+              : `*${safe(team.name)}*: ${count}, no lead, so ${decided} go ${withoutLeadGoTo}`;
           }),
         ),
       );
@@ -319,7 +321,9 @@ export class TeamFileMessageView {
           plan.teamsWithoutLead.map((team) => safe(team)),
           // Existing teams may keep rules of their own, so this can't name
           // one level 2.
-          "Their requests skip the team's approval: they go to the second approval, or to HR or an admin when there is none.",
+          companyRules
+            ? "Their requests skip the team's approval: they go to the second approval, or to HR or an admin when there is none."
+            : 'Their hours go to HR or an admin.',
         ),
       );
     }
@@ -337,7 +341,7 @@ export class TeamFileMessageView {
 
     sections.push(
       ...this.unusable(plan, "Rows it can't use"),
-      section(this.companyRulesLine(companyRules)),
+      ...(companyRules ? [section(this.companyRulesLine(companyRules))] : []),
       {
         type: 'actions',
         block_id: ViewCallbackId.TeamFileMessage,
@@ -356,12 +360,16 @@ export class TeamFileMessageView {
             text: { type: 'plain_text', text: 'Cancel' },
             value: `${TeamFileMessageActionId.Cancel}:${uploadId}`,
           },
-          {
-            type: 'button',
-            action_id: TeamFileMessageActionId.Rules,
-            text: { type: 'plain_text', text: 'Company rules' },
-            value: `${TeamFileMessageActionId.Rules}:${uploadId}`,
-          },
+          ...(companyRules
+            ? [
+                {
+                  type: 'button' as const,
+                  action_id: TeamFileMessageActionId.Rules,
+                  text: { type: 'plain_text' as const, text: 'Company rules' },
+                  value: `${TeamFileMessageActionId.Rules}:${uploadId}`,
+                },
+              ]
+            : []),
         ],
       },
     );

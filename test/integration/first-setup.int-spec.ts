@@ -1,5 +1,6 @@
 import UserRole from '@common/enums/user-role.enum';
 import { Tables } from '@common/types/database.types';
+import { ProjectsTabViewActionId } from '@modules/slack/tabs/projects/enums/projects-tab-view-actions-id.enum';
 import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
@@ -71,7 +72,11 @@ const then = ({ title, button }: IStep) => ({ text: `Then: ${title}`, button });
 const OPTIONAL_STEPS = [
   { text: 'Optional: bring in leave balances · add projects' },
   {
-    buttons: [UsersTabViewActionId.ImportLeave, NavigationActionId.Projects],
+    buttons: [
+      UsersTabViewActionId.ImportLeave,
+      NavigationActionId.Projects,
+      ProjectsTabViewActionId.TurnTimeOffOff,
+    ],
   },
 ];
 
@@ -202,7 +207,12 @@ describe('First setup', () => {
         ...next(peopleStep(2)),
         then(TELL_STEP),
         { text: 'Optional: bring in leave balances' },
-        { buttons: [UsersTabViewActionId.ImportLeave] },
+        {
+          buttons: [
+            UsersTabViewActionId.ImportLeave,
+            ProjectsTabViewActionId.TurnTimeOffOff,
+          ],
+        },
       ]);
 
       await t.db

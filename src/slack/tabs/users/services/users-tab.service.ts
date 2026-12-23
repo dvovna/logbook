@@ -70,8 +70,13 @@ export class UsersTabService extends BaseTabService<
   }
 
   protected async getTabView(params: IGetUsersTabViewParams) {
-    const userTeams = await this.getUserTeams(params.user);
-    const users = await this.getUsers(params);
+    const [userTeams, users, { timeOff }] = await Promise.all([
+      this.getUserTeams(params.user),
+      this.getUsers(params),
+      // Read by BaseTabService for the navigation too.
+      params.features ??
+        this.workspaceFeaturesService.read(params.user.slack_team_id),
+    ]);
 
     return this.usersViewService.getView(
       {
@@ -79,6 +84,7 @@ export class UsersTabService extends BaseTabService<
         userRole: params.user.role,
         teams: userTeams,
         users,
+        timeOff,
       },
       params.metadata || {},
     );
@@ -130,12 +136,13 @@ export class UsersTabService extends BaseTabService<
       });
     }
 
-    const [teams, fileBalance] = await Promise.all([
+    const [teams, fileBalance, { timeOff }] = await Promise.all([
       this.teamsService.findMany({ slackTeamId: user.slack_team_id }),
       this.leaveBalancesService.findOfUser(
         userToEdit.id,
         userToEdit.slack_team_id,
       ),
+      this.workspaceFeaturesService.read(user.slack_team_id),
     ]);
 
     return this.editUserModalView.getView(
@@ -144,6 +151,7 @@ export class UsersTabService extends BaseTabService<
         editorRole: user.role,
         teams,
         fileBalance,
+        timeOff,
         ...modalParams,
       },
       {

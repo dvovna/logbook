@@ -26,6 +26,7 @@ A form opened by a command closes when you submit it, and **Home** shows a line 
 | "Unknown command." and the list of `/vacations` commands | The word after `/vacations` isn't `request`, `usage` or `cancel`. |
 | "Logbook doesn't know you yet. Ask HR or an admin to add you." | You aren't in Logbook. People are added when the app is installed and when they join Slack; ask HR or an admin. |
 | "Your Logbook account is deactivated. Ask HR or an admin to turn it back on." | HR or an admin deactivated you. |
+| "Time off is turned off in this workspace. Use `/log` to log your hours." | Your company uses Logbook only for hours, so `/vacations` does nothing. An admin can [turn time off on](/logbook/docs/finance/projects-and-clients/#turn-time-off-off-and-on). |
 | "An error occurred while processing your command." | Something failed on Logbook's side. Try again; if it keeps failing, tell whoever runs Logbook. |
 | Slack says the command doesn't exist | The Slack app was set up from an older manifest. See [Troubleshooting](/logbook/docs/help/troubleshooting/#a-slash-command-is-missing). |
 

@@ -48,7 +48,7 @@ class TestTabService extends BaseTabService<ModalViewResolversMapType> {
 describe('BaseTabService', () => {
   let slackCommunicationService: { publishView: jest.Mock };
   let pendingApprovalsService: { count: jest.Mock };
-  let timeTrackingUseService: { tracksTime: jest.Mock };
+  let workspaceFeaturesService: { read: jest.Mock };
   let tabNavigationService: { navigate: jest.Mock };
   let loggerError: jest.SpyInstance;
 
@@ -56,7 +56,7 @@ describe('BaseTabService', () => {
     Object.assign(new TestTabService(tabId), {
       slackCommunicationService,
       pendingApprovalsService,
-      timeTrackingUseService,
+      workspaceFeaturesService,
       tabNavigationService,
     });
 
@@ -91,8 +91,8 @@ describe('BaseTabService', () => {
     pendingApprovalsService = {
       count: jest.fn().mockResolvedValue({ timeOff: 2, timeEntries: 1 }),
     };
-    timeTrackingUseService = {
-      tracksTime: jest.fn().mockResolvedValue(true),
+    workspaceFeaturesService = {
+      read: jest.fn().mockResolvedValue({ hasProjects: true, timeOff: true }),
     };
     tabNavigationService = { navigate: jest.fn() };
     loggerError = jest
@@ -162,6 +162,23 @@ describe('BaseTabService', () => {
     expect(slackCommunicationService.publishView).not.toHaveBeenCalled();
     expect(tabNavigationService.navigate).toHaveBeenCalledWith(TabId.Home, {
       user: member,
+    });
+  });
+
+  it('sends everyone to Home from a time off screen while time off is off', async () => {
+    workspaceFeaturesService.read.mockResolvedValue({
+      hasProjects: true,
+      timeOff: false,
+    });
+    const service = createService(TabId.VacationPolicies);
+
+    await service.publish({ user });
+
+    expect(service.shown).toEqual([]);
+    expect(slackCommunicationService.publishView).not.toHaveBeenCalled();
+    expect(tabNavigationService.navigate).toHaveBeenCalledWith(TabId.Home, {
+      user,
+      notice: 'Time off is turned off in this workspace.',
     });
   });
 

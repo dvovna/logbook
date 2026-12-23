@@ -28,6 +28,8 @@ interface IGetViewParams extends IBaseModalViewParams {
   editorRole: UserRole;
   teams: ITeamViewModel[];
   fileBalance: ILeaveBalance | null;
+  // Off, the form leaves out the fields a balance is counted from.
+  timeOff: boolean;
 }
 
 export interface IEditUserModalViewMetadata {
@@ -58,6 +60,7 @@ export class EditUserModalView extends BaseModalView<
     editorRole,
     teams,
     fileBalance,
+    timeOff,
     errorMessage,
   }: IGetViewParams): AnyBlock[] {
     const teamOptions = [
@@ -86,18 +89,28 @@ export class EditUserModalView extends BaseModalView<
           text: `*Email:* ${escapeMrkdwn(user.email)}`,
         },
       },
-      {
-        type: 'input',
-        block_id: 'contract_start_date_block',
-        label: { type: 'plain_text', text: 'Contract Start Date' },
-        optional: true,
-        element: {
-          type: 'datepicker',
-          action_id: 'contract_start_date',
-          placeholder: { type: 'plain_text', text: 'Select a date' },
-          initial_date: user.contract_start_date || undefined,
-        },
-      },
+      ...(timeOff
+        ? [
+            {
+              type: 'input' as const,
+              block_id: 'contract_start_date_block',
+              label: {
+                type: 'plain_text' as const,
+                text: 'Contract Start Date',
+              },
+              optional: true,
+              element: {
+                type: 'datepicker' as const,
+                action_id: 'contract_start_date',
+                placeholder: {
+                  type: 'plain_text' as const,
+                  text: 'Select a date',
+                },
+                initial_date: user.contract_start_date || undefined,
+              },
+            },
+          ]
+        : []),
       ...SlackStaticSelectView.getView({
         blockId: 'role_block',
         actionId: 'role',
@@ -116,13 +129,17 @@ export class EditUserModalView extends BaseModalView<
         options: teamOptions,
         initialValue: selectedTeamId,
       }),
-      this.addUnusedDaysBlock(
-        user.carryover_days,
-        getJoinedVacationPeriod(user.contract_start_date, user.created_at)
-          .periodStart,
-        this.yearStarts(user.contract_start_date),
-        fileBalance,
-      ),
+      ...(timeOff
+        ? [
+            this.addUnusedDaysBlock(
+              user.carryover_days,
+              getJoinedVacationPeriod(user.contract_start_date, user.created_at)
+                .periodStart,
+              this.yearStarts(user.contract_start_date),
+              fileBalance,
+            ),
+          ]
+        : []),
       ...(errorMessage ? [this.getGeneralErrorBlock(errorMessage)] : []),
     ];
   }

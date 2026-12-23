@@ -26,10 +26,14 @@ import { TimeOffLoggingModule } from 'src/time-off-logging/time-off-logging.modu
 import { TimeOffSettingsModalView } from '@modules/slack/tabs/projects/views/time-off-settings-modal.view';
 import TimeOffSettingsModalViewValuesParser from '@modules/slack/tabs/projects/parsers/time-off-settings-modal-view-values.parser';
 import { TimeOffSettingsFormSubmitHandler } from '@modules/slack/tabs/projects/handlers/time-off-settings-form-submit.handler';
+import { VacationRequestsModule } from '@modules/vacation-requests/vacation-requests.module';
+import { TimeOffSwitchModalView } from '@modules/slack/tabs/projects/views/time-off-switch-modal.view';
+import { TimeOffSwitchFormSubmitHandler } from '@modules/slack/tabs/projects/handlers/time-off-switch-form-submit.handler';
 
 @Module({
   imports: [
     TimeOffLoggingModule,
+    VacationRequestsModule,
     ProjectsModule,
     TeamsModule,
     UsersModule,
@@ -54,6 +58,8 @@ import { TimeOffSettingsFormSubmitHandler } from '@modules/slack/tabs/projects/h
     TimeOffSettingsModalView,
     TimeOffSettingsModalViewValuesParser,
     TimeOffSettingsFormSubmitHandler,
+    TimeOffSwitchModalView,
+    TimeOffSwitchFormSubmitHandler,
     ProjectsTabService,
     ProjectsTabView,
     ProjectModalView,

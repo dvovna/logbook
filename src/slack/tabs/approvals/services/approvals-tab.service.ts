@@ -92,14 +92,20 @@ export class ApprovalsTabService extends BaseTabService<ApprovalsTabModalViewRes
     });
   }
 
-  public async getTabView({ user, metadata = {} }: IGetApprovalsTabViewParams) {
-    const [waiting, pendingEntries] = await Promise.all([
+  public async getTabView({
+    user,
+    metadata = {},
+    features,
+  }: IGetApprovalsTabViewParams) {
+    const [waiting, pendingEntries, workspaceFeatures] = await Promise.all([
       this.requestWorkflowStepsService.findWaitingFor(user),
       this.timeEntryApprovalsService.listPending(user, {
         page: metadata.page,
         pageSize: TIME_APPROVALS_PAGE_SIZE,
         all: metadata.allEntries,
       }),
+      // Read by BaseTabService for the navigation too.
+      features,
     ]);
 
     const timeOff = {
@@ -113,7 +119,8 @@ export class ApprovalsTabService extends BaseTabService<ApprovalsTabModalViewRes
       {
         userId: user.slack_id,
         userRole: user.role,
-        timeOff,
+        // Nothing about it while the workspace has it turned off.
+        timeOff: workspaceFeatures?.timeOff === false ? null : timeOff,
         pendingEntries,
       },
       {

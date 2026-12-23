@@ -55,8 +55,14 @@ export const clickInMessage = async (
 export const messageTexts = (message?: { blocks?: unknown[] }) =>
   sectionTexts(message as unknown as View);
 
-// The workspace's teams and people, to check that nothing changed.
-export const workspaceState = async (workspace: TestWorkspace) => ({
-  teams: await workspace.rows('teams'),
-  users: await workspace.rows('users'),
-});
+// The workspace's teams and people, to check that nothing changed: in a
+// fixed order, as Postgres returns rows in none.
+export const workspaceState = async (workspace: TestWorkspace) => {
+  const byId = <T extends { id: string }>(rows: T[]) =>
+    rows.sort((a, b) => a.id.localeCompare(b.id));
+
+  return {
+    teams: byId(await workspace.rows('teams')),
+    users: byId(await workspace.rows('users')),
+  };
+};

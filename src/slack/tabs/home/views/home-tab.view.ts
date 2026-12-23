@@ -23,6 +23,8 @@ import { IUserTimeSummary } from 'src/time-entries/services/time-entries-summary
 import { IPendingApprovals } from '@modules/slack/common/services/pending-approvals.service';
 import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
 import { TeamsTabViewActionId } from '@modules/slack/tabs/teams/enums/teams-tab-view-actions-id.enum';
+import { ProjectsTabViewActionId } from '@modules/slack/tabs/projects/enums/projects-tab-view-actions-id.enum';
+import UserRole from '@common/enums/user-role.enum';
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
 import { ISetupProgress } from '@modules/slack/tabs/home/types/setup-progress.interface';
 import { ILeaveBalance } from '@modules/vacation-requests/types/leave-balance.interface';
@@ -33,8 +35,9 @@ interface IGetViewParams extends IBaseTabViewParams {
   fileBalance: ILeaveBalance | null;
   requestedVacations?: IVacationRequestViewModel[];
   timeSummary: IUserTimeSummary;
-  // Whether the workspace has any project: without one nobody can log time.
+  // Whether people log time here (showsTime).
   tracksTime: boolean;
+  timeOff: boolean;
   pendingApprovals: IPendingApprovals;
   // The setup checklist, for Admin and HR until the workspace is set up.
   setup: ISetupProgress | null;
@@ -44,6 +47,20 @@ interface IGetViewParams extends IBaseTabViewParams {
 
 // The setup checklist's blocks: `setup`, `setup_done`, `setup_<step>`.
 export const SETUP_BLOCK_ID = 'setup';
+
+interface ISetupStep {
+  key: string;
+  // Shown apart, and not counted.
+  optional?: boolean;
+  done: boolean;
+  title: string;
+  why: string;
+  doneLabel: string;
+  buttons: { text: string; actionId: string }[];
+}
+
+// What a workspace without time off sets up, in this order.
+const HOURS_ONLY_STEPS = ['team', 'people', 'projects', 'tell'];
 
 export enum HomeTabActionId {
   OpenVacationModal = 'open_vacation_modal',
@@ -80,9 +97,11 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
     requestedVacations,
     timeSummary,
     tracksTime,
+    timeOff,
     pendingApprovals,
     setup,
     receipts,
+    userRole,
   }: IGetViewParams) {
     const hasTime =
       tracksTime ||
@@ -90,31 +109,37 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
       timeSummary.unsubmitted.count > 0;
     // Each part only when it has something to say, with a divider between.
     const parts = [
-      setup ? this.getSetupBlocks(setup) : [],
+      setup ? this.getSetupBlocks(setup, userRole) : [],
       this.getAttentionBlocks(pendingApprovals),
       hasTime ? this.getTimeTrackingBlocks(timeSummary) : [],
       // Reminders are set from the time row; someone who tracks no time
       // gets the button with their receipts.
       receipts ? this.getReceiptsBlocks(receipts, !hasTime) : [],
       // Last: the button under the parts requests time off.
-      this.getVacationUsageBlocks(vacationUsageInfo, fileBalance),
-      this.getRequestedVacationsBlocks(requestedVacations),
+      timeOff
+        ? this.getVacationUsageBlocks(vacationUsageInfo, fileBalance)
+        : [],
+      timeOff ? this.getRequestedVacationsBlocks(requestedVacations) : [],
     ].filter((blocks) => blocks.length);
 
     return [
       ...parts.flatMap((blocks, index) =>
         index ? [...Divider.getBlocks(), ...blocks] : blocks,
       ),
-      {
-        type: 'actions',
-        elements: [
-          {
-            type: 'button',
-            text: { type: 'plain_text', text: '🌴 Request time off' },
-            action_id: HomeTabActionId.OpenVacationModal,
-          },
-        ],
-      } as AnyBlock,
+      ...(timeOff
+        ? [
+            {
+              type: 'actions',
+              elements: [
+                {
+                  type: 'button',
+                  text: { type: 'plain_text', text: '🌴 Request time off' },
+                  action_id: HomeTabActionId.OpenVacationModal,
+                },
+              ],
+            } as AnyBlock,
+          ]
+        : []),
     ];
   }
 
@@ -131,17 +156,24 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
   // ones in one line, the next step with why it matters and its buttons,
   // the required ones after it as a line with a button each, and the
   // optional ones in one row.
-  private getSetupBlocks({
-    policyApplies,
-    companyRulesSet,
-    hasTeamWithApprovers,
-    companyRulesNameApprovers,
-    peopleWithoutTeam,
-    teamTold,
-    hasProjects,
-    hasLeaveImport,
-  }: ISetupProgress): AnyBlock[] {
-    const steps = [
+  private getSetupBlocks(
+    {
+      timeOff,
+      policyApplies,
+      companyRulesSet,
+      hasTeamWithApprovers,
+      companyRulesNameApprovers,
+      peopleWithoutTeam,
+      teamTold,
+      hasProjects,
+      hasLeaveImport,
+    }: ISetupProgress,
+    userRole: UserRole,
+  ): AnyBlock[] {
+    const requestsGoTo = companyRulesNameApprovers
+      ? "skip the team's approval and go to the company rules' second approval, or to HR or the admins when nobody there can approve"
+      : 'go to HR or the admins';
+    const all: ISetupStep[] = [
       {
         key: 'policy',
         done: policyApplies,
@@ -169,7 +201,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
         key: 'team',
         done: hasTeamWithApprovers,
         title: 'Create teams and pick their approvers',
-        why: "A team's approvers decide time off for its people. The team file sets up everyone at once.",
+        why: `A team's approvers decide ${timeOff ? 'time off for its people' : "its people's hours"}. The team file sets up everyone at once.`,
         doneLabel: 'team with approvers',
         buttons: [
           {
@@ -183,7 +215,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
         key: 'people',
         done: peopleWithoutTeam === 0,
         title: 'Put people in teams',
-        why: `${pluralize('person', peopleWithoutTeam, true)} ${peopleWithoutTeam === 1 ? 'has' : 'have'} no team: their requests ${companyRulesNameApprovers ? "skip the team's approval and go to the company rules' second approval, or to HR or the admins when nobody there can approve" : 'go to HR or the admins'}.`,
+        why: `${pluralize('person', peopleWithoutTeam, true)} ${peopleWithoutTeam === 1 ? 'has' : 'have'} no team: their ${timeOff ? `requests ${requestsGoTo}` : 'hours go to HR or the admins'}.`,
         doneLabel: 'everyone in a team',
         buttons: [{ text: 'Open People', actionId: NavigationActionId.People }],
       },
@@ -213,20 +245,39 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
       },
       {
         key: 'projects',
-        optional: true,
+        optional: timeOff,
         done: hasProjects,
         title: 'Add projects',
-        why: 'Only if you track time: people log hours on them.',
+        why: 'People log hours on them. Assign each one to teams or people.',
         doneLabel: 'projects',
         buttons: [
           { text: 'Open Projects', actionId: NavigationActionId.Projects },
         ],
       },
     ];
+    const steps = timeOff
+      ? all
+      : HOURS_ONLY_STEPS.map((key) => all.find((step) => step.key === key)!);
     const required = steps.filter(({ optional }) => !optional);
     const done = steps.filter((step) => step.done);
     const [next, ...later] = required.filter((step) => !step.done);
     const optional = steps.filter((step) => step.optional && !step.done);
+    // The optional steps', and an admin's way out of the ones about time off.
+    const lastButtons = [
+      ...optional.map(({ buttons }) => buttons[0]),
+      ...(timeOff &&
+      this.slackActionPermissionsService.can(
+        userRole,
+        ProjectsTabViewActionId.TurnTimeOffOff,
+      )
+        ? [
+            {
+              text: 'We only track hours',
+              actionId: ProjectsTabViewActionId.TurnTimeOffOff,
+            },
+          ]
+        : []),
+    ];
     const toButton = ({
       text,
       actionId,
@@ -305,10 +356,14 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
                 },
               ],
             },
+          ]
+        : []),
+      ...(lastButtons.length
+        ? [
             {
               type: 'actions' as const,
               block_id: `${SETUP_BLOCK_ID}_optional_buttons`,
-              elements: optional.map(({ buttons }) => toButton(buttons[0])),
+              elements: lastButtons.map(toButton),
             },
           ]
         : []),

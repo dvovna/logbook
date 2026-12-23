@@ -25,6 +25,10 @@ The five required steps:
 4. **Put people in teams.**
 5. **Tell your team.**
 
+## Only tracking hours?
+
+If your company uses Logbook for hours alone, an admin can turn time off off: click **We only track hours** in the checklist's last row, then **Turn off**. The checklist then has four steps: teams with their approvers, people in teams, projects, and the message for your team. Skip steps 1 and 2 below. See [Turn time off off and on](/logbook/docs/finance/projects-and-clients/#turn-time-off-off-and-on).
+
 ## 1. Add a vacation policy
 
 A policy sets days per year and public holidays. Without one, Logbook tracks time off but checks no balance. The first policy you create goes into the company rules, so it applies to everyone.

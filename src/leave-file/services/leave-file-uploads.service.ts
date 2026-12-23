@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { DAY_MS } from '@common/utils/date.utils';
 import { digestOf } from '@common/utils/digest.utils';
 import { leaveFileLock } from 'src/database/advisory-locks';
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { TransactionService } from 'src/database/transaction.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { UsersService } from '@modules/users/services/users.service';
@@ -64,6 +65,7 @@ export class LeaveFileUploadsService {
     private readonly usersService: UsersService,
     private readonly transactions: TransactionService,
     private readonly undoService: LeaveFileUndoService,
+    private readonly slackTeamsService: SlackTeamsService,
   ) {}
 
   // Plans the file against the workspace as it is now and keeps its rows for
@@ -200,6 +202,8 @@ export class LeaveFileUploadsService {
       if (planned.changesNothing) {
         return { kind: 'nothing', preview, upload };
       }
+
+      await this.slackTeamsService.assertTimeOffEnabled(slackTeamId);
 
       const undo = await planned.apply(upload.id, user);
       const applied = await this.uploadsRepository.markApplied(

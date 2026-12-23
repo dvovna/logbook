@@ -19,6 +19,8 @@ These instructions are for Logbook 0.5.0 or later.
 
 Ask for the data and the facts together, then repeat back what you understood.
 
+First ask whether the company wants time off in Logbook, or only hours. For hours alone, only the team file is needed: ask for people, teams and leads, skip everything about leave, policies, holidays and the company rules, and tell an admin to click **We only track hours** on Logbook's **Home**. The button is there from Logbook 0.10.0 on; in an earlier version, leave the time off steps undone.
+
 The data, in any format they have (spreadsheets, an HR system's export, a document):
 
 - **People:** each person's work email, and their team if the company has teams. Who leads each team: a manager column in the data is a hint, not an answer, so ask.
@@ -224,7 +226,7 @@ When a preview lists rows it can't use, ask the person for those lines, fix the 
 | "… isn't in this Slack workspace" | The email isn't the person's email in Slack, or they haven't joined. Logbook adds new Slack members once a day. |
 | "… is deactivated" | The person is deactivated in Logbook or left Slack. Leave the row out. |
 | "… follows no vacation policy" | The company rules, or the team's own rules, name no policy. Set it, then send the balances again. |
-| "… has the HR role, which can't approve a team's time off" | An HR or Finance person can't lead. Name another lead, or the person changes the role. |
+| "… has the HR role, which can't lead a team" | An HR or Finance person can't lead. Name another lead, or the person changes the role. |
 | "overlaps …" | The leave shares a day with one that is in Logbook already, or with an earlier row. |
 
 Each applied file has **Undo** for 7 days, which puts back everything that is still as the file left it.

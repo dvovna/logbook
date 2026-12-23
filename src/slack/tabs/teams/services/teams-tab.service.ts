@@ -93,16 +93,23 @@ export class TeamsTabService extends BaseTabService<TeamsTabModalViewResolversMa
     });
   }
 
-  public async getTabView({ user, metadata = {} }: IGetTeamsTabViewParams) {
-    const [teamsData, { companyRules, teams: teamRules }] = await Promise.all([
-      this.teamsService.search({
-        filters: { slackTeamId: user.slack_team_id },
-        orderBy: ['name:asc'],
-        page: metadata.page,
-        pageSize: TEAMS_TAB_PAGE_SIZE,
-      }),
-      this.teamRulesService.forWorkspace(user.slack_team_id),
-    ]);
+  public async getTabView({
+    user,
+    metadata = {},
+    features,
+  }: IGetTeamsTabViewParams) {
+    const [teamsData, { companyRules, teams: teamRules }, { timeOff }] =
+      await Promise.all([
+        this.teamsService.search({
+          filters: { slackTeamId: user.slack_team_id },
+          orderBy: ['name:asc'],
+          page: metadata.page,
+          pageSize: TEAMS_TAB_PAGE_SIZE,
+        }),
+        this.teamRulesService.forWorkspace(user.slack_team_id),
+        // Read by BaseTabService for the navigation too.
+        features ?? this.workspaceFeaturesService.read(user.slack_team_id),
+      ]);
     // The active members of the listed teams, by name.
     const members = await this.usersService.findMany({
       slackTeamId: user.slack_team_id,
@@ -132,6 +139,7 @@ export class TeamsTabService extends BaseTabService<TeamsTabModalViewResolversMa
         membersByTeam,
         companyRules,
         rulesByTeam,
+        timeOff,
       },
       metadata,
     );
@@ -144,9 +152,10 @@ export class TeamsTabService extends BaseTabService<TeamsTabModalViewResolversMa
     rules = TeamRulesChoice.Company,
     ruleFieldsVersion,
   }: INewTeamModalViewParams) {
-    const [formData, companyRules] = await Promise.all([
+    const [formData, companyRules, { timeOff }] = await Promise.all([
       this.readTeamFormData(user),
       this.teamRulesService.forTeam(null, user.slack_team_id),
+      this.workspaceFeaturesService.read(user.slack_team_id),
     ]);
     const { policies, managers, hrUsers } = this.approverOptions(formData, {});
 
@@ -159,6 +168,7 @@ export class TeamsTabService extends BaseTabService<TeamsTabModalViewResolversMa
         rules,
         ruleValues: companyRules,
         ruleFieldsVersion,
+        timeOff,
       },
       {
         pageMetadata,
@@ -177,18 +187,21 @@ export class TeamsTabService extends BaseTabService<TeamsTabModalViewResolversMa
     rules,
     ruleFieldsVersion,
   }: ITeamModalViewParams) {
-    const [team, effective, formData, members] = await Promise.all([
-      this.teamsService.findOneWithValidation({
-        id: teamId,
-        slackTeamId: user.slack_team_id,
-      }),
-      this.teamRulesService.forTeam(teamId, user.slack_team_id),
-      this.readTeamFormData(user),
-      this.usersService.findMany({
-        slackTeamId: user.slack_team_id,
-        teamId,
-      }),
-    ]);
+    const [team, effective, formData, members, { timeOff }] = await Promise.all(
+      [
+        this.teamsService.findOneWithValidation({
+          id: teamId,
+          slackTeamId: user.slack_team_id,
+        }),
+        this.teamRulesService.forTeam(teamId, user.slack_team_id),
+        this.readTeamFormData(user),
+        this.usersService.findMany({
+          slackTeamId: user.slack_team_id,
+          teamId,
+        }),
+        this.workspaceFeaturesService.read(user.slack_team_id),
+      ],
+    );
     const { policies, managers, hrUsers } = this.approverOptions(formData, {
       managerApprovers: effective.managerApprovers,
       hrApprovers: effective.hrApprovers,
@@ -228,6 +241,7 @@ export class TeamsTabService extends BaseTabService<TeamsTabModalViewResolversMa
             : TeamRulesChoice.Own),
         ruleValues: effective,
         ruleFieldsVersion,
+        timeOff,
         errorMessage,
         managers: [...managers, ...approversNowMembers],
         hrUsers,

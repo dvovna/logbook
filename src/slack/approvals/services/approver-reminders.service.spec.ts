@@ -23,6 +23,7 @@ const FIVE_DAYS_BEFORE = '2026-06-10T09:05:00.000Z';
 describe('ApproverRemindersService', () => {
   let service: ApproverRemindersService;
   let slackTeamsService: {
+    isTimeOffEnabled: jest.Mock;
     findApproverRemindersDue: jest.Mock;
     claimApproverReminderWeek: jest.Mock;
     claimApproverReminderDay: jest.Mock;
@@ -55,6 +56,7 @@ describe('ApproverRemindersService', () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation();
     report = jest.spyOn(errorReporter, 'reportError').mockImplementation();
     slackTeamsService = {
+      isTimeOffEnabled: jest.fn().mockResolvedValue(true),
       findApproverRemindersDue: jest
         .fn()
         .mockResolvedValue([{ id: 'w1', week: true, day: false }]),
@@ -484,6 +486,20 @@ describe('ApproverRemindersService', () => {
           ].join('\n'),
         },
         'w1',
+      );
+    });
+
+    it('names only the entries to open while time off is turned off', async () => {
+      slackTeamsService.isTimeOffEnabled.mockResolvedValue(false);
+      entries.findStuckSince.mockResolvedValue([group({})]);
+
+      await send();
+
+      const [[, { text }]] = slack.postMessage.mock.calls as [
+        [string, { text: string }],
+      ];
+      expect(text).toContain(
+        'You can decide them for the approvers under ✅ Approvals → All pending entries.',
       );
     });
 

@@ -51,6 +51,8 @@ export default class ProjectsTabActionHandler extends BaseTabActionHandler {
       [ProjectsTabViewActionId.AddProject]: this.handleAddProject,
       [ProjectsTabViewActionId.ChangeCurrency]: this.handleChangeCurrency,
       [ProjectsTabViewActionId.TimeOffSettings]: this.handleTimeOffSettings,
+      [ProjectsTabViewActionId.TurnTimeOffOff]: this.timeOffSwitch(false),
+      [ProjectsTabViewActionId.TurnTimeOffOn]: this.timeOffSwitch(true),
       [ProjectsTabViewActionId.ManageProjectMenu]: withMenuAction<
         ProjectsTabViewActionId,
         [IUserViewModel]
@@ -119,6 +121,21 @@ export default class ProjectsTabActionHandler extends BaseTabActionHandler {
       { user, pageMetadata: payload.view.private_metadata },
     );
   };
+
+  // An admin's: the modal refuses anyone else.
+  private timeOffSwitch(enable: boolean) {
+    return (payload: ISlackInteractionPayload, user: IUserViewModel) =>
+      this.projectsTabService.openModal(
+        payload.trigger_id || user.slack_id,
+        ProjectsTabModalName.TimeOffSwitch,
+        {
+          user,
+          enable,
+          openedFrom: TabId.Projects,
+          pageMetadata: payload.view.private_metadata,
+        },
+      );
+  }
 
   private handleIncludeArchivedProjectsFilter = async (
     payload: ISlackBlockActionPayload,

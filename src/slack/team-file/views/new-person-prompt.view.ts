@@ -10,11 +10,11 @@ import { ITeamFileMessage } from '@modules/slack/team-file/types/team-file-messa
 @Injectable()
 export class NewPersonPromptView {
   // `secondApproval`: the company rules name a second approval level, where
-  // the requests of someone in no team go.
+  // the requests of someone in no team go. Hours never do.
   public prompt(
     person: { id: string; name: string },
     teams: { id: string; name: string }[],
-    secondApproval: boolean,
+    { secondApproval, timeOff }: { secondApproval: boolean; timeOff: boolean },
   ): ITeamFileMessage {
     const name = escapeMrkdwn(person.name);
     const text = `👋 *${name}* joined Slack. Which team is ${name} on?`;
@@ -38,8 +38,8 @@ export class NewPersonPromptView {
           elements: [
             {
               type: 'mrkdwn',
-              text: `Until then, ${name}'s requests go to ${
-                secondApproval
+              text: `Until then, ${name}'s ${timeOff ? 'requests' : 'hours'} go to ${
+                timeOff && secondApproval
                   ? "the company's second approval"
                   : 'HR or an admin'
               }.`,

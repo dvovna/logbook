@@ -72,6 +72,7 @@ export enum ViewCallbackId {
   PersonRateFormSubmit = 'person_rate_form_submit',
   CurrencyFormSubmit = 'currency_form_submit',
   TimeOffSettingsForm = 'time_off_settings_form',
+  TimeOffSwitchForm = 'time_off_switch_form',
 
   // time-entries
   UserTimeEntry = 'user_time_entry',

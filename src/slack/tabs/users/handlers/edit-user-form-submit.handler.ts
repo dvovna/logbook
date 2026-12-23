@@ -17,6 +17,7 @@ import EditUserModalViewValuesParser, {
   IEditUserFormData,
 } from '@modules/slack/tabs/users/parsers/edit-user-modal-view-values.parser';
 import { IUsersTabMetaData } from '@modules/slack/tabs/users/views/users-tab.view';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import {
@@ -42,6 +43,7 @@ export class EditUserFormSubmitHandler extends BaseModalFormSubmitHandler<
     private readonly userModalViewService: EditUserModalView,
     private readonly usersTabService: UsersTabService,
     private readonly tabNavigationService: TabNavigationService,
+    private readonly workspaceFeaturesService: WorkspaceFeaturesService,
     userModalViewValuesParser: EditUserModalViewValuesParser,
   ) {
     super(userModalViewValuesParser);
@@ -52,11 +54,14 @@ export class EditUserFormSubmitHandler extends BaseModalFormSubmitHandler<
     meta: IEditUserModalViewMetadata,
     user: IUserViewModel,
   ): Promise<IUserViewModel | null> {
-    const userToEdit = await this.usersService.findOneWithValidation({
-      id: meta.userIdToEdit,
-      slackTeamId: user.slack_team_id,
-      includeInactive: true,
-    });
+    const [userToEdit, { timeOff }] = await Promise.all([
+      this.usersService.findOneWithValidation({
+        id: meta.userIdToEdit,
+        slackTeamId: user.slack_team_id,
+        includeInactive: true,
+      }),
+      this.workspaceFeaturesService.read(user.slack_team_id),
+    ]);
 
     assertCanChangeUser(user, userToEdit, { role: data.role.value });
 
@@ -66,10 +71,15 @@ export class EditUserFormSubmitHandler extends BaseModalFormSubmitHandler<
         role: data.role.value,
         teamId:
           data.team_id.value === NO_TEAM_VALUE ? null : data.team_id.value,
-        contractStartDate: data.contract_start_date
-          ? new Date(data.contract_start_date)
-          : null,
-        carryoverDays: data.carryover_days,
+        // What the form didn't show, or shows no more, stays as it is.
+        ...(timeOff && data.contract_start_date !== undefined
+          ? {
+              contractStartDate: data.contract_start_date
+                ? new Date(data.contract_start_date)
+                : null,
+            }
+          : {}),
+        ...(timeOff ? { carryoverDays: data.carryover_days } : {}),
       },
       user,
     );

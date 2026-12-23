@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
 import { personLabel } from '@modules/slack/common/views/data/labels';
 import { ITeamFileMessage } from '@modules/slack/team-file/types/team-file-message.interface';
 import { TeamFileMessageView } from '@modules/slack/team-file/views/team-file-message.view';
@@ -47,6 +48,7 @@ export class TeamFileMessagesService {
     private readonly uploadsService: TeamFileUploadsService,
     private readonly companyRulesService: CompanyRulesService,
     private readonly view: TeamFileMessageView,
+    private readonly workspaceFeaturesService: WorkspaceFeaturesService,
   ) {}
 
   // A message and not an ephemeral, so that its buttons stay. Its place is
@@ -58,7 +60,7 @@ export class TeamFileMessagesService {
     { people, teams }: ITeamFileState,
   ) {
     const slackTeamId = user.slack_team_id;
-    const companyRules = await this.companyRulesService.get(slackTeamId);
+    const companyRules = await this.companyRulesOf(slackTeamId);
     const blocks = this.view.preview(
       plan,
       namesOf({ people, teams }),
@@ -74,6 +76,16 @@ export class TeamFileMessagesService {
     );
 
     await this.uploadsService.setMessage(upload.id, slackTeamId, channel!, ts!);
+  }
+
+  // Null while time off is turned off, which the rules are about.
+  private async companyRulesOf(slackTeamId: string) {
+    const [{ timeOff }, companyRules] = await Promise.all([
+      this.workspaceFeaturesService.read(slackTeamId),
+      this.companyRulesService.get(slackTeamId),
+    ]);
+
+    return timeOff ? companyRules : null;
   }
 
   // The preview's last line says what new teams get from the company rules,
@@ -94,7 +106,7 @@ export class TeamFileMessagesService {
       blocks: this.view.preview(
         plan,
         namesOf(state),
-        await this.companyRulesService.get(slackTeamId),
+        await this.companyRulesOf(slackTeamId),
         upload.id,
         upload.file_name,
       ),
@@ -187,9 +199,13 @@ export class TeamFileMessagesService {
   }
 
   public tellClosed(user: IUserViewModel) {
+    return this.tell(user, 'This preview is no longer open. Nothing changed.');
+  }
+
+  public tell(user: IUserViewModel, text: string) {
     return this.slackCommunicationService.postEphemeral(
       user.slack_id,
-      { text: 'This preview is no longer open. Nothing changed.' },
+      { text },
       user.slack_team_id,
     );
   }
@@ -209,7 +225,7 @@ export class TeamFileMessagesService {
         return this.view.changedPreview(
           result.plan,
           namesOf(result.state),
-          await this.companyRulesService.get(user.slack_team_id),
+          await this.companyRulesOf(user.slack_team_id),
           result.upload.id,
         );
       case 'nothing':

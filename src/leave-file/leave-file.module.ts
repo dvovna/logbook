@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
 import { TeamsModule } from '@modules/teams/teams.module';
 import { UsersModule } from '@modules/users/users.module';
 import { VacationPoliciesModule } from '@modules/vacation-policies/vacation-policies.module';
@@ -11,6 +12,7 @@ import { LeaveFileUploadsService } from 'src/leave-file/services/leave-file-uplo
 
 @Module({
   imports: [
+    SlackTeamsModule,
     UsersModule,
     TeamsModule,
     VacationRequestsModule,

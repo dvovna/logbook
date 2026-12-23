@@ -1,3 +1,4 @@
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { NotFoundException } from '@nestjs/common';
 import VacationType from '@common/enums/vacation-type.enum';
 import { DAY_MS } from '@common/utils/date.utils';
@@ -103,6 +104,7 @@ describe('LeaveFileUndoService', () => {
       vacationRequestsService as unknown as VacationRequestsService,
       leaveBalancesService as unknown as LeaveBalancesService,
       transactions as unknown as TransactionService,
+      { assertTimeOffEnabled: jest.fn() } as unknown as SlackTeamsService,
     );
 
     return {

@@ -5,6 +5,7 @@ import { runInBackground } from '@common/utils/run-in-background';
 import { JobsService } from '@common/jobs/jobs.service';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
 import { personLabel } from '@modules/slack/common/views/data/labels';
 import { ITeamFileMessage } from '@modules/slack/team-file/types/team-file-message.interface';
 import { NewPersonPromptView } from '@modules/slack/team-file/views/new-person-prompt.view';
@@ -40,6 +41,7 @@ export class NewPersonPromptsService implements OnModuleInit {
     private readonly companyRulesService: CompanyRulesService,
     private readonly prompts: NewPersonPromptsRepository,
     private readonly view: NewPersonPromptView,
+    private readonly workspaceFeaturesService: WorkspaceFeaturesService,
   ) {}
 
   public onModuleInit() {
@@ -58,7 +60,7 @@ export class NewPersonPromptsService implements OnModuleInit {
       return;
     }
 
-    const [teams, people, rules, saved] = await Promise.all([
+    const [teams, people, rules, saved, { timeOff }] = await Promise.all([
       this.teamsService.findMany({ slackTeamId }),
       this.usersService.findMany({
         slackTeamId,
@@ -66,6 +68,7 @@ export class NewPersonPromptsService implements OnModuleInit {
       }),
       this.companyRulesService.get(slackTeamId),
       this.prompts.findMany({ slack_team_id: slackTeamId, user_id: userId }),
+      this.workspaceFeaturesService.read(slackTeamId),
     ]);
     const recipients =
       fallbackApprovers<IUserViewModel>(people, person.id)?.approvers ?? [];
@@ -80,7 +83,7 @@ export class NewPersonPromptsService implements OnModuleInit {
     const message = this.view.prompt(
       { id: person.id, name: personLabel(person) },
       teams,
-      rules.hr_approvers.length > 0,
+      { secondApproval: rules.hr_approvers.length > 0, timeOff },
     );
     const failures: unknown[] = [];
 

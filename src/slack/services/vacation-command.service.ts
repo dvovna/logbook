@@ -9,6 +9,8 @@ import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enu
 import { balanceTitle } from '@modules/slack/common/views/data/labels';
 import VacationType from '@common/enums/vacation-type.enum';
 import { VacationRequestModalService } from '@modules/slack/tabs/vacation-requests/services/vacation-request-modal.service';
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
+import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { VacationRequestsService } from '@modules/vacation-requests/services/vacation-requests.service';
 import { CancelVacationRequestSelectModalView } from '@modules/slack/tabs/home/views/cancel-vacation-request-select-modal.view';
 
@@ -34,6 +36,7 @@ export default class VacationCommandService {
     private readonly vacationRequestModalService: VacationRequestModalService,
     private readonly vacationRequestsService: VacationRequestsService,
     private readonly cancelVacationRequestModalView: CancelVacationRequestSelectModalView,
+    private readonly slackTeamsService: SlackTeamsService,
   ) {}
 
   public async handleCommand(
@@ -41,6 +44,16 @@ export default class VacationCommandService {
     user: IUserViewModel,
     triggerId?: string,
   ) {
+    if (!(await this.slackTeamsService.isTimeOffEnabled(user.slack_team_id))) {
+      await this.slackCommunicationService.postEphemeral(
+        user.slack_id,
+        { text: `${TIME_OFF_IS_OFF} Use \`/log\` to log your hours.` },
+        user.slack_team_id,
+      );
+
+      return;
+    }
+
     switch (subcommand) {
       case VacationCommand.Usage: {
         const usageData =

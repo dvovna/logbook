@@ -26,10 +26,13 @@ const teamFormSchema = z.object({
     .string()
     .max(MAX_DESCRIPTION_LENGTH, 'Description must be at most 200 characters')
     .optional(),
-  rules: z.object({
-    value: z.enum(Object.values(TeamRulesChoice)),
-    text: z.string(),
-  }),
+  // Not on a form opened while time off was turned off.
+  rules: z
+    .object({
+      value: z.enum(Object.values(TeamRulesChoice)),
+      text: z.string(),
+    })
+    .optional(),
   // The fields of its own rules: not on the form while it follows the
   // company rules.
   policy: selectedOptionSchema.optional(),
@@ -57,7 +60,7 @@ const teamFormSchema = z.object({
 
 export interface ITeamFormViewData {
   name: string;
-  rules: ISelectedOption<TeamRulesChoice>;
+  rules?: ISelectedOption<TeamRulesChoice>;
   policy?: ISelectedOption;
   description?: string;
   manager_approvers?: ISelectedOption[];

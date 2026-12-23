@@ -5,6 +5,8 @@ export enum ProjectsTabViewActionId {
   ManagePersonRates = 'manage_person_rates',
   ChangeCurrency = 'change_currency',
   TimeOffSettings = 'time_off_settings',
+  TurnTimeOffOff = 'turn_time_off_off',
+  TurnTimeOffOn = 'turn_time_off_on',
 
   ArchiveProject = 'archive_project',
   ManageProjectMenu = 'manage_project_menu',

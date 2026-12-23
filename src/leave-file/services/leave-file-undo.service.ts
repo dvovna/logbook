@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DAY_MS, formatDateRange } from '@common/utils/date.utils';
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { TransactionService } from 'src/database/transaction.service';
 import { leaveFileLock } from 'src/database/advisory-locks';
 import { IUserViewModel } from '@modules/users/types/user.interface';
@@ -26,6 +27,7 @@ export class LeaveFileUndoService {
     private readonly vacationRequestsService: VacationRequestsService,
     private readonly leaveBalancesService: LeaveBalancesService,
     private readonly transactions: TransactionService,
+    private readonly slackTeamsService: SlackTeamsService,
   ) {}
 
   // Puts back what Apply changed, wherever it is still as Apply left it, and
@@ -61,6 +63,8 @@ export class LeaveFileUndoService {
       if (reason) {
         return { kind: 'closed', reason };
       }
+
+      await this.slackTeamsService.assertTimeOffEnabled(slackTeamId);
 
       const { restored, kept } = await this.restore(
         upload.undo!,

@@ -25,6 +25,11 @@ import {
 } from '@modules/slack/tabs/teams/services/teams-tab.service';
 import { LeaveFileDmService } from '@modules/slack/leave-file/services/leave-file-dm.service';
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
+import { ProjectsTabViewActionId } from '@modules/slack/tabs/projects/enums/projects-tab-view-actions-id.enum';
+import {
+  ProjectsTabModalName,
+  ProjectsTabService,
+} from '@modules/slack/tabs/projects/services/projects-tab.service';
 import { TeamFileDmService } from '@modules/slack/team-file/services/team-file-dm.service';
 import { TeamsTabViewActionId } from '@modules/slack/tabs/teams/enums/teams-tab-view-actions-id.enum';
 import { RemindersModalService } from '@modules/slack/receipts/services/reminders-modal.service';
@@ -50,6 +55,7 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
     private readonly leaveFileDmService: LeaveFileDmService,
     private readonly remindersModalService: RemindersModalService,
     private readonly teamAnnouncementService: TeamAnnouncementService,
+    private readonly projectsTabService: ProjectsTabService,
     protected readonly tabNavigationService: TabNavigationService,
   ) {
     super(tabNavigationService);
@@ -66,6 +72,7 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
       [TeamsTabViewActionId.TeamFile]: this.handleTeamFile,
       [UsersTabViewActionId.ImportLeave]: this.handleImportLeave,
       [HomeTabActionId.Reminders]: this.handleReminders,
+      [ProjectsTabViewActionId.TurnTimeOffOff]: this.handleTurnTimeOffOff,
       [HomeTabActionId.TellTeam]: this.handleTellTeam,
     };
   }
@@ -74,6 +81,10 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
     payload: ISlackInteractionPayload,
     user: IUserViewModel,
   ) => {
+    if (await this.homeTabService.saysTimeOffIsOff(user)) {
+      return;
+    }
+
     await this.homeTabService.openModal(
       payload.trigger_id || user.slack_id,
       HomeTabModalName.CreateVacationRequest,
@@ -91,6 +102,10 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
       return;
     }
 
+    if (await this.homeTabService.saysTimeOffIsOff(user)) {
+      return;
+    }
+
     await this.teamsTabService.openModal(
       payload.trigger_id || user.slack_id,
       TeamsTabModalName.CompanyRules,
@@ -101,6 +116,17 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
       },
     );
   };
+
+  // An admin's: the modal refuses anyone else.
+  private handleTurnTimeOffOff = (
+    payload: ISlackInteractionPayload,
+    user: IUserViewModel,
+  ) =>
+    this.projectsTabService.openModal(
+      payload.trigger_id || user.slack_id,
+      ProjectsTabModalName.TimeOffSwitch,
+      { user, enable: false, openedFrom: TabId.Home, pageMetadata: '' },
+    );
 
   private handleTeamFile = (
     _payload: ISlackInteractionPayload,
@@ -115,11 +141,14 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
     );
   };
 
-  private handleImportLeave = (
+  private handleImportLeave = async (
     _payload: ISlackInteractionPayload,
     user: IUserViewModel,
   ) => {
-    if (!ADMIN_AND_HR_ROLES.includes(user.role)) {
+    if (
+      !ADMIN_AND_HR_ROLES.includes(user.role) ||
+      (await this.homeTabService.saysTimeOffIsOff(user))
+    ) {
       return;
     }
 
@@ -212,6 +241,10 @@ export default class HomeTabActionHandler extends BaseTabActionHandler {
         );
       }
       case HomeTabActionId.CancelRequest: {
+        if (await this.homeTabService.saysTimeOffIsOff(user)) {
+          return;
+        }
+
         return this.homeTabService.openModal(
           payload.trigger_id || user.slack_id,
           HomeTabModalName.CancelVacationRequest,

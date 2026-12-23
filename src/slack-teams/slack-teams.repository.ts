@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { BaseRepository } from '@common/repositories/base.repository';
 import { SqlRow } from '@common/types/sql-database.types';
 import UserRole from '@common/enums/user-role.enum';
+import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
 import ISlackTeamViewModel from '@modules/slack-teams/types/slack-team.interface';
 
 interface IStoredToken {
@@ -44,11 +45,58 @@ export class SlackTeamsRepository extends BaseRepository<
       created_at: row.created_at,
       currency: row.currency,
       time_off_minutes_per_day: row.time_off_minutes_per_day,
+      time_off_enabled: row.time_off_enabled,
       uninstalled_at: row.uninstalled_at,
       members_imported_at: row.members_imported_at,
       team_told_at: row.team_told_at,
     };
   };
+
+  // In one statement: every screen reads it.
+  public async readFeatures(id: string): Promise<IWorkspaceFeatures> {
+    const row = await this.failingWith(
+      'Failed to read what the workspace uses',
+      () =>
+        this.db
+          .selectFrom('slack_teams')
+          .select((eb) => [
+            'time_off_enabled',
+            eb
+              .exists(
+                eb
+                  .selectFrom('projects')
+                  .select('projects.id')
+                  .whereRef('projects.slack_team_id', '=', 'slack_teams.id'),
+              )
+              .as('has_projects'),
+          ])
+          .where('slack_teams.id', '=', id)
+          .executeTakeFirstOrThrow(),
+    );
+
+    return {
+      hasProjects: !!row.has_projects,
+      timeOff: row.time_off_enabled,
+    };
+  }
+
+  // Whether time off is on, with the row locked FOR SHARE till the end of the
+  // caller's transaction: turning it off waits for that, and the callers
+  // don't wait for each other.
+  public async lockTimeOffEnabled(id: string): Promise<boolean> {
+    const row = await this.failingWith(
+      'Failed to read the time off setting',
+      () =>
+        this.db
+          .selectFrom('slack_teams')
+          .select('time_off_enabled')
+          .where('id', '=', id)
+          .forShare()
+          .executeTakeFirstOrThrow(),
+    );
+
+    return row.time_off_enabled;
+  }
 
   public async findStoredTokens(id: string): Promise<IStoredTokens | null> {
     const row = await this.failingWith('Failed to read the bot token', () =>

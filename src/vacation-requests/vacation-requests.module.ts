@@ -19,6 +19,8 @@ import { LeaveBalancesRepository } from '@modules/vacation-requests/repositories
 import { LeaveBalancesService } from '@modules/vacation-requests/services/leave-balances.service';
 import { ApproverAbsenceTriggerService } from '@modules/vacation-requests/services/approver-absence-trigger.service';
 import { VacationRequestsExportService } from '@modules/vacation-requests/services/vacation-requests-export.service';
+import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
+import { TimeOffSwitchService } from '@modules/vacation-requests/services/time-off-switch.service';
 
 @Module({
   imports: [
@@ -29,6 +31,7 @@ import { VacationRequestsExportService } from '@modules/vacation-requests/servic
     HolidaysModule,
     RequestWorkflowsModule,
     SlackCommunicationModule,
+    SlackTeamsModule,
   ],
   providers: [
     VacationDaysCalculationService,
@@ -44,6 +47,7 @@ import { VacationRequestsExportService } from '@modules/vacation-requests/servic
     LeaveBalancesService,
     ApproverAbsenceTriggerService,
     VacationRequestsExportService,
+    TimeOffSwitchService,
   ],
   exports: [
     VacationRequestsService,
@@ -53,6 +57,7 @@ import { VacationRequestsExportService } from '@modules/vacation-requests/servic
     VacationPeriodUsageService,
     LeaveBalancesService,
     VacationRequestsExportService,
+    TimeOffSwitchService,
     VacationRequestProcessingService,
   ],
 })

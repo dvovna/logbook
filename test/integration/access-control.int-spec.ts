@@ -734,6 +734,7 @@ describe('Access control', () => {
       'name',
       'slack_id',
       'team_told_at',
+      'time_off_enabled',
       'time_off_minutes_per_day',
       'uninstalled_at',
     ]);

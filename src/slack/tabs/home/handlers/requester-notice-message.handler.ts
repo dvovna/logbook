@@ -7,6 +7,9 @@ import {
   ActionMapType,
   BaseActionHandler,
 } from '@modules/slack/common/handlers/base-action.handler';
+import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
+import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
+import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
 import { withButtonAction } from '@modules/slack/common/utils/view.utils';
 import { RequesterNoticeActionId } from '@modules/slack/tabs/vacation-requests/enums/requester-notice-action-id.enum';
 import {
@@ -27,7 +30,11 @@ import {
 export class RequesterNoticeMessageHandler extends BaseActionHandler {
   protected actionMap: ActionMapType;
 
-  public constructor(private readonly homeTabService: HomeTabService) {
+  public constructor(
+    private readonly homeTabService: HomeTabService,
+    private readonly workspaceFeaturesService: WorkspaceFeaturesService,
+    private readonly slackCommunicationService: SlackCommunicationService,
+  ) {
     super();
 
     this.actionMap = {
@@ -41,15 +48,36 @@ export class RequesterNoticeMessageHandler extends BaseActionHandler {
           ),
       ),
       [RequesterNoticeActionId.CancelRequest]: withButtonAction(
-        (requestId, user, triggerId) =>
-          this.open(
-            HomeTabModalName.CancelVacationRequest,
-            requestId,
-            user,
-            triggerId,
-          ),
+        (requestId, user, triggerId) => this.cancel(requestId, user, triggerId),
       ),
     };
+  }
+
+  private async cancel(
+    requestId: string,
+    user: IUserViewModel,
+    triggerId: string,
+  ) {
+    const { timeOff } = await this.workspaceFeaturesService.read(
+      user.slack_team_id,
+    );
+
+    if (!timeOff) {
+      await this.slackCommunicationService.postEphemeral(
+        user.slack_id,
+        { text: TIME_OFF_IS_OFF },
+        user.slack_team_id,
+      );
+
+      return;
+    }
+
+    await this.open(
+      HomeTabModalName.CancelVacationRequest,
+      requestId,
+      user,
+      triggerId,
+    );
   }
 
   private open(

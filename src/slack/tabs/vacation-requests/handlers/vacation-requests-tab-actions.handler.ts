@@ -109,6 +109,10 @@ export default class VacationRequestsTabActionsHandler extends BaseTabActionHand
     payload: ISlackInteractionPayload,
     user: IUserViewModel,
   ) => {
+    if (await this.vacationRequestsTabService.saysTimeOffIsOff(user)) {
+      return;
+    }
+
     await this.vacationRequestsTabService.openModal(
       payload.trigger_id || user.slack_id,
       VacationRequestsTabModalName.CreateRequest,
@@ -147,6 +151,10 @@ export default class VacationRequestsTabActionsHandler extends BaseTabActionHand
         break;
       }
       case VacationRequestsTabViewActionId.EditRequest: {
+        if (await this.vacationRequestsTabService.saysTimeOffIsOff(user)) {
+          return;
+        }
+
         await this.vacationRequestsTabService.openModal(
           payload.trigger_id || user.slack_id,
           VacationRequestsTabModalName.UpdateRequest,
@@ -156,6 +164,10 @@ export default class VacationRequestsTabActionsHandler extends BaseTabActionHand
         break;
       }
       case VacationRequestsTabViewActionId.ApproveOnBehalf: {
+        if (await this.vacationRequestsTabService.saysTimeOffIsOff(user)) {
+          return;
+        }
+
         await this.vacationRequestsTabService.openModal(
           payload.trigger_id || user.slack_id,
           VacationRequestsTabModalName.ApproveOnBehalf,
@@ -165,6 +177,10 @@ export default class VacationRequestsTabActionsHandler extends BaseTabActionHand
         break;
       }
       case VacationRequestsTabViewActionId.DeleteRequest: {
+        if (await this.vacationRequestsTabService.saysTimeOffIsOff(user)) {
+          return;
+        }
+
         await this.vacationRequestsTabService.openModal(
           payload.trigger_id || user.slack_id,
           VacationRequestsTabModalName.DeleteRequest,
