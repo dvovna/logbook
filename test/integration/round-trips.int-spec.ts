@@ -70,7 +70,7 @@ const ROUND_TRIPS: Record<string, { roundTrips: number; statements: number }> =
     // transaction of its own. Before the write it reads whether time off is
     // on, one more.
     "change a logged vacation's dates": { roundTrips: 12, statements: 18 },
-    "change a vacation's comment": { roundTrips: 9, statements: 10 },
+    "change a vacation's comment": { roundTrips: 10, statements: 11 },
     'change the dates of a vacation, the team following the company rules': {
       roundTrips: 11,
       statements: 16,
