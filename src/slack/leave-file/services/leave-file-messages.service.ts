@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ValidationError } from '@common/errors/validation.error';
 import { getDateOnly } from '@common/utils/date.utils';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
 import { ILeaveFileMessage } from '@modules/slack/leave-file/types/leave-file-message.interface';
@@ -91,6 +92,11 @@ export class LeaveFileMessagesService {
         return this.tellClosed(user);
       }
 
+      // Refused, not failed: time off was turned off since the preview.
+      if (error instanceof ValidationError) {
+        return this.tell(user, error.message);
+      }
+
       // The transaction rolled back.
       await this.tellQuietly(user, NOT_APPLIED);
       throw error;
@@ -133,6 +139,10 @@ export class LeaveFileMessagesService {
         );
       }
 
+      if (error instanceof ValidationError) {
+        return this.tell(user, error.message);
+      }
+
       await this.tellQuietly(user, NOT_UNDONE);
       throw error;
     }
@@ -159,9 +169,13 @@ export class LeaveFileMessagesService {
   }
 
   private tellClosed(user: IUserViewModel) {
+    return this.tell(user, 'This preview is no longer open. Nothing changed.');
+  }
+
+  private tell(user: IUserViewModel, text: string) {
     return this.slackCommunicationService.postEphemeral(
       user.slack_id,
-      { text: 'This preview is no longer open. Nothing changed.' },
+      { text },
       user.slack_team_id,
     );
   }

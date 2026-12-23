@@ -13,6 +13,12 @@ import { acknowledged } from './support/slack-test-client';
 import { modalError } from './support/tab-readers';
 import { workWeek } from './support/dates';
 import { VACATIONS_COMMAND } from './support/vacation-flows';
+import { balancesCsv, historyCsv, shareLeaveFile } from './support/leave-file';
+import {
+  clickInMessage,
+  shareTeamFile,
+  teamFileCsv,
+} from './support/team-file';
 
 const ONE_PENDING =
   '1 request is waiting for a decision. Approve, reject or cancel it first (Approvals → All pending requests).';
@@ -214,6 +220,112 @@ describe('Hours only', () => {
       await t.app.get(TimeOffLoggingService).log(asUser(member), request.id);
 
       expect(await workspace.rows('time_entries')).toHaveLength(5);
+    });
+  });
+
+  describe('/vacations and files while time off is off', () => {
+    let hr: Tables<'users'>;
+
+    beforeEach(async () => {
+      hr = await workspace.addUser({ role: UserRole.HR, name: 'Hana HR' });
+    });
+
+    const told = (user: Tables<'users'>, since: number) =>
+      t.slackApi
+        .ephemeralMessages(workspace.token, user.slack_id, { since })
+        .map(({ text }) => text);
+    const balances = () =>
+      balancesCsv(`Mo Member,${member.email},,2026-06-17,12,,`);
+    const history = () =>
+      historyCsv(
+        `Mo Member,${member.email},Annual leave,2026-04-06,2026-04-10,`,
+      );
+
+    it.each(['', 'request', 'usage', 'cancel', 'help'])(
+      '/vacations %s says it is off',
+      async (text) => {
+        await workspace.setTimeOff(false);
+        const since = t.slackApi.mark();
+
+        await t.slack
+          .command(VACATIONS_COMMAND, workspace, member, text)
+          .expect(acknowledged);
+        await t.idle();
+
+        expect(told(member, since)).toEqual([
+          'Time off is turned off in this workspace. Use `/log` to log your hours.',
+        ]);
+        expect(
+          t.slackApi.callsWith(workspace.token, 'views.open', { since }),
+        ).toEqual([]);
+      },
+    );
+
+    it('takes no leave file, and still takes a team file', async () => {
+      await workspace.setTimeOff(false);
+      const since = t.slackApi.mark();
+
+      expect(
+        await shareLeaveFile(t, workspace, hr, balances(), 'balances.csv'),
+      ).toEqual([]);
+      expect(
+        await shareLeaveFile(t, workspace, hr, history(), 'history.csv'),
+      ).toEqual([]);
+
+      expect(told(hr, since)).toEqual(
+        Array(2).fill(
+          "Time off is turned off in this workspace, so leave files can't be imported.",
+        ),
+      );
+      expect(await workspace.rows('leave_file_uploads')).toEqual([]);
+      expect(
+        await shareTeamFile(
+          t,
+          workspace,
+          hr,
+          teamFileCsv(`Mo Member,${member.email},Design,`),
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('neither applies nor undoes a leave file of before', async () => {
+      const [applied] = await shareLeaveFile(
+        t,
+        workspace,
+        hr,
+        history(),
+        'history.csv',
+      );
+      const result = await clickInMessage(t, workspace, hr, applied, 'apply');
+      const [preview] = await shareLeaveFile(
+        t,
+        workspace,
+        hr,
+        balances(),
+        'balances.csv',
+      );
+      const leaves = await workspace.rows('vacation_requests');
+      expect(leaves).toHaveLength(1);
+      await workspace.setTimeOff(false);
+      const since = t.slackApi.mark();
+
+      await clickInMessage(t, workspace, hr, preview, 'apply');
+      await clickInMessage(
+        t,
+        workspace,
+        hr,
+        { ...applied, blocks: result!.blocks },
+        'undo',
+      );
+
+      expect(told(hr, since)).toEqual([TIME_OFF_IS_OFF, TIME_OFF_IS_OFF]);
+      expect(await workspace.rows('vacation_requests')).toEqual(leaves);
+      expect(await workspace.rows('leave_balances')).toEqual([]);
+      expect(
+        (await workspace.rows('leave_file_uploads'))
+          .map(({ status }) => status)
+          .sort(),
+      ).toEqual(['applied', 'previewed']);
     });
   });
 });

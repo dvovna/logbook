@@ -1,3 +1,4 @@
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { TimeReminder } from '@modules/users/enums/time-reminder.enum';
 import { View } from '@slack/types/dist/views';
 import VacationCommandService, {
@@ -52,6 +53,9 @@ describe('VacationCommandService', () => {
       {} as VacationRequestModalService,
       vacationRequestsService as unknown as VacationRequestsService,
       new CancelVacationRequestSelectModalView(),
+      {
+        isTimeOffEnabled: jest.fn().mockResolvedValue(true),
+      } as unknown as SlackTeamsService,
     );
   });
 

@@ -1,3 +1,4 @@
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { NotFoundException } from '@nestjs/common';
 import UserRole from '@common/enums/user-role.enum';
 import VacationRequestStatus from '@common/enums/vacation-status.enum';
@@ -250,6 +251,7 @@ describe('LeaveFileUploadsService', () => {
       usersService as unknown as UsersService,
       transactions as unknown as TransactionService,
       undoService as unknown as LeaveFileUndoService,
+      { assertTimeOffEnabled: jest.fn() } as unknown as SlackTeamsService,
     );
 
     return {
