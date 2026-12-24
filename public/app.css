@@ -379,6 +379,24 @@ th {
   color: var(--accent);
 }
 
+.absences {
+  margin-top: 0.75rem;
+}
+
+.absences summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.absences ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

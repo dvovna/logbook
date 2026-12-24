@@ -57,10 +57,18 @@ describe('Web sessions', () => {
 
     travelTo('2026-06-25');
     expect(await sessions().find(token)).toBeNull();
+  });
 
-    // The next sign-in clears it away.
-    await signIn();
-    expect(await workspace.rows('web_sessions')).toHaveLength(1);
+  it('is deleted once it expired, in a workspace nobody signs in to', async () => {
+    const token = await signIn();
+
+    travelTo('2026-06-20');
+    await sessions().deleteExpired();
+    expect(await sessions().find(token)).not.toBeNull();
+
+    travelTo('2026-06-25');
+    await sessions().deleteExpired();
+    expect(await workspace.rows('web_sessions')).toEqual([]);
   });
 
   it('ends for someone deactivated, who gets no new one', async () => {

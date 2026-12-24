@@ -22,7 +22,7 @@ There is no password. You stay signed in for 7 days on that browser. **Account**
 
 ## Who is away
 
-Five weeks from this Monday, with a row for each person. **Earlier** and **Later** move by five weeks. Days with stripes are holidays.
+Five weeks from this Monday, with a row for each person. **Earlier** and **Later** move by five weeks. Days with stripes are holidays. **As a list** under a team says the same in words.
 
 What you see depends on your role:
 

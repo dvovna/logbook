@@ -80,6 +80,14 @@ export class WebSessionsRepository extends BaseRepository<
       : null;
   }
 
+  // Every workspace's: they expire alike.
+  public async deleteExpired(now: string): Promise<void> {
+    await this.db
+      .deleteFrom('web_sessions')
+      .where('expires_at', '<=', now)
+      .execute();
+  }
+
   // By its token alone, as above.
   public async end(tokenHash: string): Promise<void> {
     await this.db

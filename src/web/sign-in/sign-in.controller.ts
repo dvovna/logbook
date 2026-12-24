@@ -3,7 +3,11 @@ import { CookieOptions, Request, Response } from 'express';
 import { readCookie, sameSecret } from '@common/utils/cookies';
 import { html } from 'src/web/pages/html';
 import { messagePage } from 'src/web/pages/layout';
-import { setSessionCookie } from 'src/web/sessions/session-cookie';
+import {
+  SESSION_COOKIE,
+  setSessionCookie,
+} from 'src/web/sessions/session-cookie';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import {
   SIGN_IN_EXPIRED,
@@ -35,13 +39,23 @@ export class SignInController {
   public constructor(
     private readonly slackSignIn: SlackSignInService,
     private readonly sessions: WebSessionsService,
+    private readonly featuresService: WorkspaceFeaturesService,
   ) {}
 
   @Get()
-  public show(@Query('team') team: unknown): string {
+  public async show(
+    @Query('team') team: unknown,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
     const known = teamOf(team);
 
-    return messagePage({
+    // Home's link comes here every time.
+    if (await this.isSignedIn(req, known)) {
+      return res.redirect(303, '/app');
+    }
+
+    const signInPage = messagePage({
       title: 'Sign in',
       body: html`<p>
           See your time off, your hours and who is away. To request or approve,
@@ -55,6 +69,8 @@ export class SignInController {
           >
         </p>`,
     });
+
+    return res.type('html').send(signInPage);
   }
 
   @Get('slack')
@@ -116,5 +132,19 @@ export class SignInController {
     setSessionCookie(res, token);
 
     return res.redirect(303, '/app');
+  }
+
+  // In the workspace `team` names, when it names one.
+  private async isSignedIn(req: Request, team?: string): Promise<boolean> {
+    const token = readCookie(req, SESSION_COOKIE);
+    const user = token ? await this.sessions.find(token) : null;
+
+    if (!user || !team) {
+      return !!user;
+    }
+
+    const { slackId } = await this.featuresService.read(user.slack_team_id);
+
+    return slackId === team;
   }
 }

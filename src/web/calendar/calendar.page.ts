@@ -63,10 +63,11 @@ const cellsOf = (
 
 const absenceCell = (
   name: string,
-  { from, to, label, pending }: ICalendarAbsence,
+  absence: ICalendarAbsence,
   length: number,
 ) => {
-  const what = `${label}, ${formatDateRange(from, to)}${pending ? ', waiting for approval' : ''}`;
+  const { label, pending } = absence;
+  const what = describe(absence);
 
   return html`<td colspan="${length}">
     <span class="bar${pending && ' bar--pending'}" title="${name}: ${what}"
@@ -77,6 +78,27 @@ const absenceCell = (
     >
   </td>`;
 };
+
+// The same in words: a bar of a day or two has no room for them, and a phone
+// shows no title.
+const absenceList = (people: ICalendarPerson[]) => {
+  const items = people.flatMap(({ name, absences }) =>
+    absences.map((absence) => html`<li>${name}: ${describe(absence)}</li>`),
+  );
+
+  return (
+    items.length > 0 &&
+    html`<details class="absences">
+      <summary>As a list</summary>
+      <ul>
+        ${items}
+      </ul>
+    </details>`
+  );
+};
+
+const describe = ({ label, from, to, pending }: ICalendarAbsence) =>
+  `${label}, ${formatDateRange(from, to)}${pending ? ', waiting for approval' : ''}`;
 
 const dayClass = (day: string, index: number, holiday: boolean) =>
   [
@@ -136,6 +158,7 @@ const teamTable = ({ name, people, holidays }: ICalendarTeam, days: string[]) =>
         </tbody>
       </table>
     </div>
+    ${absenceList(people)}
   </section>`;
 
 // Only what is on the page: a teammate isn't told that there are requests

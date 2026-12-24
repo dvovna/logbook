@@ -1,13 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import VacationRequestStatus from '@common/enums/vacation-status.enum';
 import VacationType from '@common/enums/vacation-type.enum';
-import { isIsoDate } from '@common/utils/date.utils';
-import {
-  currentWeekStart,
-  shiftWeek,
-  weekDays,
-  weekStartOf,
-} from '@common/utils/period-presets';
+import { shiftWeek, weekDays } from '@common/utils/period-presets';
 import { TeamRulesService } from '@modules/teams/services/team-rules.service';
 import TeamsService from '@modules/teams/services/teams.service';
 import { vacationPolicyOfTeam } from '@modules/teams/utils/team-rules.utils';
@@ -17,11 +11,9 @@ import { VacationDaysCalculationService } from '@modules/vacation-requests/servi
 import { VacationRequestsService } from '@modules/vacation-requests/services/vacation-requests.service';
 import { IVacationRequestViewModel } from '@modules/vacation-requests/types/vacation-request.interface';
 import { personLabel, vacationTypeLabel } from 'src/labels/labels';
+import { mondayFrom } from 'src/web/pages/week';
 
 export const CALENDAR_WEEKS = 5;
-
-// As far as a request may be from today.
-const MAX_WEEKS_AWAY = 520;
 
 export interface ICalendarAbsence {
   from: string;
@@ -76,7 +68,7 @@ export class CalendarService {
     { from, teamId }: { from?: unknown; teamId?: unknown },
   ): Promise<ICalendar> {
     const slackTeamId = user.slack_team_id;
-    const monday = mondayOf(from);
+    const monday = mondayFrom(from);
     const days = Array.from({ length: CALENDAR_WEEKS }, (_, week) =>
       weekDays(shiftWeek(monday, week)).slice(0, 5),
     ).flat();
@@ -157,21 +149,6 @@ export class CalendarService {
     };
   }
 }
-
-const mondayOf = (from: unknown): string => {
-  const current = currentWeekStart();
-
-  if (!isIsoDate(from)) {
-    return current;
-  }
-
-  const monday = weekStartOf(from);
-
-  return monday >= shiftWeek(current, -MAX_WEEKS_AWAY) &&
-    monday <= shiftWeek(current, MAX_WEEKS_AWAY)
-    ? monday
-    : current;
-};
 
 const absencesOf = (
   requests: IVacationRequestViewModel[],

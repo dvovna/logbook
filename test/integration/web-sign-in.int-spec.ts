@@ -80,10 +80,25 @@ describe('Signing in on the web', () => {
       'content-type': 'text/html; charset=utf-8',
       'content-security-policy':
         "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-      'referrer-policy': 'no-referrer',
+      'referrer-policy': 'same-origin',
       'x-content-type-options': 'nosniff',
       'cache-control': 'no-store',
     });
+  });
+
+  it('lets someone signed in through at once, but not to another workspace', async () => {
+    const other = await t.createWorkspace();
+    const client = await signedIn(t, workspace, ann);
+    const at = async (query: string) =>
+      (await client.get(`/app/sign-in${query}`)).headers.location;
+
+    expect(await at('')).toBe('/app');
+    expect(await at(`?team=${workspace.slackId}`)).toBe('/app');
+    expect(await at(`?team=${other.slackId}`)).toBeUndefined();
+
+    await client.post('/app/sign-out');
+
+    expect(await at(`?team=${workspace.slackId}`)).toBeUndefined();
   });
 
   it('gives back the token Slack adds for the person', async () => {

@@ -12,6 +12,10 @@ export const APP_ORIGIN = 'http://localhost';
 export class WebClient {
   public readonly cookies = new Map<string, string>();
 
+  // What a browser names as the origin of a form: it follows the policy of
+  // the page the form is on, and under `no-referrer` says `null`.
+  private origin = APP_ORIGIN;
+
   public constructor(private readonly t: ITestApp) {}
 
   public async get(path: string): Promise<request.Response> {
@@ -21,7 +25,7 @@ export class WebClient {
   // As a form of the app's own pages sends it.
   public async post(
     path: string,
-    { origin = APP_ORIGIN } = {},
+    { origin = this.origin } = {},
   ): Promise<request.Response> {
     return this.kept(
       await this.send(request(this.server()).post(path).set('Origin', origin)),
@@ -33,7 +37,7 @@ export class WebClient {
     return this.send(
       request(this.server())
         .post(path)
-        .set('Origin', APP_ORIGIN)
+        .set('Origin', this.origin)
         .parse((res, done) => {
           const chunks: Buffer[] = [];
 
@@ -96,6 +100,11 @@ export class WebClient {
         this.cookies.delete(name);
       }
     }
+
+    this.origin =
+      response.headers['referrer-policy'] === 'no-referrer'
+        ? 'null'
+        : APP_ORIGIN;
 
     return response;
   }

@@ -1,5 +1,11 @@
 import { createHash, randomBytes } from 'crypto';
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+import { runPeriodically } from '@common/utils/periodic.utils';
 import { DAY_MS } from '@common/utils/date.utils';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { WebSessionsRepository } from 'src/web/sessions/web-sessions.repository';
@@ -8,24 +14,25 @@ import { WebSessionsRepository } from 'src/web/sessions/web-sessions.repository'
 // may no longer sign in goes on reading.
 export const SESSION_MS = 7 * DAY_MS;
 
+const DELETE_EVERY_MS = 60 * 60_000;
+const FIRST_DELETE_AFTER_MS = 5 * 60_000;
+
 const hashOf = (token: string) =>
   createHash('sha256').update(token).digest('hex');
 
 @Injectable()
-export class WebSessionsService {
+export class WebSessionsService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(WebSessionsService.name);
+
+  private stopTimers?: () => void;
+
   public constructor(private readonly repository: WebSessionsRepository) {}
 
   // The token, for the browser's cookie; null for someone inactive, or in a
-  // workspace that uninstalled Logbook. Clears the workspace's expired
-  // sessions away.
+  // workspace that uninstalled Logbook.
   public async create(user: IUserViewModel): Promise<string | null> {
     const token = randomBytes(32).toString('base64url');
     const now = Date.now();
-
-    await this.repository.deleteMany({
-      slack_team_id: user.slack_team_id,
-      expires_at: { operator: 'lte', value: new Date(now).toISOString() },
-    });
 
     const started = await this.repository.start({
       tokenHash: hashOf(token),
@@ -36,6 +43,23 @@ export class WebSessionsService {
     });
 
     return started ? token : null;
+  }
+
+  public onModuleInit() {
+    this.stopTimers = runPeriodically(() => this.deleteExpired(), {
+      firstAfterMs: FIRST_DELETE_AFTER_MS,
+      everyMs: DELETE_EVERY_MS,
+      logger: this.logger,
+      failure: 'Could not delete expired web sessions',
+    });
+  }
+
+  public onModuleDestroy() {
+    this.stopTimers?.();
+  }
+
+  public deleteExpired(): Promise<void> {
+    return this.repository.deleteExpired(new Date().toISOString());
   }
 
   public find(token: string): Promise<IUserViewModel | null> {

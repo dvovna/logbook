@@ -111,10 +111,10 @@ describe('Who is away', () => {
       );
       expect(
         text
-          .split('<tr>')
+          .split(/<tr>|<li>/)
           .filter((row) => row.includes('Sick'))
-          .map((row) => row.includes('Dan')),
-      ).toEqual([true]);
+          .every((row) => row.includes('Dan')),
+      ).toBe(true);
     },
   );
 
@@ -163,6 +163,15 @@ describe('Who is away', () => {
     ]) {
       expect(await open(ann, query)).toBe(plain);
     }
+  });
+
+  it('also lists each absence as text, for a short bar and a phone', async () => {
+    const text = await open(ann);
+    const items = [...text.matchAll(/<li>\s*(Bob[^<]*?)\s*<\/li>/g)].map(
+      ([, item]) => item.replace(/\s+/g, ' '),
+    );
+
+    expect(items).toEqual(['Bob: Away, 22–24 Jun 2026']);
   });
 
   it('shows other weeks, with a leave that began before them', async () => {

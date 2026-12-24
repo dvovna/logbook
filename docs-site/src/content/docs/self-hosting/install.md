@@ -133,7 +133,7 @@ People can also see their time off, their hours and who is away [in a browser](/
 2. Set `WEB_ENABLED=true` and restart Logbook.
 3. Run `pnpm checkup`: "Logbook on the web" should pass.
 
-The pages are public addresses, but show nothing without signing in with Slack, and each person only what their role sees in Slack.
+The pages are public addresses, but show nothing without signing in with Slack. Know before you turn it on: everyone sees a calendar of their team, with teammates' approved time off as "Away", without its type and without sick leave. Slack has no such screen. Managers, HR and admins see there what they see in Slack.
 
 ## An app created from an older manifest
 

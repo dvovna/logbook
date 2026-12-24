@@ -1,13 +1,12 @@
 import { Get, Query, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { isIsoDate } from '@common/utils/date.utils';
-import { currentWeekStart, weekStartOf } from '@common/utils/period-presets';
 import {
   showsTime,
   WorkspaceFeaturesService,
 } from '@modules/slack-teams/workspace-features.service';
 import { TimesheetWeekService } from 'src/time-entries/services/timesheet-week.service';
 import { myTimePage } from 'src/web/my-time/my-time.page';
+import { mondayFrom } from 'src/web/pages/week';
 import { page, WebPage } from 'src/web/pages/layout';
 import { Pages } from 'src/web/web-controller.decorator';
 
@@ -31,10 +30,7 @@ export class MyTimeController {
       return res.redirect(303, '/app');
     }
 
-    const shown = await this.weekService.getWeek(
-      user,
-      isIsoDate(week) ? weekStartOf(week) : currentWeekStart(),
-    );
+    const shown = await this.weekService.getWeek(user, mondayFrom(week));
 
     return res.type('html').send(
       page({

@@ -248,9 +248,11 @@ describe('One’s own records on the web', () => {
       expect(rows(await open('/app/my-time?week=2026-06-10'))[1]).toBe(
         'App Acme – 2h – – – 2h',
       );
-      expect(await open('/app/my-time?week=nonsense')).toBe(
-        await open('/app/my-time'),
-      );
+      const plain = await open('/app/my-time');
+
+      for (const week of ['nonsense', '9999-12-31', '0001-01-01']) {
+        expect(await open(`/app/my-time?week=${week}`)).toBe(plain);
+      }
     });
 
     it('is left out without projects, as in Slack', async () => {

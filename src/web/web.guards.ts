@@ -20,7 +20,9 @@ const HEADERS = {
     "frame-ancestors 'none'",
     "base-uri 'none'",
   ].join('; '),
-  'Referrer-Policy': 'no-referrer',
+  // Not no-referrer: a form's POST then says `Origin: null`, which
+  // SameOriginGuard can't tell from another site's.
+  'Referrer-Policy': 'same-origin',
   'X-Content-Type-Options': 'nosniff',
   // Nor does "Back" show a page after signing out.
   'Cache-Control': 'no-store',
