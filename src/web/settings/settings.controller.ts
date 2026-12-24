@@ -120,14 +120,17 @@ export class SettingsController {
   ) {
     await this.leaving.deleteEverything(req.user!, textIn(form, 'name'));
     clearSessionCookie(res);
-    res.type('html').send(
-      messagePage({
-        title: 'Everything is deleted',
-        body: html`<p>
-          Logbook keeps nothing of this workspace any more, except in the
-          server's backups until those are replaced.
-        </p>`,
-      }),
-    );
+    res
+      .status(200)
+      .type('html')
+      .send(
+        messagePage({
+          title: 'Everything is deleted',
+          body: html`<p>
+            Logbook keeps nothing of this workspace any more, except in the
+            server's backups until those are replaced.
+          </p>`,
+        }),
+      );
   }
 }

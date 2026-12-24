@@ -50,6 +50,8 @@ import { TeamFileModule } from 'src/team-file/team-file.module';
 import { LeaveFileMessagesModule } from '@modules/slack/leave-file/leave-file-messages.module';
 import { LeaveFileModule } from 'src/leave-file/leave-file.module';
 import { ReceiptsSlackModule } from '@modules/slack/receipts/receipts-slack.module';
+import { KeepDataNoticesService } from '@modules/slack/leaving/keep-data-notices.service';
+
 @Module({
   imports: [
     TimeEntriesModule,
@@ -105,6 +107,7 @@ import { ReceiptsSlackModule } from '@modules/slack/receipts/receipts-slack.modu
     UserOptionsService,
     ProjectOptionsService,
     SlackHandlersRegistry,
+    KeepDataNoticesService,
   ],
   exports: [],
 })

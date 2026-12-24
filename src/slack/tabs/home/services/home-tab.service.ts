@@ -124,6 +124,7 @@ export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapT
       webUrl: this.webAddress.enabled
         ? this.webAddress.signInUrl(workspaceFeatures.slackId)
         : null,
+      keepsData: workspaceFeatures.keepsData ?? false,
     });
   }
 

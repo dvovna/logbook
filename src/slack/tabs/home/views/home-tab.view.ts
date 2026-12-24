@@ -45,6 +45,8 @@ interface IGetViewParams extends IBaseTabViewParams {
   receipts: IReceiptsHomeSummary | null;
   // Where the web pages are, null while they are off.
   webUrl: string | null;
+  // Removing Logbook from Slack keeps the data; said to admins.
+  keepsData: boolean;
 }
 
 export const WEB_LINK_BLOCK_ID = 'web_link';
@@ -106,6 +108,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
     setup,
     receipts,
     webUrl,
+    keepsData,
     userRole,
   }: IGetViewParams) {
     const hasTime =
@@ -151,7 +154,10 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
               type: 'context',
               block_id: WEB_LINK_BLOCK_ID,
               elements: [
-                { type: 'mrkdwn', text: `🌐 <${webUrl}|Open on the web>` },
+                {
+                  type: 'mrkdwn',
+                  text: `🌐 <${webUrl}|Open on the web>${keepsData && userRole === UserRole.Admin ? ' · Removing Logbook from Slack keeps your data' : ''}`,
+                },
               ],
             } as AnyBlock,
           ]

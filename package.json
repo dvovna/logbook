@@ -29,7 +29,8 @@
     "slack:app": "node -r ts-node/register -r tsconfig-paths/register src/commands/slack-app.ts",
     "files:check": "node -r ts-node/register -r tsconfig-paths/register src/commands/check-files.ts",
     "checkup": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register src/checkup.ts",
-    "export:workspace": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register src/export.ts"
+    "export:workspace": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register src/export.ts",
+    "workspace:manage": "node --env-file-if-exists=.env -r ts-node/register -r tsconfig-paths/register src/workspace.ts"
   },
   "dependencies": {
     "@nestjs/axios": "^4.0.1",
