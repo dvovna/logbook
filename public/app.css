@@ -617,6 +617,25 @@ p.error {
   color: var(--accent);
 }
 
+.side .count {
+  margin-left: 0.5rem;
+}
+
+.years a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.years a[aria-current] {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.above-list {
+  margin-bottom: 1.25rem;
+}
+
 .count {
   font-family: var(--mono);
   font-size: 0.875rem;

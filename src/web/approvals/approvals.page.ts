@@ -72,7 +72,8 @@ const timeOffItem = ({
       balance &&
       html`<p class="note">
         Left after it: ${formatDays(balance.available)} of
-        ${formatDays(balance.total)} days
+        ${formatDays(balance.total)}
+        ${balance.unit === 'bonus' ? 'bonus days' : 'days'}
       </p>`
     }
     ${
@@ -130,7 +131,7 @@ export const approvalsPage = ({ steps, entries, waiting }: IApprovals) =>
             ${
               waiting.count > 1 &&
               waiting.changedAt &&
-              html`<form method="post" action="${PATH}/time">
+              html`<form method="post" action="${PATH}/time" class="above-list">
                 <input type="hidden" name="seen" value="${waiting.changedAt}" />
                 <button class="button button--quiet">
                   Approve all ${waiting.count}

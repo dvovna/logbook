@@ -113,7 +113,13 @@ export const weekFormPage = (
                 </tbody>
               </table>
             </div>`
-          : html`<p>Add a project to log time on.</p>`
+          : html`<p>
+              ${
+                others.length
+                  ? 'Add a project to log time on.'
+                  : 'You are on no project yet. Ask an admin or your manager to add you to one.'
+              }
+            </p>`
       }
       <div class="actions block">
         ${

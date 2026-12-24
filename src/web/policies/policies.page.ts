@@ -172,7 +172,7 @@ export const holidaysPage = ({
   const country = COUNTRIES.find(({ code }) => code === toImport.country);
 
   return html`${formError(error)}
-    <nav aria-label="Years" class="actions">
+    <nav aria-label="Years" class="actions years">
       ${years.map(
         (each) =>
           html`<a
