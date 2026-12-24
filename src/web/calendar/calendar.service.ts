@@ -48,6 +48,8 @@ export interface ICalendar {
   // The team the viewer narrowed it to, and those they can.
   teamId: string | null;
   choices: { id: string; name: string }[];
+  // With the people who have no time off on these days.
+  everyone: boolean;
 }
 
 // Who is away, as the viewer may know it. What they may not (a teammate's
@@ -67,7 +69,11 @@ export class CalendarService {
   // the viewer's to see, is as if it weren't there.
   public async read(
     user: IUserViewModel,
-    { from, teamId }: { from?: unknown; teamId?: unknown },
+    {
+      from,
+      teamId,
+      everyone,
+    }: { from?: unknown; teamId?: unknown; everyone?: unknown },
   ): Promise<ICalendar> {
     const slackTeamId = user.slack_team_id;
     const monday = mondayFrom(from);
@@ -75,7 +81,7 @@ export class CalendarService {
       weekDays(shiftWeek(monday, week)).slice(0, 5),
     ).flat();
     const [first, last] = [days[0], days[days.length - 1]];
-    const [managedIds, teams, everyone, rules, holidays] = await Promise.all([
+    const [managedIds, teams, active, rules, holidays] = await Promise.all([
       this.teamsService.findManagedTeamIds(user),
       this.teamsService.findMany({ slackTeamId }),
       this.usersService.findMany({ slackTeamId }),
@@ -94,7 +100,7 @@ export class CalendarService {
     const chosen = visible.find(({ id }) => id === teamId);
     const shownTeams = chosen ? [chosen] : visible;
     const shownIds = new Set(shownTeams.map(({ id }) => id));
-    const people = everyone.filter((person) =>
+    const people = active.filter((person) =>
       person.team_id
         ? shownIds.has(person.team_id)
         : !chosen && (managedIds === null || person.id === user.id),
@@ -145,6 +151,7 @@ export class CalendarService {
             a.name.localeCompare(b.name),
         ),
       teamId: chosen?.id ?? null,
+      everyone: everyone === '1',
       choices: visible
         .map(({ id, name }) => ({ id, name }))
         .sort((a, b) => a.name.localeCompare(b.name)),

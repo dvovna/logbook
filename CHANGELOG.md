@@ -5,6 +5,8 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### On the web
+- **Who is away** begins with who is away today and until when. People with no time off in the five weeks shown are one line with their number, which opens to their names, and the table takes the whole width of a big screen.
+- On a phone, requests, time entries, people and teams are shown in full instead of running off the screen.
 - Pages no longer jump as you go from one to another: the fonts are kept by the browser, the scrollbar has its place on short pages too, and every page starts at the same height.
 
 ## [0.12.0] - 2026-12-24

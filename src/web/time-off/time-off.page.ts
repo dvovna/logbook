@@ -101,8 +101,8 @@ const requestRow = (request: IVacationRequestViewModel) =>
       ${formatDateRange(request.start_date, request.end_date)}
     </th>
     <td>${vacationTypeLabel(request.type)}</td>
-    <td class="number">${request.days}</td>
-    <td class="number">${request.working_days}</td>
+    <td class="number" data-label="Days">${request.days}</td>
+    <td class="number" data-label="Working days">${request.working_days}</td>
     <td>
       ${status(
         request.status,
@@ -143,7 +143,7 @@ const requestsTable = ({
       role="region"
       aria-label="Requests"
     >
-      <table class="list">
+      <table class="list list--stacked">
         <thead>
           <tr>
             <th scope="col">Dates</th>

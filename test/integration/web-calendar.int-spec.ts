@@ -78,6 +78,16 @@ describe('Who is away', () => {
   const absences = (text: string) =>
     [...text.matchAll(/title="([^"]+)"/g)].map(([, title]) => title);
 
+  const awayToday = (text: string) => {
+    const [, section] = /<section class="away-today"([\s\S]*?)<\/section>/.exec(
+      text,
+    )!;
+
+    return [
+      ...section.matchAll(/<b>(.*?)<\/b>\s*<small\s*>(.*?)<\/small/g),
+    ].map(([, name, what]) => `${name} ${what}`);
+  };
+
   const BOB_IN_FULL = [
     'Bob: Annual leave, 22–24 Jun 2026',
     'Bob: Unpaid leave, 29–30 Jun 2026, waiting for approval',
@@ -147,6 +157,66 @@ describe('Who is away', () => {
     expect(absences(await open(hr, `?team=${beta.id}`))).toEqual([cats]);
   });
 
+  it('says who is away today, without requests that wait', async () => {
+    await workspace.addVacationRequest(ann, {
+      start_date: '2026-06-16',
+      end_date: '2026-06-18',
+      type: 'bonus_day',
+    });
+    await workspace.addVacationRequest(lead, {
+      start_date: '2026-06-17',
+      end_date: '2026-06-17',
+      status: 'pending',
+    });
+
+    expect(awayToday(await open(lead))).toEqual([
+      'Ann Bonus day, until 18 Jun',
+    ]);
+    // A teammate isn't told the type.
+    expect(awayToday(await open(bob))).toEqual(['Ann Away, until 18 Jun']);
+    // Other weeks have no today.
+    expect(await open(bob, '?from=2026-08-03')).not.toContain('Away today');
+  });
+
+  it('gives no hint of a teammate’s sick leave today', async () => {
+    await workspace.addVacationRequest(ann, {
+      start_date: '2026-06-17',
+      end_date: '2026-06-17',
+      type: 'sick_leave',
+    });
+
+    const text = await open(bob);
+
+    expect(awayToday(text)).toEqual([]);
+    expect(text).toContain('No time off planned for today.');
+  });
+
+  it('counts the people without time off, and names them when asked', async () => {
+    const names = ['Dan', 'Eve', 'Fay'];
+
+    for (const name of names) {
+      await workspace.addUser({ name, team_id: alpha.id });
+    }
+
+    const text = await open(lead);
+
+    // Ann too.
+    expect(text).toMatch(/>\s*4 more people\s*</);
+    expect(text).not.toMatch(/Dan|Eve|Fay/);
+
+    const href = /href="([^"]*everyone=1)"/
+      .exec(text)![1]
+      .replaceAll('&amp;', '&');
+    const all = await open(lead, href.slice(href.indexOf('?')));
+
+    for (const name of ['Ann', ...names]) {
+      expect(all).toContain(name);
+    }
+
+    expect(all).toContain('Show only people with time off');
+    expect(absences(all)).toEqual(absences(text));
+  });
+
   it('takes nothing from the address that the role does not allow', async () => {
     const other = await t.createWorkspace();
     const theirs = await other.addTeam({ name: 'Theirs' });
@@ -160,6 +230,7 @@ describe('Who is away', () => {
       '?from=nonsense',
       '?from=9999-01-01',
       '?from=2026-06-18',
+      '?everyone=yes',
     ]) {
       expect(await open(ann, query)).toBe(plain);
     }

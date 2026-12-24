@@ -51,7 +51,7 @@ export const teamsPage = (
   return html`${
     teams.length
       ? html`<div class="scroll" tabindex="0" role="region" aria-label="Teams">
-          <table class="list">
+          <table class="list list--stacked">
             <thead>
               <tr>
                 <th scope="col">Team</th>
@@ -67,10 +67,10 @@ export const teamsPage = (
                     <th scope="row">
                       <a href="/app/teams/${team.id}">${team.name}</a>
                     </th>
-                    <td class="number">
+                    <td class="number" data-label="People">
                       ${people.filter(({ team_id }) => team_id === team.id).length}
                     </td>
-                    <td>
+                    <td data-label="Approvers">
                       ${
                         (team.manager_approvers ?? [])
                           .map((id) => names.get(id))
@@ -78,7 +78,7 @@ export const teamsPage = (
                           .join(', ') || 'Nobody yet'
                       }
                     </td>
-                    ${policyOf && html`<td>${policyOf(team)}</td>`}
+                    ${policyOf && html`<td data-label="Policy">${policyOf(team)}</td>`}
                   </tr>`,
               )}
             </tbody>

@@ -139,7 +139,7 @@ export const myTimePage = ({
         ? html`${weekTable(week)}
             <h2>Entries</h2>
             <div class="scroll" tabindex="0" role="region" aria-label="Entries">
-              <table class="list">
+              <table class="list list--stacked list--entries">
                 <thead>
                   <tr>
                     <th scope="col">Day</th>

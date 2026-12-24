@@ -57,7 +57,7 @@ export const peoplePage = (
       </p>`
     }
     <div class="scroll" tabindex="0" role="region" aria-label="People">
-      <table class="list">
+      <table class="list list--stacked list--people">
         <thead>
           <tr>
             <th scope="col">Name</th>
@@ -79,7 +79,7 @@ export const peoplePage = (
                 <td>${person.team_id && teamNames.get(person.team_id)}</td>
                 <td>${ROLE_DISPLAY_NAME[person.role]}</td>
                 <td>
-                  ${person.is_active ? 'Active' : html`<span class="status">Deactivated</span>`}
+                  ${person.is_active ? html`<span class="usual">Active</span>` : html`<span class="status">Deactivated</span>`}
                 </td>
               </tr>`,
           )}
