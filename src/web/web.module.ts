@@ -8,6 +8,12 @@ import { AccountController } from 'src/web/account/account.controller';
 import { CalendarController } from 'src/web/calendar/calendar.controller';
 import { CalendarService } from 'src/web/calendar/calendar.service';
 import { VacationRequestsModule } from '@modules/vacation-requests/vacation-requests.module';
+import { TimeEntriesModule } from 'src/time-entries/time-entries.module';
+import { MyTimeController } from 'src/web/my-time/my-time.controller';
+import { TimeOffController } from 'src/web/time-off/time-off.controller';
+import { ExportController } from 'src/web/export/export.controller';
+import { WebNotFoundController } from 'src/web/not-found.controller';
+import { WorkspaceExportModule } from 'src/workspace-export/workspace-export.module';
 import { WebSessionsRepository } from 'src/web/sessions/web-sessions.repository';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { SignInController } from 'src/web/sign-in/sign-in.controller';
@@ -23,8 +29,19 @@ import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
     TeamsModule,
     UsersModule,
     VacationRequestsModule,
+    TimeEntriesModule,
+    WorkspaceExportModule,
   ],
-  controllers: [SignInController, AccountController, CalendarController],
+  controllers: [
+    SignInController,
+    AccountController,
+    CalendarController,
+    TimeOffController,
+    MyTimeController,
+    ExportController,
+    // Last: it takes every address the others leave.
+    WebNotFoundController,
+  ],
   providers: [
     WebSessionsRepository,
     WebSessionsService,

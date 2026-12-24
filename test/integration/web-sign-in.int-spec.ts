@@ -211,6 +211,13 @@ describe('Signing in on the web', () => {
     expect((await client.get('/app/account')).status).toBe(200);
   });
 
+  it('answers an address that isn’t there with a page', async () => {
+    const response = await new WebClient(t).get('/app/nowhere/at/all');
+
+    expect(response.status).toBe(404);
+    expect(response.text).toContain('There is no such page');
+  });
+
   it('is nowhere while the web is off', async () => {
     const client = await signedIn(t, workspace, ann);
 

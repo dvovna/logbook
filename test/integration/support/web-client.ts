@@ -28,6 +28,25 @@ export class WebClient {
     );
   }
 
+  // A download, as bytes.
+  public async download(path: string): Promise<request.Response> {
+    return this.send(
+      request(this.server())
+        .post(path)
+        .set('Origin', APP_ORIGIN)
+        .parse((res, done) => {
+          const chunks: Buffer[] = [];
+
+          res.on('data', (chunk: Buffer) => chunks.push(chunk));
+          res.on('end', () => done(null, Buffer.concat(chunks)));
+        }),
+    );
+  }
+
+  public get cookieHeader() {
+    return [...this.cookies].map((pair) => pair.join('=')).join('; ');
+  }
+
   // Goes to Slack and comes back with its answer.
   public async signIn(
     { slackId: teamId }: Pick<TestWorkspace, 'slackId'>,
@@ -61,7 +80,7 @@ export class WebClient {
     return sent
       .redirects(0)
       .buffer(true)
-      .set('Cookie', [...this.cookies].map((pair) => pair.join('=')).join('; '))
+      .set('Cookie', this.cookieHeader)
       .ok(() => true);
   }
 

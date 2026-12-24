@@ -391,3 +391,69 @@ th {
 .swatch {
   border: 1px solid var(--rule-strong);
 }
+
+/* Records, a line each */
+
+.block {
+  margin-top: 1.25rem;
+}
+
+.pager {
+  margin-top: 1rem;
+}
+
+.list th,
+.list td {
+  padding: 0.7rem 0.9rem;
+  border-top: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.list thead th,
+.list thead td {
+  border-top: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.list .number {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.list thead .number {
+  font-family: var(--sans);
+}
+
+.list tfoot th,
+.list tfoot td {
+  border-top: 1px solid var(--ink);
+  font-weight: 600;
+}
+
+.list small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.list--balance {
+  max-width: 36rem;
+}
+
+.status--approved {
+  color: var(--approve);
+}
+
+.status--rejected {
+  color: var(--accent);
+}
+
+.reason {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}

@@ -1,6 +1,8 @@
 import {
   applyDecorators,
+  CanActivate,
   Controller,
+  Type,
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
@@ -16,10 +18,11 @@ export const PublicPages = (path: string) =>
     UseFilters(WebExceptionsFilter),
   );
 
-// Pages of the person signed in, who is in `req.user`.
-export const Pages = (path: string) =>
+// Pages of the person signed in, who is in `req.user`. `guards` run after
+// that is known; a @UseGuards of the class's own would run before.
+export const Pages = (path: string, ...guards: Type<CanActivate>[]) =>
   applyDecorators(
     Controller(path),
-    UseGuards(WebEnabledGuard, SessionGuard),
+    UseGuards(WebEnabledGuard, SessionGuard, ...guards),
     UseFilters(WebExceptionsFilter),
   );

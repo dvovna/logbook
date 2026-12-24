@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import UserRole from '@common/enums/user-role.enum';
 import { WebAddressService } from '@common/services/web-address.service';
 
 const HEADERS = {
@@ -52,6 +53,19 @@ export class SameOriginGuard implements CanActivate {
 
     if (headers.origin !== this.address.origin) {
       throw new ForbiddenException('This form came from another site.');
+    }
+
+    return true;
+  }
+}
+
+@Injectable()
+export class AdminGuard implements CanActivate {
+  public canActivate(context: ExecutionContext): boolean {
+    const { user } = context.switchToHttp().getRequest<Request>();
+
+    if (user?.role !== UserRole.Admin) {
+      throw new ForbiddenException('Only an admin may open this page.');
     }
 
     return true;
