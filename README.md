@@ -3,7 +3,7 @@
 [![CI](https://github.com/dvovna/logbook/actions/workflows/ci.yml/badge.svg?branch=development)](https://github.com/dvovna/logbook/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
 
-Logbook keeps your team's time in Slack: the hours people log and the days they take off. It's a Slack app for vacation requests and approvals, leave policies, holidays and time tracking. People request time off from the bot's App Home or with `/vacations`. The request goes to their managers and HR for approval. Admins and HR manage people, teams, policies and holidays without leaving Slack.
+Logbook keeps your team's time in Slack: the hours people log and the days they take off. It's a Slack app for vacation requests and approvals, leave policies, holidays and time tracking. People request time off from the bot's App Home or with `/vacations`. The request goes to their managers and HR for approval. Admins and HR manage people, teams, policies and holidays without leaving Slack. It also runs in the browser, beside Slack or, for a company with Google Workspace, without it.
 
 You can self-host it, and one deployment can serve many Slack workspaces.
 
@@ -30,8 +30,15 @@ You can self-host it, and one deployment can serve many Slack workspaces.
 **People**
 - When the app is installed, all workspace members are imported; people who join later are added automatically.
 - Roles: admin, HR, manager, finance, member. Finance handles rates, billing reports and snapshots, and sees everyone's time in reports; it approves nothing and manages no people.
-- Admins upload a CSV to bulk-load vacation history.
+- HR and admins bring in leave balances and past leave from CSV or Excel files, with a preview and Undo.
 - Admin and HR set up teams from a file the bot sends. They fill it in and share it back, check the preview, then apply it. Undo restores it for 7 days.
+
+**In the browser** (off by default)
+- Pages at `/app`, signed in with Slack or Google: who is away, time off, the week's hours and approvals for everyone; people, teams, policies, holidays and projects for the roles that manage them. Slack's messages follow what is done there.
+- A company with Google Workspace can leave Slack and keep Logbook with all its records, or start without Slack if the server allows it. Messages then go by email. Reports, billing and receipts are in Slack only.
+
+**Your data**
+- An admin can export everything as spreadsheets in one ZIP, with the receipt files. Whoever runs the server can do it with a command, also for a workspace that uninstalled the app.
 
 **Time & Billing (beta)**
 - Clients, projects with team and user assignments, and billable flags.

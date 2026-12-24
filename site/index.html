@@ -32,6 +32,7 @@
         <ul>
           <li><a href="#how-it-works">How it works</a></li>
           <li><a href="#features">Features</a></li>
+          <li><a href="#browser">In the browser</a></li>
           <li><a href="#self-hosting">Self-hosting</a></li>
           <li><a href="docs/">Docs</a></li>
           <li><a href="https://github.com/dvovna/logbook">GitHub</a></li>
@@ -275,18 +276,65 @@
     </div>
 
     <dl class="ledger">
-      <div><dt>Leave policies</dt><dd>A policy sets the vacation and bonus days per year and how many unused days carry over to the next year, which Logbook works out on its own. The company rules name one policy for everyone, and a team can keep its own instead. The year runs from each person's contract start date, or over the calendar year. Without a policy, Logbook records time off and checks no balance.</dd></div>
+      <div><dt>Leave policies</dt><dd>A policy sets the vacation and bonus days per year and how many unused days carry over to the next year, which Logbook works out on its own. The days come at once or a twelfth each month. The company rules name one policy for everyone, and a team can keep its own instead. The year runs from each person's contract start date, or over the calendar year. Without a policy, Logbook records time off and checks no balance.</dd></div>
       <div><dt>Holidays</dt><dd>Public holidays imported by country and region. Add your company's own days, or turn off the ones you work on. Working days skip weekends and holidays.</dd></div>
-      <div><dt>Approval levels</dt><dd>The team's managers first. The second level, such as HR, comes from the company rules unless the team keeps rules of its own. A level needs one approver or all of them, and when an approver is away, HR or an admin can approve for them.</dd></div>
+      <div><dt>Approval levels</dt><dd>The team's managers first. The second level, such as HR, comes from the company rules unless the team keeps rules of its own. A level needs one approver or all of them, and an approver on time off is skipped, so a request doesn't wait for their return.</dd></div>
       <div><dt>Roles</dt><dd>Admin, HR, manager, finance and member. Managers see their teams. Only admins and finance see rates and amounts.</dd></div>
-      <div><dt>Reminders</dt><dd>Every Monday from 09:00 UTC, people with drafts or rejected time from earlier weeks get a message saying how much and from which days.</dd></div>
+      <div><dt>Reminders</dt><dd>People with time they haven't sent, and approvers with requests or hours that wait for them, get a message from 09:00 UTC: every Monday, or as often as each of them chose.</dd></div>
       <div><dt>Who hasn't submitted</dt><dd>For a period of up to a year, the people who logged nothing or still have drafts or rejected time. Managers, HR, finance and admins can run it, and managers see their own teams.</dd></div>
       <div><dt>Time reports</dt><dd>Hours by client, project, person or team: billable, approved, and amounts for those allowed to see them. The report's entries come to you as a CSV file in a DM.</dd></div>
       <div><dt>Rates</dt><dd>An hourly rate per project, or a person's own rate on a project. One currency per workspace.</dd></div>
       <div><dt>Uninvoiced time</dt><dd>Per client, the approved billable hours that are in no snapshot yet, and the snapshots not marked invoiced.</dd></div>
-      <div><dt>Teams from a file</dt><dd>The bot sends a template with everyone's team and team lead. Fill it in, send it back as CSV or Excel, check the preview and apply it; Undo restores the teams for 7 days. Admins also load past vacations from a CSV when you move over from spreadsheets.</dd></div>
+      <div><dt>Teams from a file</dt><dd>The bot sends a template with everyone's team and team lead. Fill it in, send it back as CSV or Excel, check the preview and apply it; Undo restores the teams for 7 days. HR and admins bring in leave balances and past leave the same way when you move over from spreadsheets.</dd></div>
+      <div><dt>Receipts</dt><dd>People send a photo or PDF of a gym or lunch receipt to the bot. Finance accepts or rejects it, and downloads the month with its files.</dd></div>
+      <div><dt>Only hours</dt><dd>A company that needs no time off turns it off, and policies, balances and leave requests go away.</dd></div>
+      <div><dt>Export of everything</dt><dd>An admin takes the whole company's records out at any time, as spreadsheets in one ZIP, with the receipt files.</dd></div>
       <div><dt>New people</dt><dd>When someone joins Slack, HR gets a message asking which team they're on, and the first answer places them.</dd></div>
     </dl>
+  </div>
+</section>
+
+<section class="section" id="browser" aria-labelledby="browser-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="label">In the browser</p>
+      <h2 id="browser-title">Beside Slack, or without it</h2>
+      <p>The same records also open as pages in a browser. What someone does there shows in Slack, and the other way round.</p>
+    </div>
+
+    <div class="host">
+      <div>
+        <ul>
+          <li>Everyone asks for time off, fills in their week and sees who is away. Approvers decide on what waits for them.</li>
+          <li>HR and admins manage people, teams, policies and holidays.</li>
+          <li>People sign in with Slack, or with Google if the company uses Google Workspace. Nobody gets another password.</li>
+          <li>If your company leaves Slack, an admin with Google Workspace can keep Logbook with every record in it. Messages then come by email.</li>
+          <li>Reports, billing and receipts are in Slack only for now. The <a href="docs/admins/take-your-data/">export</a> holds them all.</li>
+        </ul>
+        <p class="step-note">Whoever runs the server turns the pages on.</p>
+        <div class="actions">
+          <a class="button" href="docs/everyone/on-the-web/">On the web</a>
+          <a class="button" href="docs/admins/without-slack/">Without Slack</a>
+        </div>
+      </div>
+      <figure class="sheet">
+        <figcaption>Who is away</figcaption>
+        <p class="sub">Design, as Anna sees it</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Who is away in Design, 15 to 19 June">
+          <table class="week away">
+            <thead>
+              <tr><td></td><th scope="col">Mon 15</th><th scope="col">Tue 16</th><th scope="col">Wed 17</th><th scope="col">Thu 18</th><th scope="col">Fri 19</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Anna (you)</th><td colspan="3"></td><td colspan="2"><span class="bar">Annual leave</span></td></tr>
+              <tr><th scope="row">Lea</th><td colspan="2"><span class="bar">Away</span></td><td colspan="3"></td></tr>
+              <tr><th scope="row">Mark</th><td colspan="4"></td><td><span class="bar">Away</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="step-note">Teammates see only that someone is away. Their manager and HR see why.</p>
+      </figure>
+    </div>
   </div>
 </section>
 
@@ -306,8 +354,6 @@
           <li>A server with Docker or Node 26 that Slack can reach over HTTPS.</li>
           <li>A Slack app created from the manifest in the repository.</li>
           <li>One deployment can serve several Slack workspaces, each with its own data, once the Slack app's public distribution is on.</li>
-          <li>An admin can <a href="docs/admins/take-your-data/">export everything as spreadsheets</a> at any time, so leaving Slack doesn't mean losing your records.</li>
-          <li>Logbook also runs in the browser, beside Slack or, for a company with Google Workspace, <a href="docs/admins/without-slack/">without it</a>. You turn that on.</li>
           <li>Uninstalling the app removes its token at once. The workspace's data is deleted 30 days later (you can change that), and installing again before then restores it.</li>
         </ul>
         <div class="actions">
@@ -319,7 +365,7 @@
       <pre class="terminal" aria-label="Running the Docker image"><span class="c"># .env from .env.example, which sets PORT=3000</span>
 docker run -d --name logbook --restart always \
   --env-file .env -p 3000:3000 \
-  ghcr.io/dvovna/logbook:0.2</pre>
+  ghcr.io/dvovna/logbook:0.11</pre>
     </div>
   </div>
 </section>

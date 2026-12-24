@@ -48,6 +48,23 @@ Find what you see, then its cause and what to do. Some fixes are for whoever run
 
 **What to do:** use the **Home** tab, `/log` or `/vacations`.
 
+## You can't sign in on the web
+
+| What you see | What it means and what to do |
+| --- | --- |
+| No **Open on the web** on Home, or "There is no such page" | The web is off on your server. Whoever runs it [turns it on](/logbook/docs/self-hosting/install/#turn-on-the-web). |
+| "Logbook doesn't know this account. Ask your admin." | You signed in with another account or to another Slack workspace, you are deactivated, or your Google email isn't the one under **People**. |
+| "This is a private Google account." | Google sign-in takes only accounts of a company's Google Workspace. |
+| "Someone else in Logbook uses this Google account." | It is connected to another person. An admin opens that person under **People** on the web and clicks **Disconnect**. |
+| "This sign-in is no longer valid. Start again." | It took more than 10 minutes, or began in another browser. Start again. |
+| Slack shows an error about `redirect_uri` | The Slack app lacks the web's redirect URL. See [Turn on the web](/logbook/docs/self-hosting/install/#turn-on-the-web). |
+
+## No emails in a workspace without Slack
+
+**Cause:** the server has no mail server set, or refuses it.
+
+**What to do:** what waits for you shows under **Approvals** on the web all the same. If you run Logbook, set `SMTP_URL` and `MAIL_FROM` and run `pnpm checkup`; the log says why a message failed.
+
 ## A CSV doesn't come with its message
 
 **What you see:** you asked for a CSV, or for a receipt's file or a month of receipts, and got "⚠️ I couldn't attach the file: Logbook doesn't have the permission to upload files in this workspace yet."
