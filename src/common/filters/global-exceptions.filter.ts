@@ -47,11 +47,26 @@ export class GlobalExceptionsFilter implements ExceptionFilter {
 
     // The caller learns a client error's own message; anything else may name
     // tables, queries or data, so it stays in the log.
+    this.answer(response, {
+      status,
+      path,
+      message: isClientError ? error.message : 'Internal server error',
+    });
+  }
+
+  protected answer(
+    response: Response,
+    {
+      status,
+      path,
+      message,
+    }: { status: number; path?: string; message: string },
+  ) {
     response.status(status).json({
       statusCode: status,
       timestamp: new Date().toISOString(),
       path,
-      error: isClientError ? error.message : 'Internal server error',
+      error: message,
     });
   }
 }

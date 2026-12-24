@@ -1,5 +1,6 @@
 import { Controller, Get, Logger, Query, Req, Res } from '@nestjs/common';
-import { randomBytes, timingSafeEqual } from 'crypto';
+import { randomBytes } from 'crypto';
+import { readCookie, sameSecret } from '@common/utils/cookies';
 import SlackOauthService from '@modules/slack/services/slack-oauth.service';
 import { Request, Response } from 'express';
 import { TeamSetupWorkflowService } from '@modules/team-setup/team-setup-workflow.service';
@@ -16,18 +17,6 @@ const FAILED_PAGE = '/install-failed.html';
 type FailureReason = 'canceled' | 'expired' | 'workspace' | 'failed';
 
 const failedPage = (reason: FailureReason) => `${FAILED_PAGE}?reason=${reason}`;
-
-const readCookie = (req: Request, name: string) =>
-  (req.headers.cookie ?? '')
-    .split(';')
-    .map((part) => part.trim().split('='))
-    .find(([key]) => key === name)?.[1];
-
-const sameState = (expected: string | undefined, actual: string | undefined) =>
-  !!expected &&
-  !!actual &&
-  expected.length === actual.length &&
-  timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
 
 // Installing goes through /install, which binds a random `state` to the
 // browser in a cookie. The redirect only accepts a code that comes back with
@@ -72,7 +61,7 @@ export default class SlackOauthController {
       return res.redirect(failedPage('canceled'));
     }
 
-    if (!sameState(expectedState, state)) {
+    if (!sameSecret(expectedState, state)) {
       this.logger.warn('OAuth redirect with a missing or wrong state');
 
       return res.redirect(failedPage('expired'));

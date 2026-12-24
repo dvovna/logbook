@@ -2,6 +2,7 @@ import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import { TimeReminder } from '@modules/users/enums/time-reminder.enum';
 import VacationType from '@common/enums/vacation-type.enum';
 import VacationRequestStatus from '@common/enums/vacation-status.enum';
+import UserRole from '@common/enums/user-role.enum';
 import { IOption } from '@common/types/option.interface';
 import { WorkflowStepStatus } from '@modules/request-workflows/types/request-workflow-step.interface';
 import { TimeEntryStatus } from 'src/time-entries/enums/time-entry-status.enum';
@@ -161,4 +162,12 @@ export const personLabel = (person: {
 export const ACCRUAL_LABELS: Record<Accrual, string> = {
   [Accrual.Yearly]: 'At the start of the year',
   [Accrual.Monthly]: 'Monthly',
+};
+
+export const ROLE_DISPLAY_NAME: Record<UserRole, string> = {
+  [UserRole.Admin]: 'Admin',
+  [UserRole.HR]: 'HR',
+  [UserRole.Manager]: 'Manager',
+  [UserRole.Finance]: 'Finance',
+  [UserRole.Member]: 'Member',
 };

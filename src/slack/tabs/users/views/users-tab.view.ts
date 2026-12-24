@@ -13,10 +13,8 @@ import { AnyBlock, Button, PlainTextOption } from '@slack/web-api';
 import ITeamViewModel from '@modules/teams/types/team.interface';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { ISearchResult } from '@common/types/pagination.types';
-import {
-  ROLE_DISPLAY_NAME,
-  ROLE_OPTIONS,
-} from '@modules/slack/tabs/users/views/options/use-role.options';
+import { ROLE_DISPLAY_NAME } from 'src/labels/labels';
+import { ROLE_OPTIONS } from '@modules/slack/tabs/users/views/options/use-role.options';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { PaginatedListView } from '@modules/slack/common/views/components/paginated-list.view';
 import {

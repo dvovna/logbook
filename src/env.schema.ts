@@ -40,6 +40,13 @@ export const envSchema = z.object({
   SLACK_SIGN_IN_SECRET: z.string().min(1),
   SLACK_REDIRECT_URI: z.string().url(),
 
+  // The web pages (/app) beside Slack, where people sign in with Slack. Off,
+  // there are none. The Slack app needs their redirect URL (the manifest).
+  WEB_ENABLED: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.stringbool().default(false),
+  ),
+
   // Encrypts the bot tokens stored in slack_teams: 32 random bytes, base64
   // (`openssl rand -base64 32`). Losing it means reinstalling the app in
   // every workspace.

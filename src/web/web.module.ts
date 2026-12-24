@@ -1,10 +1,26 @@
 import { Module } from '@nestjs/common';
+import { WebAddressModule } from '@common/services/web-address.module';
+import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
+import { TeamsModule } from '@modules/teams/teams.module';
+import { UsersModule } from '@modules/users/users.module';
+import { ApiClientsModule } from 'src/api-clients/api-clients.module';
+import { AccountController } from 'src/web/account/account.controller';
 import { WebSessionsRepository } from 'src/web/sessions/web-sessions.repository';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
+import { SignInController } from 'src/web/sign-in/sign-in.controller';
+import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
 
 // The web pages (/app), beside Slack: a UI of its own over the same domain
 // services. It imports nothing of src/slack.
 @Module({
-  providers: [WebSessionsRepository, WebSessionsService],
+  imports: [
+    WebAddressModule,
+    ApiClientsModule,
+    SlackTeamsModule,
+    TeamsModule,
+    UsersModule,
+  ],
+  controllers: [SignInController, AccountController],
+  providers: [WebSessionsRepository, WebSessionsService, SlackSignInService],
 })
 export class WebModule {}

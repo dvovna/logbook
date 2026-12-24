@@ -9,6 +9,7 @@ enum EnvironmentVariable {
   SlackRedirectUri = 'SLACK_REDIRECT_URI',
   SlackTokenEncryptionKey = 'SLACK_TOKEN_ENCRYPTION_KEY',
   AllowedSlackTeamIds = 'ALLOWED_SLACK_TEAM_IDS',
+  WebEnabled = 'WEB_ENABLED',
   MinYear = 'MIN_YEAR',
   MaxYear = 'MAX_YEAR',
   UninstalledDataRetentionDays = 'UNINSTALLED_DATA_RETENTION_DAYS',
