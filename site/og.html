@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- The source of og.png (1200×627, the link preview on LinkedIn and others).
-     Regenerate it after a change:
+     Regenerate it after a change, and raise ?v= of og:image in index.html:
+     LinkedIn and others keep the picture they saw at an address.
      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
        --hide-scrollbars --window-size=1200,627 --screenshot=site/og.png \
        --virtual-time-budget=5000 "http://localhost:4173/og.html" -->
@@ -15,7 +16,7 @@
     html, body { width: 1200px; height: 627px; overflow: hidden; }
     body { font-size: 20px; }
     .card { display: grid; grid-template-columns: 1fr 520px; gap: 64px; align-items: center; height: 100%; padding: 0 72px; border-top: 14px solid var(--ink); }
-    .card h1 { font-size: 66px; margin-top: 18px; }
+    .card h1 { font-size: 60px; margin-top: 18px; }
     .card .label { font-size: 15px; }
     .card .lead { margin-top: 24px; font-size: 22px; color: var(--ink-soft); }
     .card .sheet { padding: 24px 24px 34px; }
@@ -27,9 +28,9 @@
 <body>
   <div class="card">
     <div>
-      <p class="label label--accent">Logbook · a Slack app</p>
-      <h1>Time off and timesheets, kept in Slack.</h1>
-      <p class="lead">Open source. Runs on your own server.</p>
+      <p class="label label--accent">Logbook · open source</p>
+      <h1>Time off and timesheets, in Slack or the browser.</h1>
+      <p class="lead">Runs on your own server.</p>
     </div>
     <figure class="sheet">
       <figcaption>Week of 15 June</figcaption>
