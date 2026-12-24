@@ -813,6 +813,47 @@ code {
   margin-top: 2rem;
 }
 
+/* Who is away, in the browser */
+
+.host > *,
+.step {
+  min-width: 0;
+}
+
+.host .sheet {
+  align-self: start;
+}
+
+.away {
+  min-width: 24rem;
+  table-layout: fixed;
+}
+
+.away thead td {
+  width: 6.5rem;
+}
+
+.away thead th {
+  text-align: left;
+}
+
+.away tbody th {
+  white-space: nowrap;
+}
+
+.away .bar {
+  display: block;
+  overflow: hidden;
+  padding: 0.2rem 0.4rem;
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--white);
+  font-size: 0.75rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .terminal {
   align-self: start;
   margin: 0;
