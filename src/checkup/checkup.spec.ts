@@ -1,5 +1,5 @@
 import { checkApp, checkWeb } from 'src/checkup/app.check';
-import { ICheckResult } from 'src/checkup/check.types';
+import { EnvVars, ICheckResult } from 'src/checkup/check.types';
 import { failed, groupsOf, report, runCheckup } from 'src/checkup/checkup';
 import { checkDatabase, Query } from 'src/checkup/database.check';
 import { appDomainOf, checkEnv } from 'src/checkup/env.check';
@@ -75,6 +75,24 @@ describe('checkEnv', () => {
   });
 });
 
+describe('checkEnv on variables that need another', () => {
+  const GOOGLE = { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' };
+  const warnings = (env: EnvVars) =>
+    checkEnv({ ...ENV, ...env })
+      .filter(({ status }) => status === 'warn')
+      .map(({ name }) => name);
+
+  it.each<[EnvVars, string[]]>([
+    [{ GOOGLE_CLIENT_ID: 'id' }, ['GOOGLE_CLIENT_SECRET']],
+    [{ MAIL_FROM: 'logbook@example.com' }, ['SMTP_URL']],
+    [{ WEB_SIGN_UP: 'true', ...GOOGLE }, ['WEB_SIGN_UP']],
+    [{ WEB_SIGN_UP: 'true', WEB_ENABLED: 'true', ...GOOGLE }, []],
+    [GOOGLE, []],
+  ])('%j', (env, names) => {
+    expect(warnings(env)).toEqual(names);
+  });
+});
+
 describe('checkEnv on TLS to the database', () => {
   it.each([
     ['pooler.example.com', true],
@@ -96,7 +114,13 @@ describe('checkDatabase', () => {
   const database = (
     overrides: Partial<
       Record<
-        'history' | 'versions' | 'roles' | 'noRls' | 'grants' | 'functions',
+        | 'withoutSlack'
+        | 'history'
+        | 'versions'
+        | 'roles'
+        | 'noRls'
+        | 'grants'
+        | 'functions',
         unknown[]
       >
     > = {},
@@ -108,23 +132,28 @@ describe('checkDatabase', () => {
       noRls: [],
       grants: [],
       functions: [],
+      withoutSlack: [{ count: 0 }],
       ...overrides,
     };
     const query: Query = (sql) =>
       Promise.resolve(
-        (sql.includes('to_regclass')
-          ? rows.history
-          : sql.includes('schema_migrations')
-            ? rows.versions
-            : sql.includes('pg_roles')
-              ? rows.roles
-              : sql.includes('relrowsecurity')
-                ? rows.noRls
-                : sql.includes('role_table_grants')
-                  ? rows.grants
-                  : sql.includes('pg_proc')
-                    ? rows.functions
-                    : [{ one: 1 }]) as Record<string, unknown>[],
+        (sql.includes("column_name = 'keep_without_slack'")
+          ? [{ known: true }]
+          : sql.includes('keep_without_slack')
+            ? rows.withoutSlack
+            : sql.includes('to_regclass')
+              ? rows.history
+              : sql.includes('schema_migrations')
+                ? rows.versions
+                : sql.includes('pg_roles')
+                  ? rows.roles
+                  : sql.includes('relrowsecurity')
+                    ? rows.noRls
+                    : sql.includes('role_table_grants')
+                      ? rows.grants
+                      : sql.includes('pg_proc')
+                        ? rows.functions
+                        : [{ one: 1 }]) as Record<string, unknown>[],
       );
     const close = jest.fn().mockResolvedValue(undefined);
 
@@ -188,6 +217,20 @@ describe('checkDatabase', () => {
 
     expect((await checkDatabase(connect, clock(1)))[2].status).toBe('skip');
   });
+
+  it.each([
+    [false, 'fail', '2, and nobody can sign in to them'],
+    [true, 'ok', '2, signing in with Google'],
+  ])(
+    'looks at workspaces without Slack, with Google %s',
+    async (googleOn, status, detail) => {
+      const { connect } = database({ withoutSlack: [{ count: 2 }] });
+
+      expect(await checkDatabase(connect, clock(1), googleOn)).toContainEqual(
+        expect.objectContaining({ status, detail }),
+      );
+    },
+  );
 
   it('warns about a database far away', async () => {
     const { connect } = database();

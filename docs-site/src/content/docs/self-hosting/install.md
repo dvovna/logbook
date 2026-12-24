@@ -135,6 +135,22 @@ People can also see their time off, their hours and who is away [in a browser](/
 
 The pages are public addresses, but show nothing without signing in with Slack. Know before you turn it on: everyone sees a calendar of their team, with teammates' approved time off as "Away", without its type and without sick leave. Slack has no such screen. Managers, HR and admins see there what they see in Slack.
 
+## Google sign-in
+
+With it people can sign in on the web with their company's Google account, and a company can [leave Slack](/logbook/docs/admins/without-slack/) and keep Logbook. Each workspace turns it on for its own domain, so nothing changes for the others.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and its OAuth consent screen: audience **External**, scopes `openid` and `email` only. Publish it; these scopes need no review by Google.
+2. Create an OAuth client of the type **Web application** with the redirect URI `https://<your-domain>/app/sign-in/google/callback`.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and restart Logbook.
+4. For emails to workspaces without Slack, set `SMTP_URL` and `MAIL_FROM`.
+5. Run `pnpm checkup`.
+
+`WEB_SIGN_UP=true` also lets companies start on your server without Slack. Leave it off unless you mean to serve strangers.
+
+:::caution
+Once a workspace has left Slack, Google is its people's only way in. Don't take the client away again: `pnpm checkup` and the log at the start say when that locks someone out. Logbook deletes no such workspace while Google sign-in is off.
+:::
+
 ## An app created from an older manifest
 
 `files:write` came after the first installs: Logbook sends files with it (the CSV exports, a receipt's file and a month's receipts). If your Slack app was created from an older manifest:

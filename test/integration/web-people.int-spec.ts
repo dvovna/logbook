@@ -1,3 +1,4 @@
+import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
 import UserRole from '@common/enums/user-role.enum';
 import { Tables } from '@common/types/database.types';
 import { createTestApp, ITestApp } from './support/test-app';

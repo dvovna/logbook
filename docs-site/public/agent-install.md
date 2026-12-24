@@ -168,6 +168,8 @@ If it didn't work, read the logs (`fly logs`, `docker logs logbook`) for what re
 
 Logbook can also show people their time off, their hours and who is away in a browser. Ask whether they want it; it is off otherwise. If yes: set `WEB_ENABLED=true` where the other variables are, restart, and run `pnpm checkup app`: "Logbook on the web" should pass. The Slack app made from the manifest already has the redirect URL.
 
+Signing in with Google, for a company that may leave Slack, needs an OAuth client that the person creates in the Google Cloud console: https://dvovna.github.io/logbook/docs/self-hosting/install/#google-sign-in. The person puts `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` into the configuration, not into this chat. Leave `WEB_SIGN_UP` off unless they ask to serve other companies.
+
 ## 9. Tell the person what you did
 
 Finish with a short report, without any secret in it:

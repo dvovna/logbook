@@ -104,6 +104,10 @@ export class SlackTeamsService implements OnApplicationBootstrap {
     });
   }
 
+  public countWithoutSlack(): Promise<number> {
+    return this.slackTeamsRepository.countWithoutSlack();
+  }
+
   // A reinstall: Slack gives the workspace a new token, and its name may have
   // changed. A workspace that was uninstalled is back, with its data.
   public async updateInstall(

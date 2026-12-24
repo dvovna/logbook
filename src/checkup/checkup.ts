@@ -6,7 +6,7 @@ import {
   ICheckResult,
 } from 'src/checkup/check.types';
 import { checkDatabase, Query } from 'src/checkup/database.check';
-import { appDomainOf, checkEnv } from 'src/checkup/env.check';
+import { appDomainOf, checkEnv, googleOnIn } from 'src/checkup/env.check';
 import { checkSlackApp } from 'src/checkup/slack.check';
 
 export const USAGE = `Usage: pnpm checkup [${CHECK_GROUPS.join('] [')}]\nWith no names, every check runs.`;
@@ -49,7 +49,11 @@ export async function runCheckup(
     env: () => Promise.resolve(checkEnv(env)),
     database: () =>
       env.DATABASE_URL
-        ? checkDatabase(() => connect(env.DATABASE_URL!))
+        ? checkDatabase(
+            () => connect(env.DATABASE_URL!),
+            undefined,
+            googleOnIn(env),
+          )
         : Promise.resolve([
             {
               name: 'Database',

@@ -229,6 +229,20 @@ export class SlackTeamsRepository extends BaseRepository<
     return this.mapToViewModel(workspace);
   }
 
+  // How many work on the web without Slack.
+  public countWithoutSlack(): Promise<number> {
+    return this.failingWith('Failed to count the workspaces', async () => {
+      const { count } = await this.db
+        .selectFrom('slack_teams')
+        .select((eb) => eb.fn.countAll<number>().as('count'))
+        .where('uninstalled_at', 'is not', null)
+        .where('keep_without_slack', '=', true)
+        .executeTakeFirstOrThrow();
+
+      return Number(count);
+    });
+  }
+
   // Workspaces whose token is still stored in plain text.
   public async findPlainTextTokens(): Promise<IStoredToken[]> {
     const rows = await this.failingWith('Failed to read the bot tokens', () =>

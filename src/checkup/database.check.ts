@@ -147,10 +147,50 @@ async function checkLatency(
       };
 }
 
+// People of a workspace without Slack have no way in but Google.
+async function checkWithoutSlack(
+  query: Query,
+  googleOn: boolean,
+): Promise<ICheckResult[]> {
+  const name = 'Workspaces without Slack';
+  const [{ known }] = await query(
+    "select exists (select from information_schema.columns where table_schema = 'public' and table_name = 'slack_teams' and column_name = 'keep_without_slack') as known",
+  );
+
+  // The migrations' check says what is missing.
+  if (!known) {
+    return [];
+  }
+
+  const [{ count }] = await query(
+    'select count(*)::int as count from public.slack_teams where uninstalled_at is not null and keep_without_slack',
+  );
+
+  if (!count) {
+    return [];
+  }
+
+  return [
+    googleOn
+      ? {
+          name,
+          status: 'ok',
+          detail: `${String(count)}, signing in with Google`,
+        }
+      : {
+          name,
+          status: 'fail',
+          detail: `${String(count)}, and nobody can sign in to them`,
+          fix: 'Turn Google sign-in on: WEB_ENABLED=true, GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET',
+        },
+  ];
+}
+
 // `connect` opens the connection and gives a way to query and to close it.
 export async function checkDatabase(
   connect: () => Promise<{ query: Query; close: () => Promise<void> }>,
   now: () => number = () => performance.now(),
+  googleOn = false,
 ): Promise<ICheckResult[]> {
   let connection: Awaited<ReturnType<typeof connect>>;
 
@@ -172,6 +212,7 @@ export async function checkDatabase(
       { name: 'Database', status: 'ok', detail: 'connected' },
       await checkMigrations(connection.query),
       await checkApiAccess(connection.query),
+      ...(await checkWithoutSlack(connection.query, googleOn)),
       await checkLatency(connection.query, now),
     ];
   } finally {

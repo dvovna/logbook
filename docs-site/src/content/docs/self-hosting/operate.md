@@ -135,6 +135,24 @@ When a workspace uninstalls the app:
 
 With `UNINSTALLED_DATA_RETENTION_DAYS=0` the data is deleted when the app is uninstalled.
 
+A workspace whose admin chose to [keep the data](/logbook/docs/admins/without-slack/) isn't deleted then. It goes on on the web, until its admin deletes it or nobody signed in for 365 days.
+
+### A workspace nobody can manage
+
+When the only admin of a workspace without Slack is gone, nobody in it can make another. On the server, after making sure who asks:
+
+```bash
+pnpm workspace:manage make-admin --team T0123ABCD --email ann@example.com
+```
+
+To delete a workspace that asks you to, with its name to be sure:
+
+```bash
+pnpm workspace:manage delete --team T0123ABCD --name "Acme"
+```
+
+In the Docker image: `docker exec logbook node dist/workspace.js` with the same arguments. A workspace that started without Slack has an ID that begins with `W`, in the column `slack_id` of `slack_teams`.
+
 ### Export a workspace
 
 An admin exports everything from Slack: see [Take your data with you](/logbook/docs/admins/take-your-data/). For a workspace that has uninstalled the app and isn't deleted yet, or one with too much data for Slack, make the same export on the server:

@@ -7,6 +7,10 @@ sidebar:
 
 Logbook writes to people in their conversation with it (its **Messages** tab in Slack). These are all the messages it sends, and nobody can turn them off.
 
+In a workspace [without Slack](/logbook/docs/admins/without-slack/) the same messages come by email, without buttons and with a link to the web, if the server has a mail server. Files don't: they are downloads on the web.
+
+When an admin changes on the web what happens to the data without Slack, every admin gets a message: that removing Logbook from Slack now keeps everything, or deletes it.
+
 A message that waits for a decision changes in place once the decision is made, so the buttons go away and the message says who decided.
 
 ## Time off

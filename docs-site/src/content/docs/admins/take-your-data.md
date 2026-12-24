@@ -49,6 +49,8 @@ If there are more receipt files than Logbook can send in Slack (about 1 GB), onl
 
 Logbook works in Slack, but your records aren't kept there. They are in the database of whoever runs your Logbook server.
 
+If your company has Google Workspace, you can go on with Logbook and all your records in the browser: see [Without Slack](/logbook/docs/admins/without-slack/). To stop using Logbook instead:
+
 1. Export everything **before** you uninstall Logbook: afterwards it can't send you messages.
 2. Uninstall the app. The data stays for 30 days, unless whoever runs the server chose another period, and is then deleted for good.
 
