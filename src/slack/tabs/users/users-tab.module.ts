@@ -13,6 +13,13 @@ import { UserVacationUsageModalView } from '@modules/slack/tabs/users/views/user
 import { LeaveFileSlackModule } from '@modules/slack/leave-file/leave-file-slack.module';
 import { VacationRequestsModule } from '@modules/vacation-requests/vacation-requests.module';
 
+import { ReceiptsModule } from '@modules/receipts/receipts.module';
+import { WorkspaceExportModule } from 'src/workspace-export/workspace-export.module';
+import { ExportEverythingFormSubmitHandler } from '@modules/slack/tabs/users/handlers/export-everything-form-submit.handler';
+import { ExportEverythingFormParser } from '@modules/slack/tabs/users/parsers/export-everything-form.parser';
+import { WorkspaceExportDmService } from '@modules/slack/tabs/users/services/workspace-export-dm.service';
+import { ExportEverythingModalView } from '@modules/slack/tabs/users/views/export-everything-modal.view';
+
 @Module({
   imports: [
     UsersModule,
@@ -20,6 +27,8 @@ import { VacationRequestsModule } from '@modules/vacation-requests/vacation-requ
     SlackCommonModule,
     VacationRequestsModule,
     LeaveFileSlackModule,
+    WorkspaceExportModule,
+    ReceiptsModule,
   ],
   providers: [
     UsersTabService,
@@ -31,6 +40,10 @@ import { VacationRequestsModule } from '@modules/vacation-requests/vacation-requ
     UserVacationUsageModalView,
     UsersTabView,
     UsersTabActionHandler,
+    ExportEverythingModalView,
+    ExportEverythingFormParser,
+    ExportEverythingFormSubmitHandler,
+    WorkspaceExportDmService,
   ],
   exports: [UsersTabService],
 })

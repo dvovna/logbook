@@ -22,6 +22,7 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import ITeamViewModel from '@modules/teams/types/team.interface';
 import { VacationsUsageService } from '@modules/vacation-requests/services/vacation-usage.service';
 import { UserVacationUsageModalView } from '@modules/slack/tabs/users/views/user-vacation-usage-modal.view';
+import { ExportEverythingModalView } from '@modules/slack/tabs/users/views/export-everything-modal.view';
 import { IOption } from '@common/types/option.interface';
 
 export interface IGetUsersTabViewParams extends IPublishBaseParams {
@@ -38,6 +39,7 @@ export enum UsersTabModalName {
   ViewVacationUsage = 'ViewVacationUsage',
   EditUser = 'EditUser',
   ChangeUserStatus = 'ChangeUserStatus',
+  ExportEverything = 'ExportEverything',
 }
 
 type UsersTabModalViewResolversMapType = {
@@ -58,6 +60,7 @@ export class UsersTabService extends BaseTabService<
     private readonly confirmationModalView: ConfirmationModalView,
     private readonly vacationsUsageService: VacationsUsageService,
     private readonly leaveBalancesService: LeaveBalancesService,
+    private readonly exportEverythingModalView: ExportEverythingModalView,
   ) {
     super(TabId.Users, {
       [UsersTabModalName.ViewVacationUsage]: async (params) =>
@@ -66,6 +69,13 @@ export class UsersTabService extends BaseTabService<
         await this.getEditUserModalView(params),
       [UsersTabModalName.ChangeUserStatus]: async (params) =>
         await this.getChangeUserStatusModalView(params),
+      [UsersTabModalName.ExportEverything]: ({ errorMessage, pageMetadata }) =>
+        Promise.resolve(
+          this.exportEverythingModalView.getView(
+            { errorMessage },
+            { pageMetadata },
+          ),
+        ),
     });
   }
 

@@ -26,6 +26,7 @@ import { withMenuAction } from '@modules/slack/common/utils/slack-menu.utils';
 import { TabNavigationService } from '@modules/slack/common/services/tab-navigation.service';
 import { BaseTabActionHandler } from '@modules/slack/common/handlers/base-tab-action.handler';
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
+import UserRole from '@common/enums/user-role.enum';
 import { ADMIN_AND_HR_ROLES } from '@common/constants/role-groups';
 import { runInBackground } from '@common/utils/run-in-background';
 import { LeaveFileDmService } from '@modules/slack/leave-file/services/leave-file-dm.service';
@@ -76,6 +77,7 @@ export default class UsersTabActionHandler extends BaseTabActionHandler {
       [UsersTabViewActionId.IncludeInactive]: this.handleIncludeInactiveFilter,
       [UsersTabViewActionId.ResetFilters]: withResetFilters(this.updateTab),
       [UsersTabViewActionId.ImportLeave]: this.sendLeaveTemplates,
+      [UsersTabViewActionId.ExportEverything]: this.openExportForm,
     };
   }
 
@@ -93,6 +95,22 @@ export default class UsersTabActionHandler extends BaseTabActionHandler {
 
     runInBackground(this.logger, 'send the leave file templates', () =>
       this.leaveFileDmService.sendTemplates(user),
+    );
+  };
+
+  // As above; the form's own handler and the export check it again.
+  private openExportForm = async (
+    payload: ISlackInteractionPayload,
+    user: IUserViewModel,
+  ) => {
+    if (user.role !== UserRole.Admin) {
+      return;
+    }
+
+    await this.usersTabService.openModal(
+      payload.trigger_id || user.slack_id,
+      UsersTabModalName.ExportEverything,
+      { userId: user.id, user, pageMetadata: payload.view.private_metadata },
     );
   };
 
