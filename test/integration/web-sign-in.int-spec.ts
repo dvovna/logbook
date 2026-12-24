@@ -180,6 +180,42 @@ describe('Signing in on the web', () => {
       expect(client.cookies.has(SESSION)).toBe(false);
     });
 
+    it('with a made-up code, as an old sign-in and no failure of ours', async () => {
+      const client = new WebClient(t);
+      const { state } = await client.goToSlack();
+      const response = await client.get(callback({ code: 'junk', state }));
+
+      expect(response.status).toBe(400);
+      expect(response.text).toContain('This sign-in is no longer valid.');
+
+      const other = new WebClient(t);
+
+      await other.goToSlack();
+      expect(
+        (await other.get(callback({ code: 'junk', state: 'é'.repeat(48) })))
+          .status,
+      ).toBe(400);
+    });
+
+    it('at once while Slack limits it, so that nobody waits in a queue', async () => {
+      const client = new WebClient(t);
+      const { state } = await client.goToSlack();
+
+      t.slackApi.signInRetryAfter = 30;
+
+      const since = t.slackApi.mark();
+      const response = await client.get(callback({ code: 'junk', state }));
+
+      t.slackApi.signInRetryAfter = null;
+
+      expect(response.status).toBe(429);
+      expect(response.text).toContain('Slack is busy. Try again in a minute.');
+      expect(
+        t.slackApi.callsWith(undefined, 'openid.connect.token', { since }),
+      ).toHaveLength(1);
+      expect((await new WebClient(t).signIn(workspace, ann)).status).toBe(303);
+    });
+
     it('when the person changed their mind', async () => {
       const client = new WebClient(t);
       const { state } = await client.goToSlack();
@@ -233,6 +269,20 @@ describe('Signing in on the web', () => {
 
     expect(response.status).toBe(404);
     expect(response.text).toContain('There is no such page');
+  });
+
+  it('tells browsers not to frame or guess, and not what it runs on', async () => {
+    for (const path of ['/app/sign-in', '/health', '/app/nope']) {
+      const { headers } = await new WebClient(t).get(path);
+
+      expect(headers).toMatchObject({
+        'x-frame-options': 'DENY',
+        'x-content-type-options': 'nosniff',
+      });
+      expect(headers).not.toHaveProperty('x-powered-by');
+      // Only where the server is reached over HTTPS.
+      expect(headers).not.toHaveProperty('strict-transport-security');
+    }
   });
 
   it('is nowhere while the web is off', async () => {

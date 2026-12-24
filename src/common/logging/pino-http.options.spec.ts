@@ -43,6 +43,21 @@ describe('pinoHttpOptions', () => {
     });
   });
 
+  it('logs no sign-in secrets of a redirect or of where it came from', () => {
+    const { serializers } = pinoHttpOptions({ LOG_LEVEL: 'info' });
+    const { req, res } = serializers as unknown as Record<
+      string,
+      (value: object) => unknown
+    >;
+
+    expect(
+      res({ headers: { location: 'https://slack.com/a?state=s&nonce=n' } }),
+    ).toEqual({ headers: { location: 'https://slack.com/a' } });
+    expect(
+      req({ url: '/app.css', headers: { referer: 'https://x/app/cb?code=c' } }),
+    ).toMatchObject({ headers: { referer: 'https://x/app/cb' } });
+  });
+
   it('gives every request its own id, and keeps /health out of the log', () => {
     const { genReqId, autoLogging } = pinoHttpOptions({ LOG_LEVEL: 'info' });
     const idOf = genReqId as () => string;

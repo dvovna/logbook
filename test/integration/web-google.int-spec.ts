@@ -183,6 +183,34 @@ describe('Signing in with Google', () => {
     ).toBe(400);
   });
 
+  it('doesn’t let a choice outlive the account’s disconnecting', async () => {
+    const second = await t.createWorkspace();
+    const sub = randomUUID();
+
+    await giveDomain(second);
+    await second.addUser({ email: `ann@${domain}` });
+
+    const client = new WebClient(t);
+
+    await client.google({ sub, email: `ann@${domain}` });
+    // An admin corrects the address meanwhile.
+    await t.db
+      .updateTable('users')
+      .set({ email: `ann.right@${domain}` })
+      .where('id', '=', ann.id)
+      .execute();
+
+    expect(
+      (
+        await client.post('/app/sign-in/google/choose', {
+          workspace: workspace.id,
+        })
+      ).status,
+    ).toBe(400);
+    expect(await whoAmI(client)).toBeNull();
+    expect(await workspace.rows('user_identities')).toEqual([]);
+  });
+
   describe('connecting an account', () => {
     const connect = (
       client: WebClient,

@@ -183,6 +183,25 @@ describe('The export on the web', () => {
     expect((await client.get(DATA)).status).toBe(404);
   });
 
+  it('does not keep another workspace waiting', async () => {
+    const other = await t.createWorkspace();
+    const theirs = await signedIn(
+      t,
+      other,
+      await other.addUser({ role: UserRole.Admin }),
+    );
+    const goOn = holdExport();
+    const { req, closed } = await openDownload();
+
+    jest.restoreAllMocks();
+    expect((await theirs.post(DATA)).status).toBe(200);
+    expect((await client.post(DATA)).status).toBe(409);
+
+    req.destroy();
+    await closed;
+    goOn();
+  });
+
   it('makes one at a time, and frees the place of one that was left', async () => {
     const goOn = holdExport();
     const { req, closed } = await openDownload();

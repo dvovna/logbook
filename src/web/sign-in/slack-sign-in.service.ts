@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  HttpException,
+  HttpStatus,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
 import EnvironmentVariable from '@common/enums/environment-variable.enum';
@@ -6,7 +12,11 @@ import { WebAddressService } from '@common/services/web-address.service';
 import { runInBackground } from '@common/utils/run-in-background';
 import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
-import SlackApiClient from 'src/api-clients/third-party/slack-api.client';
+import SlackApiClient, {
+  slackErrorOf,
+} from 'src/api-clients/third-party/slack-api.client';
+import { retryAfterOf } from 'src/api-clients/third-party/slack-rate-limits';
+import { ConcurrencyLimit } from '@common/utils/concurrency-limit';
 import {
   claimsIn,
   isExpired,
@@ -28,16 +38,15 @@ const claimsSchema = z.object({
   'https://slack.com/user_id': z.string(),
 });
 
-interface IOpenidAnswer {
-  access_token?: string;
-  id_token: string;
-}
-
 // Sign in with Slack (OpenID Connect). A flow of its own, apart from the
 // install's: Slack refuses these scopes together with others.
+const TRY_LATER = 'Slack is busy. Try again in a minute.';
+
 @Injectable()
 export class SlackSignInService {
   private readonly logger = new Logger(SlackSignInService.name);
+  // Asked of Slack at once, for everybody.
+  private readonly exchanges = new ConcurrencyLimit(5);
 
   public constructor(
     private readonly slackApiClient: SlackApiClient,
@@ -68,18 +77,7 @@ export class SlackSignInService {
     code: string,
     nonce: string,
   ): Promise<IUserViewModel | null> {
-    const answer = await this.slackApiClient.makeCall<IOpenidAnswer>(
-      'openid.connect.token',
-      {
-        code,
-        client_id: this.clientId,
-        client_secret: this.config.getOrThrow<string>(
-          EnvironmentVariable.SlackClientSecret,
-        ),
-        redirect_uri: this.redirectUri,
-        grant_type: 'authorization_code',
-      },
-    );
+    const answer = await this.exchange(code);
 
     this.giveBack(answer.access_token);
 
@@ -90,6 +88,40 @@ export class SlackSignInService {
     );
 
     return user;
+  }
+
+  private async exchange(code: string) {
+    const release = this.exchanges.tryAcquire();
+
+    if (!release) {
+      throw new HttpException(TRY_LATER, HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    try {
+      return await this.slackApiClient.exchangeSignInCode({
+        code,
+        client_id: this.clientId,
+        client_secret: this.config.getOrThrow<string>(
+          EnvironmentVariable.SlackClientSecret,
+        ),
+        redirect_uri: this.redirectUri,
+      });
+    } catch (error) {
+      if (retryAfterOf(error) !== undefined) {
+        throw new HttpException(TRY_LATER, HttpStatus.TOO_MANY_REQUESTS);
+      }
+
+      // Slack's word on a code that is made up, used or old.
+      if (
+        ['invalid_code', 'code_already_used'].includes(slackErrorOf(error)!)
+      ) {
+        throw new BadRequestException(SIGN_IN_EXPIRED);
+      }
+
+      throw error;
+    } finally {
+      release();
+    }
   }
 
   private claimsOf(idToken: string, nonce: string) {

@@ -45,11 +45,6 @@ const CHOICE_COOKIE = '__Host-logbook_choice';
 const PRIVATE_ACCOUNT =
   'This is a private Google account. Choose the one of your company.';
 
-interface IChoice {
-  subject: string;
-  people: Pick<IGooglePerson, 'userId' | 'slackTeamId'>[];
-}
-
 @PublicPages('app/sign-in/google')
 export class GoogleController {
   public constructor(
@@ -149,18 +144,20 @@ export class GoogleController {
   ) {
     this.assertOn();
 
-    const choice = this.cookies.read<IChoice>(req, CHOICE_COOKIE);
-    const person = choice?.people.find(
+    const account = this.cookies.read<IGoogleAccount>(req, CHOICE_COOKIE);
+    // Asked again: an admin may have disconnected the account meanwhile.
+    const people = account ? await this.accounts.findPeople(account) : [];
+    const person = people.find(
       ({ slackTeamId }) => slackTeamId === body?.workspace,
     );
 
     this.cookies.clear(res, CHOICE_COOKIE);
 
-    if (!choice || !person) {
+    if (!account || !person) {
       throw new BadRequestException(SIGN_IN_EXPIRED);
     }
 
-    return this.enterAs(person, choice.subject, res);
+    return this.enterAs(person, account.subject, res);
   }
 
   private assertOn() {
@@ -205,15 +202,7 @@ export class GoogleController {
       return this.enterAs(people[0], account.subject, res);
     }
 
-    const choice: IChoice = {
-      subject: account.subject,
-      people: people.map(({ userId, slackTeamId }) => ({
-        userId,
-        slackTeamId,
-      })),
-    };
-
-    this.cookies.set(res, CHOICE_COOKIE, choice);
+    this.cookies.set(res, CHOICE_COOKIE, account);
 
     return res.type('html').send(
       messagePage({

@@ -64,7 +64,17 @@ export const TOKEN_REFRESH_CALL_OPTIONS: WebClientOptions = {
   timeout: 4_000,
 };
 
+// The code of somebody who signs in on the web, while their browser waits.
+// Anyone can send a made-up one: a rate limit fails it at once, so that no
+// queue of them builds up in front of the real ones.
+export const SIGN_IN_CALL_OPTIONS: WebClientOptions = {
+  retryConfig: { retries: 0 },
+  rejectRateLimitedCalls: true,
+  timeout: 6_000,
+};
+
 const CALL_OPTIONS_OF_KIND = {
+  signIn: SIGN_IN_CALL_OPTIONS,
   interactive: INTERACTIVE_CALL_OPTIONS,
   tokenRefresh: TOKEN_REFRESH_CALL_OPTIONS,
   other: CALL_OPTIONS,
@@ -379,6 +389,21 @@ export default class SlackApiClient {
     }
 
     return result;
+  }
+
+  // openid.connect.token: whom a sign-in code is for.
+  public async exchangeSignInCode(params: {
+    code: string;
+    client_id: string;
+    client_secret: string;
+    redirect_uri: string;
+  }): Promise<{ id_token: string; access_token?: string }> {
+    const answer = await this.getClient(undefined, 'signIn').apiCall(
+      'openid.connect.token',
+      { ...params, grant_type: 'authorization_code' },
+    );
+
+    return answer as unknown as { id_token: string; access_token?: string };
   }
 
   public async makeCall<ResponseData>(

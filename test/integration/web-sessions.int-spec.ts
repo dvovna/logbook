@@ -1,6 +1,8 @@
 import UserRole from '@common/enums/user-role.enum';
 import { Tables } from '@common/types/database.types';
 import { IUserViewModel } from '@modules/users/types/user.interface';
+import { UsersService } from '@modules/users/services/users.service';
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { travelTo } from './support/clock';
 import { createTestApp, ITestApp } from './support/test-app';
@@ -73,6 +75,70 @@ describe('Web sessions', () => {
     travelTo('2020-06-25');
     await sessions().deleteExpired();
     expect(await workspace.rows('web_sessions')).toEqual([]);
+  });
+
+  it('stays ended for someone active again, whoever deactivated them', async () => {
+    const token = await signIn();
+    const other = await workspace.addUser();
+    const theirs = await signIn(other);
+    const users = t.app.get(UsersService);
+    const set = (isActive: boolean) =>
+      users.update(
+        { id: ann.id, slackTeamId: workspace.id, includeInactive: true },
+        { isActive },
+      );
+
+    await set(false);
+    await set(true);
+    expect(await sessions().find(token)).toBeNull();
+
+    const again = await signIn();
+
+    // A deleted Slack account.
+    await users.refreshProfile({
+      slackId: ann.slack_id,
+      slackTeamId: workspace.id,
+      name: 'Ann',
+      isActive: false,
+    });
+    await set(true);
+    expect(await sessions().find(again)).toBeNull();
+    expect(await sessions().find(theirs)).not.toBeNull();
+  });
+
+  it('stays while someone only loses a role', async () => {
+    await change({ role: UserRole.Manager });
+
+    const token = await signIn();
+
+    await t.app
+      .get(UsersService)
+      .update(
+        { id: ann.id, slackTeamId: workspace.id },
+        { role: UserRole.Member },
+      );
+    expect(await sessions().find(token)).not.toBeNull();
+  });
+
+  it('is over with an uninstall, unless the workspace goes on', async () => {
+    const token = await signIn();
+    const teams = t.app.get(SlackTeamsService);
+    const reinstall = () =>
+      t.db
+        .updateTable('slack_teams')
+        .set({ uninstalled_at: null })
+        .where('id', '=', workspace.id)
+        .execute();
+
+    await teams.markUninstalled(workspace.id);
+    await reinstall();
+    expect(await sessions().find(token)).toBeNull();
+
+    const kept = await signIn();
+
+    await workspace.keepWithoutSlack();
+    await teams.markUninstalled(workspace.id);
+    expect(await sessions().find(kept)).not.toBeNull();
   });
 
   it('ends for someone deactivated, who gets no new one', async () => {

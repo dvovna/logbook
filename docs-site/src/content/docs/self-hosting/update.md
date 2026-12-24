@@ -32,6 +32,7 @@ Every release has a section in [CHANGELOG.md](https://github.com/dvovna/logbook/
 | 0.9.3 | None for a database on Supabase: only the new image. A database on another network that takes no TLS needs `?sslmode=disable` at the end of `DATABASE_URL` first. |
 | 0.10.0 | One database migration. |
 | 0.11.0 | Two database migrations. Optional, to turn [the web](/logbook/docs/self-hosting/install/#turn-on-the-web) on: the Slack app manifest again (a redirect URL, no new scope); no new install. |
+| 0.11.1 | None: only the new image. |
 
 When you skip releases, take the steps of every release in between. The migrations of all of them apply in one push.
 
@@ -41,7 +42,7 @@ When you skip releases, take the steps of every release in between. The migratio
 2. Check out the new release's tag in your copy of the source, and install its tools:
    ```bash
    git fetch --tags
-   git checkout v0.11.0
+   git checkout v0.11.1
    pnpm install
    ```
    Use the tag of the version you update to.

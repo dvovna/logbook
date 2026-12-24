@@ -268,7 +268,7 @@ export class RequestWorkflowService {
       await this.workflowStepProcessorService.updateStepMessages(decidedSteps);
 
       // Someone else decided it in the meantime.
-      if (!decidedSteps.some(({ id }) => id === stepId)) {
+      if (!decidedSteps.some(({ id }) => id === step.id)) {
         return;
       }
 
@@ -419,7 +419,7 @@ export class RequestWorkflowService {
       await this.workflowStepProcessorService.updateStepMessages(rejectedSteps);
 
       // Someone else decided it in the meantime.
-      if (!rejectedSteps.some(({ id }) => id === stepId)) {
+      if (!rejectedSteps.some(({ id }) => id === step.id)) {
         return;
       }
 

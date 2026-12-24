@@ -134,6 +134,7 @@ export class SlackTeamsService implements OnApplicationBootstrap {
       slack_refresh_token: null,
       slack_token_expires_at: null,
     });
+    await this.slackTeamsRepository.endSessionsUnlessKept(id);
   }
 
   // The workspaces the app is installed in now: not uninstalled.
