@@ -13,20 +13,10 @@ import { exportToFolder } from 'src/workspace-export/command/export-to-folder';
 const USAGE =
   'Usage: pnpm export:workspace --team <Slack workspace ID, T…> --out <folder>';
 
-const readArgs = () => {
-  try {
-    return parseArgs({
-      options: { team: { type: 'string' }, out: { type: 'string' } },
-    }).values;
-  } catch (error) {
-    throw new Error(`${(error as Error).message}\n\n${USAGE}`, {
-      cause: error,
-    });
-  }
-};
-
 async function main() {
-  const { team, out } = readArgs();
+  const { team, out } = parseArgs({
+    options: { team: { type: 'string' }, out: { type: 'string' } },
+  }).values;
 
   if (!team || !out) {
     throw new Error(USAGE);
