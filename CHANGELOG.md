@@ -4,6 +4,9 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### On the web
+- While a workspace has no project, **My time** is shown to the people who can create one, with a **Create a project** button. It was left out without a word before.
+
 ## [0.13.0] - 2026-12-24
 
 The web says who is away today, fits a phone and no longer jumps between pages. Slack is as it was. Update step: none, only the new image.

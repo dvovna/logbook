@@ -37,6 +37,12 @@ interface IPageLink {
   shown: (user: IUserViewModel, features: IWorkspaceFeatures) => boolean;
 }
 
+// Without projects nobody can log time: whoever can create one is sent to it.
+export const needsFirstProject = (
+  { role }: IUserViewModel,
+  { hasProjects }: IWorkspaceFeatures,
+) => !hasProjects && PROJECT_ROLES.includes(role);
+
 export const WEB_PAGES: Record<WebPage, IPageLink> = {
   [WebPage.Calendar]: {
     title: 'Who is away',
@@ -54,7 +60,8 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
     title: 'My time',
     path: '/app/my-time',
     group: 'Mine',
-    shown: (_user, features) => showsTime(features),
+    shown: (user, features) =>
+      showsTime(features) || needsFirstProject(user, features),
   },
   [WebPage.Approvals]: {
     title: 'Approvals',

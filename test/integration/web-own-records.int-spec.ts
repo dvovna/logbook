@@ -1,3 +1,4 @@
+import UserRole from '@common/enums/user-role.enum';
 import { Tables } from '@common/types/database.types';
 import { createTestApp, ITestApp } from './support/test-app';
 import { TestWorkspace } from './support/test-workspace';
@@ -260,6 +261,27 @@ describe('One’s own records on the web', () => {
       expect((await client.get('/app/account')).text).not.toContain(
         '/app/my-time',
       );
+    });
+
+    it('sends who can create a project to it while there is none', async () => {
+      for (const role of [
+        UserRole.Admin,
+        UserRole.HR,
+        UserRole.Manager,
+        UserRole.Finance,
+      ]) {
+        const page = await open(
+          '/app/my-time',
+          await workspace.addUser({ role }),
+        );
+
+        expect(page).toContain('href="/app/my-time"');
+        expect(textOf(page)).toContain(
+          'People log their hours on projects, and there are none yet.',
+        );
+        expect(page).toContain('href="/app/projects/new"');
+        expect(page).not.toContain('/app/my-time/edit');
+      }
     });
 
     it('says so when the week is empty', async () => {
