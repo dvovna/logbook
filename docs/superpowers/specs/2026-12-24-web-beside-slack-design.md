@@ -260,17 +260,26 @@ exception: unless an admin chose to keep it. The project's owner approves the
 wording of the terms and the DPA before stage 2 is released, and gives the
 notice the terms promise.
 
-## First of all: a trial
+## Tried first, on 2026-12-24
 
-Before anything is built on it, in the development Slack app with a browser, by
-someone who has it: do the sign-in scopes work in an app that has a bot, must
-they be in the manifest, and must a workspace install the app again or approve
-it? Slack's documentation doesn't say. Also: does `app_uninstalled` come when a
-whole workspace is deleted?
+In the development Slack app, by an admin of its workspace who had installed it:
 
-If it asks for a new install, the docs and update notes say so. If it doesn't
-work at all, stage 1 signs people in with a link from Logbook's Home instead:
-made on the click, for one use, valid for five minutes.
+- Sign in with Slack works in an app that has a bot. The `openid` scope needs
+  no entry in the manifest; only the redirect URL has to be there.
+- The ID token has `https://slack.com/team_id` and `https://slack.com/user_id`
+  (the latter equals `sub`), and the `nonce`, `aud` and `iss`
+  (`https://slack.com`) expected.
+- The app's settings asked for no new install afterwards.
+- With token rotation on, Slack also answers with an access and a refresh token
+  of the person. Logbook needs neither: it revokes the access token and stores
+  none.
+
+Not tried yet: a person who didn't install the app, a workspace where an admin
+has to approve apps, and that the bot goes on working after someone signed in.
+Try them in the development app before the release. If an admin has to approve,
+the docs say so; the one-use link from Home (made on the click, valid for five
+minutes) stays the way out. For stage 2: whether `app_uninstalled` comes when a
+whole workspace is deleted.
 
 ## Left to the builder
 

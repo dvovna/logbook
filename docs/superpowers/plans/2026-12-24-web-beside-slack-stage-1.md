@@ -46,12 +46,7 @@
 
 ### Task 1: Try Sign in with Slack (a gate)
 
-Nothing below is built until this is answered. It needs the development Slack app, its tunnel and a browser, so its owner takes part. The code is thrown away.
-
-- [ ] **Step 1:** On a scratch branch, add `https://APP_DOMAIN/app/sign-in/slack/callback` to the manifest's `redirect_urls`, and two routes: one redirects to `https://slack.com/openid/connect/authorize` (`response_type=code`, `scope=openid`, `client_id`, `redirect_uri`, `state`, `nonce`, `team`), the other calls `openid.connect.token` and shows the ID token's claims.
-- [ ] **Step 2:** `pnpm slack:app update`, then sign in as someone other than who installed the app. Expected: claims with `https://slack.com/team_id` and `https://slack.com/user_id`.
-- [ ] **Step 3:** If Slack refuses the scope, add `scopes.user: [openid]` to the manifest and try again. Note what each person sees, whether the workspace must install or approve again, and whether the bot goes on working.
-- [ ] **Step 4:** Write the answers into the spec in place of "First of all: a trial", and drop the scratch branch. If it doesn't work, stop: Task 4 becomes the one-use link from Home that the spec names, and this plan changes first.
+- [x] Done on 2026-12-24: it works, with nothing but the redirect URL in the manifest. See "Tried first" in the spec, also for what is still to try before the release (Task 8).
 
 ### Task 2: Shared words and features leave the Slack UI
 
@@ -105,7 +100,7 @@ export const signedIn: (t: ITestApp, workspace: TestWorkspace, user: Tables<'use
 | `GET /app` | the calendar; My time while time off is off |
 | `GET /app/sign-in` | the page with "Sign in with Slack"; keeps a well-formed `team` for Slack |
 | `GET /app/sign-in/slack` | sets the cookie with `state` and `nonce` (10 minutes, `Path=/app/sign-in`), goes to Slack |
-| `GET /app/sign-in/slack/callback` | clears that cookie, checks `state`, exchanges the code, checks `iss` (`https://slack.com`), `aud`, `exp` and `nonce`, finds the person by workspace and Slack user ID, sets the session |
+| `GET /app/sign-in/slack/callback` | clears that cookie, checks `state`, exchanges the code, checks `iss` (`https://slack.com`), `aud`, `exp` and `nonce`, finds the person by workspace and Slack user ID, revokes the access token Slack also gives (`auth.revoke`, a failure is only logged), sets the session |
 | `GET /app/account` | name, email, team, role; "Sign out", "Sign out everywhere" |
 | `POST /app/sign-out`, `POST /app/sign-out-everywhere` | end the session or all; refused when `Origin` isn't the app's own |
 
@@ -187,5 +182,6 @@ The service leaves out what the viewer may not know, by the table in the spec; t
 - [ ] **Step 2:** Run them. Expected: FAIL. **Step 3:** Implement. **Step 4:** Run again. Expected: PASS.
 - [ ] **Step 5:** Docs. The update notes: a migration; to use the web, `pnpm slack:app update` and `WEB_ENABLED=true`, and whatever Task 1 found about installing again.
 - [ ] **Step 6:** Start the app on the local database with made-up people and look at every page in a browser as a member, a manager and an admin: at 375 and 1280 pixels, with the keyboard alone, and the contrast. Compare with the mockup. Fix what is wrong.
-- [ ] **Step 7:** `npx tsc --noEmit && pnpm lint && pnpm test && pnpm build`, `pnpm test:int` on its own, `pnpm build` in `docs-site`. Expected: all pass.
-- [ ] **Step 8:** `git commit -m "Link Home to the web and document it"`
+- [ ] **Step 7:** With the app's owner, in the development Slack app: someone who didn't install it signs in, and the bot still answers `/vacations` afterwards.
+- [ ] **Step 8:** `npx tsc --noEmit && pnpm lint && pnpm test && pnpm build`, `pnpm test:int` on its own, `pnpm build` in `docs-site`. Expected: all pass.
+- [ ] **Step 9:** `git commit -m "Link Home to the web and document it"`
