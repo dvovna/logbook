@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { projectFields } from 'src/projects/utils/project-fields.schema';
 import BaseValuesParser from '@modules/slack/common/parsers/base-values.parser';
 import ViewFieldType from '@modules/slack/enums/view-field-type.enum';
 import { Injectable } from '@nestjs/common';
@@ -6,24 +7,8 @@ import { ProjectStatus } from 'src/projects/enums/project-status.enum';
 import { ISelectedOption } from '@modules/slack/common/utils/parsing-utils';
 import { hourlyRateSchema } from '@modules/slack/tabs/projects/parsers/hourly-rate.schema';
 
-export const MAX_DESCRIPTION_LENGTH = 200;
-export const MAX_PROJECT_NAME_LENGTH = 50;
-
 export const projectFormSchema = z.object({
-  name: z
-    .string()
-    .min(1, 'Project name is required')
-    .max(
-      MAX_PROJECT_NAME_LENGTH,
-      `Project name must be at most ${MAX_PROJECT_NAME_LENGTH} characters`,
-    ),
-  description: z
-    .string()
-    .max(
-      MAX_DESCRIPTION_LENGTH,
-      `Description must be at most ${MAX_DESCRIPTION_LENGTH} characters`,
-    )
-    .optional(),
+  ...projectFields,
   clientId: z.object({
     value: z.string(),
     text: z.string(),

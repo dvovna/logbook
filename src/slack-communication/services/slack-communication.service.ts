@@ -11,6 +11,7 @@ import {
   MAIL_CHANNEL,
   MailDeliveryService,
 } from 'src/mail/mail-delivery.service';
+import { isMadeUpPersonId } from '@common/utils/made-up-ids';
 import { Injectable, Logger } from '@nestjs/common';
 import { SlackMessagePayloadInterface } from '@modules/slack-communication/types/slack-message-payload.interface';
 import { WebAPICallResult } from '@slack/web-api';
@@ -43,13 +44,18 @@ export default class SlackCommunicationService {
     );
   }
 
-  // To someone whose workspace goes on without Slack, by email.
+  // To someone whose workspace goes on without Slack, or who was added while
+  // it did, by email.
   public async postMessage(
     channel: string,
     payload: SlackMessagePayloadInterface,
     teamId: string,
   ): Promise<{ ok: boolean; channel?: string; ts?: string }> {
     try {
+      if (isMadeUpPersonId(channel)) {
+        throw new SlackNotConnectedError(teamId);
+      }
+
       return await this.withToken(teamId, (accessToken) =>
         this.slackApiClient.postMessage({
           channel,

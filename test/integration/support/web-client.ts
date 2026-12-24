@@ -26,7 +26,7 @@ export class WebClient {
   // As a form of the app's own pages sends it.
   public async post(
     path: string,
-    form: Record<string, string> = {},
+    form: Record<string, string | string[]> = {},
     { origin = this.origin } = {},
   ): Promise<request.Response> {
     return this.kept(
@@ -35,7 +35,7 @@ export class WebClient {
           .post(path)
           .type('form')
           .set('Origin', origin)
-          .send(form),
+          .send(encode(form)),
       ),
     );
   }
@@ -132,6 +132,14 @@ export class WebClient {
     return response;
   }
 }
+
+// As a browser does: a field with several values comes several times.
+const encode = (form: Record<string, string | string[]>) =>
+  new URLSearchParams(
+    Object.entries(form).flatMap(([field, value]) =>
+      [value].flat().map((each) => [field, each]),
+    ),
+  ).toString();
 
 export const callback = (params: Record<string, string>) =>
   `/app/sign-in/slack/callback?${new URLSearchParams(params).toString()}`;

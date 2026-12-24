@@ -21,6 +21,13 @@ export class WebAddressService {
     );
   }
 
+  // Whether a company may start here without Slack.
+  public get signUpOn(): boolean {
+    return (
+      this.googleOn && !!this.config.get<boolean>(EnvironmentVariable.WebSignUp)
+    );
+  }
+
   public get origin(): string {
     return new URL(
       this.config.getOrThrow<string>(EnvironmentVariable.SlackRedirectUri),

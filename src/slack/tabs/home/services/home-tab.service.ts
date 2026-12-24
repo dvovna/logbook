@@ -48,7 +48,7 @@ type HomeTabModalViewResolversMapType = {
 
 import { WebAddressService } from '@common/services/web-address.service';
 import { showsTime } from '@modules/slack-teams/workspace-features.service';
-import { SetupProgressService } from '@modules/slack/tabs/home/services/setup-progress.service';
+import { SetupProgressService } from 'src/workspace-setup/services/setup-progress.service';
 
 @Injectable()
 export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapType> {

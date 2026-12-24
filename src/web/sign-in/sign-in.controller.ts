@@ -49,10 +49,7 @@ export class SignInController {
 
     const signInPage = messagePage({
       title: 'Sign in',
-      body: html`<p>
-          See your time off, your hours and who is away. To request or approve,
-          use Logbook in Slack.
-        </p>
+      body: html`<p>Your time off, your hours and who is away.</p>
         <div class="actions">
           <a
             class="button"
@@ -65,7 +62,14 @@ export class SignInController {
               >Sign in with Google</a
             >`
           }
-        </div>`,
+        </div>
+        ${
+          this.address.signUpOn &&
+          html`<p>
+            <a href="/app/start">Start without Slack</a>, if your company is new
+            here.
+          </p>`
+        }`,
     });
 
     return res.type('html').send(signInPage);

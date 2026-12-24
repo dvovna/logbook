@@ -19,6 +19,7 @@ const RANK = {
   clients: 40,
   billingSnapshots: 50,
   leavingSlack: 55,
+  signUp: 56,
   teamFile: 60,
   leaveFile: 65,
   singletonJob: 70,
@@ -41,6 +42,13 @@ export const adminsLock = (slackTeamId: string): IAdvisoryLock => ({
 export const leavingSlackLock = (slackTeamId: string): IAdvisoryLock => ({
   key: `leaving-slack:${slackTeamId}`,
   rank: RANK.leavingSlack,
+});
+
+// A company that starts without Slack (SignUpService): two of its people at
+// once don't start two workspaces.
+export const signUpLock = (domain: string): IAdvisoryLock => ({
+  key: `sign-up:${domain}`,
+  rank: RANK.signUp,
 });
 
 export const vacationRequestLock = (requestId: string): IAdvisoryLock => ({

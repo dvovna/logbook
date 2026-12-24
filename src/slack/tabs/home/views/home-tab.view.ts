@@ -26,7 +26,7 @@ import { TeamsTabViewActionId } from '@modules/slack/tabs/teams/enums/teams-tab-
 import { ProjectsTabViewActionId } from '@modules/slack/tabs/projects/enums/projects-tab-view-actions-id.enum';
 import UserRole from '@common/enums/user-role.enum';
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
-import { ISetupProgress } from '@modules/slack/tabs/home/types/setup-progress.interface';
+import { ISetupProgress } from 'src/workspace-setup/types/setup-progress.interface';
 import { ILeaveBalance } from '@modules/vacation-requests/types/leave-balance.interface';
 
 interface IGetViewParams extends IBaseTabViewParams {

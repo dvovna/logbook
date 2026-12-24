@@ -1,0 +1,46 @@
+// The countries whose public holidays can be imported (Nager.Date).
+export const COUNTRIES: { code: string; flag: string; name: string }[] = [
+  // Europe
+  { code: 'DE', flag: '🇩🇪', name: 'Germany' },
+  { code: 'PL', flag: '🇵🇱', name: 'Poland' },
+  { code: 'BY', flag: '🇧🇾', name: 'Belarus' },
+  { code: 'ES', flag: '🇪🇸', name: 'Spain' },
+  { code: 'FR', flag: '🇫🇷', name: 'France' },
+  { code: 'IT', flag: '🇮🇹', name: 'Italy' },
+  { code: 'GB', flag: '🇬🇧', name: 'United Kingdom' },
+  { code: 'NL', flag: '🇳🇱', name: 'Netherlands' },
+  { code: 'BE', flag: '🇧🇪', name: 'Belgium' },
+  { code: 'CZ', flag: '🇨🇿', name: 'Czechia' },
+  { code: 'SK', flag: '🇸🇰', name: 'Slovakia' },
+  { code: 'AT', flag: '🇦🇹', name: 'Austria' },
+  { code: 'CH', flag: '🇨🇭', name: 'Switzerland' },
+  { code: 'SE', flag: '🇸🇪', name: 'Sweden' },
+  { code: 'NO', flag: '🇳🇴', name: 'Norway' },
+  { code: 'DK', flag: '🇩🇰', name: 'Denmark' },
+  { code: 'FI', flag: '🇫🇮', name: 'Finland' },
+  { code: 'EE', flag: '🇪🇪', name: 'Estonia' },
+  { code: 'LV', flag: '🇱🇻', name: 'Latvia' },
+  { code: 'LT', flag: '🇱🇹', name: 'Lithuania' },
+  { code: 'RO', flag: '🇷🇴', name: 'Romania' },
+  { code: 'BG', flag: '🇧🇬', name: 'Bulgaria' },
+  { code: 'HU', flag: '🇭🇺', name: 'Hungary' },
+  { code: 'GR', flag: '🇬🇷', name: 'Greece' },
+  { code: 'PT', flag: '🇵🇹', name: 'Portugal' },
+  { code: 'IE', flag: '🇮🇪', name: 'Ireland' },
+  { code: 'HR', flag: '🇭🇷', name: 'Croatia' },
+  { code: 'SI', flag: '🇸🇮', name: 'Slovenia' },
+  // North America
+  { code: 'US', flag: '🇺🇸', name: 'USA' },
+  { code: 'CA', flag: '🇨🇦', name: 'Canada' },
+  // South America
+  { code: 'BR', flag: '🇧🇷', name: 'Brazil' },
+  { code: 'AR', flag: '🇦🇷', name: 'Argentina' },
+  // Asia
+  { code: 'JP', flag: '🇯🇵', name: 'Japan' },
+  { code: 'KR', flag: '🇰🇷', name: 'South Korea' },
+  { code: 'CN', flag: '🇨🇳', name: 'China' },
+  { code: 'IN', flag: '🇮🇳', name: 'India' },
+  // Oceania
+  { code: 'AU', flag: '🇦🇺', name: 'Australia' },
+  { code: 'NZ', flag: '🇳🇿', name: 'New Zealand' },
+];

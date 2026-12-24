@@ -4,9 +4,14 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Type,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { MANAGER_ROLES } from '@common/constants/role-groups';
+import {
+  ADMIN_AND_HR_ROLES,
+  MANAGER_ROLES,
+  PROJECT_ROLES,
+} from '@common/constants/role-groups';
 import UserRole from '@common/enums/user-role.enum';
 import { WebAddressService } from '@common/services/web-address.service';
 
@@ -62,30 +67,35 @@ export class SameOriginGuard implements CanActivate {
   }
 }
 
-// Whom requests and time can wait for; what each may decide is checked with
-// the decision.
-@Injectable()
-export class ApproverGuard implements CanActivate {
-  public canActivate(context: ExecutionContext): boolean {
-    const { user } = context.switchToHttp().getRequest<Request>();
+// A page for some roles only. What each may do there is checked with the act.
+const onlyFor = (
+  roles: readonly UserRole[],
+  who: string,
+): Type<CanActivate> => {
+  @Injectable()
+  class RolesGuard implements CanActivate {
+    public canActivate(context: ExecutionContext): boolean {
+      const { user } = context.switchToHttp().getRequest<Request>();
 
-    if (!user || !MANAGER_ROLES.includes(user.role)) {
-      throw new ForbiddenException('Only approvers may open this page.');
+      if (!user || !roles.includes(user.role)) {
+        throw new ForbiddenException(`Only ${who} may open this page.`);
+      }
+
+      return true;
     }
-
-    return true;
   }
-}
 
-@Injectable()
-export class AdminGuard implements CanActivate {
-  public canActivate(context: ExecutionContext): boolean {
-    const { user } = context.switchToHttp().getRequest<Request>();
+  return RolesGuard;
+};
 
-    if (user?.role !== UserRole.Admin) {
-      throw new ForbiddenException('Only an admin may open this page.');
-    }
+// Whom requests and time can wait for.
+export const ApproverGuard = onlyFor(MANAGER_ROLES, 'approvers');
 
-    return true;
-  }
-}
+export const AdminGuard = onlyFor([UserRole.Admin], 'an admin');
+
+export const PeopleAdminGuard = onlyFor(ADMIN_AND_HR_ROLES, 'admins and HR');
+
+export const ProjectsGuard = onlyFor(
+  PROJECT_ROLES,
+  'managers, HR, Finance and admins',
+);

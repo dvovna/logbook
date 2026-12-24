@@ -22,7 +22,7 @@ import { ApprovalRule } from '@modules/teams/enums/approval-rule.enum';
 import { IRuleSetViewModel } from '@modules/teams/types/rule-set.interface';
 import { CompanyRulesService } from '@modules/teams/services/company-rules.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
-import { RuleInputsValidationService } from '@modules/slack/tabs/teams/services/rule-inputs-validation.service';
+import { RuleInputsValidationService } from 'src/workspace-setup/services/rule-inputs-validation.service';
 
 @Injectable()
 @SlackHandler({

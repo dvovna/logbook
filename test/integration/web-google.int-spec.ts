@@ -145,9 +145,6 @@ describe('Signing in with Google', () => {
     await client.google({ email: `ann@${domain}` });
 
     expect(await whoAmI(client)).toBe('Ann');
-    expect((await client.get('/app/account')).text).toContain(
-      'Slack is disconnected',
-    );
   });
 
   it('asks which workspace, and takes no other', async () => {

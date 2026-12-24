@@ -10,8 +10,8 @@ export const SIGN_IN_EXPIRED = 'This sign-in is no longer valid. Start again.';
 const LEEWAY_SECONDS = 60;
 
 // What the answer is for: signing in, connecting an account to the person
-// signed in, or adding its domain to their workspace.
-export type SignInPurpose = 'in' | 'connect' | 'domain';
+// signed in, adding its domain to their workspace, or starting a workspace.
+export type SignInPurpose = 'in' | 'connect' | 'domain' | 'start';
 
 export interface ISignInAttempt {
   state: string;

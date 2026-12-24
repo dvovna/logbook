@@ -23,6 +23,16 @@ import { RequestWorkflowsModule } from '@modules/request-workflows/request-workf
 import { TimeOffLoggingModule } from 'src/time-off-logging/time-off-logging.module';
 import { ApprovalsController } from 'src/web/approvals/approvals.controller';
 import { FrameService } from 'src/web/pages/frame.service';
+import { HolidaysModule } from '@modules/holidays/holidays.module';
+import { VacationPoliciesModule } from '@modules/vacation-policies/vacation-policies.module';
+import { ProjectsModule } from 'src/projects/projects.module';
+import { WorkspaceSetupModule } from 'src/workspace-setup/workspace-setup.module';
+import { PoliciesController } from 'src/web/policies/policies.controller';
+import { ProjectsController } from 'src/web/projects/projects.controller';
+import { SetupController } from 'src/web/setup/setup.controller';
+import { TeamsController } from 'src/web/teams/teams.controller';
+import { SealedCookies } from 'src/web/sign-in/sealed-cookies';
+import { SignUpController } from 'src/web/sign-in/sign-up.controller';
 import { WebSessionsRepository } from 'src/web/sessions/web-sessions.repository';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { SignInController } from 'src/web/sign-in/sign-in.controller';
@@ -43,6 +53,10 @@ import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
     TimeOffLoggingModule,
     RequestWorkflowsModule,
     WorkspaceExportModule,
+    WorkspaceSetupModule,
+    VacationPoliciesModule,
+    HolidaysModule,
+    ProjectsModule,
   ],
   controllers: [
     SignInController,
@@ -54,12 +68,18 @@ import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
     TimeOffController,
     MyTimeController,
     ApprovalsController,
+    ProjectsController,
+    TeamsController,
+    PoliciesController,
+    SetupController,
+    SignUpController,
     ExportController,
     // Last: it takes every address the others leave.
     WebNotFoundController,
   ],
   providers: [
     FrameService,
+    SealedCookies,
     WebSessionsRepository,
     WebSessionsService,
     SlackSignInService,

@@ -3,6 +3,8 @@ import { Request, Response } from 'express';
 import { FrameService } from 'src/web/pages/frame.service';
 import { calendarPage } from 'src/web/calendar/calendar.page';
 import { CalendarService } from 'src/web/calendar/calendar.service';
+import { stepsLeft } from 'src/web/setup/setup.page';
+import { SetupProgressService } from 'src/workspace-setup/services/setup-progress.service';
 import { page, WEB_PAGES, WebPage } from 'src/web/pages/layout';
 import { Pages } from 'src/web/web-controller.decorator';
 
@@ -11,16 +13,26 @@ export class CalendarController {
   public constructor(
     private readonly calendarService: CalendarService,
     private readonly frame: FrameService,
+    private readonly setupProgress: SetupProgressService,
   ) {}
 
   // Where the web begins: a workspace that only logs hours has no calendar.
   @Get()
   public async home(@Req() req: Request, @Res() res: Response) {
-    const { timeOff } = await this.frame.read(req.user!);
+    const user = req.user!;
+    const features = await this.frame.read(user);
 
-    res.redirect(
+    // In Slack, Home has the checklist.
+    if (
+      features.withoutSlack &&
+      stepsLeft(await this.setupProgress.get(user, Promise.resolve(features)))
+    ) {
+      return res.redirect(303, '/app/setup');
+    }
+
+    return res.redirect(
       303,
-      WEB_PAGES[timeOff ? WebPage.Calendar : WebPage.MyTime].path,
+      WEB_PAGES[features.timeOff ? WebPage.Calendar : WebPage.MyTime].path,
     );
   }
 

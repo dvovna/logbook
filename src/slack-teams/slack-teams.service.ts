@@ -95,6 +95,15 @@ export class SlackTeamsService implements OnApplicationBootstrap {
     );
   }
 
+  // A workspace that starts on the web, like one that left Slack and keeps its
+  // data. The caller runs it in a transaction.
+  public createWithoutSlack(params: Omit<ICreateWorkspaceParams, 'tokens'>) {
+    return this.slackTeamsRepository.createWorkspace({
+      ...params,
+      tokens: null,
+    });
+  }
+
   // A reinstall: Slack gives the workspace a new token, and its name may have
   // changed. A workspace that was uninstalled is back, with its data.
   public async updateInstall(

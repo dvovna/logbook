@@ -1,11 +1,36 @@
 import UserRole from '@common/enums/user-role.enum';
+import ITeamViewModel from '@modules/teams/types/team.interface';
 import { IUserViewModel } from '@modules/users/types/user.interface';
+import { canChangeUser } from '@modules/users/utils/admin-role.utils';
 import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
+import { formError } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
+
+// As typed.
+export interface IPersonForm {
+  name: string;
+  email: string;
+  role: string;
+  team: string;
+  start: string;
+  carryover: string;
+}
+
+interface IPersonPage {
+  // Null: someone new.
+  person: IUserViewModel | null;
+  form: IPersonForm;
+  teams: ITeamViewModel[];
+  viewer: IUserViewModel;
+  withoutSlack: boolean;
+  timeOff: boolean;
+  error: string | null;
+}
 
 export const peoplePage = (
   people: IUserViewModel[],
   teamNames: Map<string, string>,
+  withoutSlack: boolean,
 ) => {
   const sorted = [...people].sort(
     (a, b) =>
@@ -13,78 +38,159 @@ export const peoplePage = (
       personLabel(a).localeCompare(personLabel(b)),
   );
 
-  return html`<div
-    class="scroll"
-    tabindex="0"
-    role="region"
-    aria-label="People"
-  >
-    <table class="list">
-      <thead>
-        <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Email</th>
-          <th scope="col">Team</th>
-          <th scope="col">Role</th>
-          <th scope="col">Access</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${sorted.map(
-          (person) =>
-            html`<tr>
-              <th scope="row">
-                <a href="/app/people/${person.id}">${personLabel(person)}</a>
-              </th>
-              <td>${person.email}</td>
-              <td>${person.team_id && teamNames.get(person.team_id)}</td>
-              <td>${ROLE_DISPLAY_NAME[person.role]}</td>
-              <td>${person.is_active ? 'Active' : 'Deactivated'}</td>
-            </tr>`,
-        )}
-      </tbody>
-    </table>
-  </div>`;
+  return html`${
+      withoutSlack
+        ? html`<p>
+            <a class="button" href="/app/people/new">Add someone</a>
+          </p>`
+        : html`<p class="lead">People come from Slack on their own.</p>`
+    }
+    <div class="scroll" tabindex="0" role="region" aria-label="People">
+      <table class="list">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Email</th>
+            <th scope="col">Team</th>
+            <th scope="col">Role</th>
+            <th scope="col">Access</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sorted.map(
+            (person) =>
+              html`<tr>
+                <th scope="row">
+                  <a href="/app/people/${person.id}">${personLabel(person)}</a>
+                </th>
+                <td>${person.email}</td>
+                <td>${person.team_id && teamNames.get(person.team_id)}</td>
+                <td>${ROLE_DISPLAY_NAME[person.role]}</td>
+                <td>${person.is_active ? 'Active' : 'Deactivated'}</td>
+              </tr>`,
+          )}
+        </tbody>
+      </table>
+    </div>`;
 };
 
-const action = (id: string, path: string, label: string) =>
-  html`<form method="post" action="/app/people/${id}/${path}">
-    <button class="button button--quiet">${label}</button>
-  </form>`;
+const personForm = ({
+  person,
+  form,
+  teams,
+  viewer,
+  withoutSlack,
+  timeOff,
+  error,
+}: IPersonPage) => {
+  const current = person?.role ?? UserRole.Member;
+  const roles = Object.values(UserRole).filter((role) =>
+    canChangeUser(viewer.role, current, { role }),
+  );
+  const keepsEmail = !!person && viewer.role !== UserRole.Admin;
 
-export const personPage = (person: IUserViewModel, team: string | null) =>
-  html`<dl class="facts">
-      <dt>Email</dt>
-      <dd>${person.email}</dd>
-      <dt>Team</dt>
-      <dd>${team ?? 'No team'}</dd>
-      <dt>Role</dt>
-      <dd>${ROLE_DISPLAY_NAME[person.role]}</dd>
-      <dt>Access</dt>
-      <dd>${person.is_active ? 'Active' : 'Deactivated'}</dd>
-    </dl>
-    <p class="note">
+  return html`${formError(error)}
+    <form
+      method="post"
+      action="/app/people/${person?.id ?? 'new'}"
+      class="stack"
+    >
+      ${
+        withoutSlack &&
+        html`<label for="name">Name</label>
+          <input
+            id="name"
+            name="name"
+            required
+            autocomplete="off"
+            value="${form.name}"
+          />
+          <label for="email">Email of their Google account</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autocomplete="off"
+            value="${form.email}"
+            ${keepsEmail && html`readonly`}
+          />`
+      }
+      <label for="role">Role</label>
+      <select id="role" name="role">
+        ${roles.map(
+          (role) =>
+            html`<option
+              value="${role}"
+              ${role === form.role && html`selected`}
+            >
+              ${ROLE_DISPLAY_NAME[role]}
+            </option>`,
+        )}
+      </select>
+      <label for="team">Team</label>
+      <select id="team" name="team">
+        <option value="">No team</option>
+        ${teams.map(
+          ({ id, name }) =>
+            html`<option value="${id}" ${id === form.team && html`selected`}>
+              ${name}
+            </option>`,
+        )}
+      </select>
+      ${
+        timeOff &&
+        html`<label for="start"
+            >Contract start, from which their vacation year runs</label
+          >
+          <input id="start" name="start" type="date" value="${form.start}" />
+          <label for="carryover"
+            >Days carried over into the year they came to Logbook</label
+          >
+          <input
+            id="carryover"
+            name="carryover"
+            type="number"
+            min="0"
+            value="${form.carryover}"
+          />`
+      }
+      <div class="actions">
+        <button class="button">${person ? 'Save' : 'Add'}</button>
+        <a href="/app/people">All people</a>
+      </div>
+    </form>`;
+};
+
+export const personPage = (shown: IPersonPage) => {
+  const { person, viewer } = shown;
+
+  if (!person) {
+    return personForm(shown);
+  }
+
+  const change = person.is_active ? 'deactivate' : 'activate';
+
+  return html`${
+      !shown.withoutSlack && html`<p class="lead">${person.email}</p>`
+    }
+    ${personForm(shown)}
+    <h2>Access</h2>
+    <p>
       ${
         person.is_active
-          ? 'Deactivating signs them out everywhere. Their records stay.'
-          : 'Their records are kept. Active again, they can sign in.'
-      }
-      ${
-        person.role === UserRole.Admin &&
-        person.is_active &&
-        'Without the Admin role they become a Member.'
+          ? 'Active. Deactivating signs them out everywhere. Their records stay.'
+          : 'Deactivated. Their records are kept. Active again, they can sign in.'
       }
     </p>
-    <div class="actions">
-      ${
-        person.is_active
-          ? html`${action(person.id, 'deactivate', 'Deactivate')}
-            ${
-              person.role === UserRole.Admin
-                ? action(person.id, 'remove-admin', 'Remove the Admin role')
-                : action(person.id, 'make-admin', 'Make an admin')
-            }`
-          : action(person.id, 'activate', 'Make active')
-      }
-    </div>
-    <p><a href="/app/people">All people</a></p>`;
+    ${
+      canChangeUser(viewer.role, person.role, {
+        isActive: !person.is_active,
+      }) &&
+      html`<form method="post" action="/app/people/${person.id}/${change}">
+        <button class="button button--quiet">
+          ${person.is_active ? 'Deactivate' : 'Make active'}
+        </button>
+      </form>`
+    }`;
+};

@@ -208,8 +208,8 @@ describe('Settings on the web', () => {
 
       const page = await text();
 
-      expect(page).toContain('Slack is disconnected');
       expect(page).toContain('Delete everything');
+      expect(page).not.toContain('Disconnect Slack');
       // Too late for these.
       expect((await choose('delete')).status).toBe(400);
       expect(

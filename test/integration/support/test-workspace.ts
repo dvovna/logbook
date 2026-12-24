@@ -44,6 +44,13 @@ export class TestWorkspace implements ISlackWorkspace {
   }
 
   // Turns time off on or off, with nothing checked.
+  public async setCompanyRules(values: Partial<Tables<'rule_sets'>>) {
+    await this.db
+      .insertInto('rule_sets')
+      .values({ slack_team_id: this.id, is_default: true, ...values })
+      .execute();
+  }
+
   public async setTimeOff(enabled: boolean) {
     await this.db
       .updateTable('slack_teams')

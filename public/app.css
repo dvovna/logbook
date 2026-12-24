@@ -683,3 +683,56 @@ p.error {
 .week-form input[type='text'] {
   text-align: right;
 }
+
+.checks {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checks legend {
+  padding: 0;
+}
+
+.checks .note {
+  margin: 0.25rem 0 0.5rem;
+}
+
+/* A company of hundreds scrolls in its own box. */
+.checks-list {
+  max-height: 20rem;
+  padding: 0 0.75rem;
+  overflow-y: auto;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--sheet);
+}
+
+.steps {
+  max-width: 40rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  padding: 1.25rem 0 0.5rem 2.75rem;
+  border-top: 1px solid var(--rule-strong);
+  counter-increment: step;
+}
+
+.steps li::before {
+  position: absolute;
+  left: 0;
+  top: 1.4rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  content: counter(step);
+}
+
+.steps h2 {
+  margin: 0;
+}

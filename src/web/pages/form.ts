@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { ValidationError } from '@common/errors/validation.error';
 import { ConcurrencyLimit } from '@common/utils/concurrency-limit';
 import { isRefusal } from '@common/errors/refusals';
 import { html } from 'src/web/pages/html';
@@ -52,3 +54,94 @@ export class OneAtATime {
     }
   }
 }
+
+// Every value of a field that may come several times. The parser gives one as
+// text, many as a list, and very many as an object.
+export const listIn = (form: FormBody, field: string): string[] => {
+  const value = form?.[field];
+
+  return typeof value === 'string'
+    ? [value]
+    : Object.values(value ?? {}).filter((each) => typeof each === 'string');
+};
+
+export const parsed = <T>(schema: z.ZodType<T>, value: unknown): T => {
+  const result = schema.safeParse(value);
+
+  if (!result.success) {
+    throw new ValidationError(result.error.issues[0].message);
+  }
+
+  return result.data;
+};
+
+interface ICheckListItem {
+  value: string;
+  label: string;
+  hint?: string | null;
+}
+
+// People or teams to tick. The form also says what it showed ticked, so that
+// what somebody else changed meanwhile isn't undone (`changedChoice`).
+export const checkList = ({
+  field,
+  legend,
+  note,
+  items,
+  checked,
+  shown = checked,
+}: {
+  field: string;
+  legend: string;
+  note?: string;
+  items: ICheckListItem[];
+  checked: string[];
+  // What was ticked when the form was first shown, if it came back.
+  shown?: string[];
+}) =>
+  html`<fieldset class="checks">
+    <legend>${legend}</legend>
+    ${note && html`<p class="note">${note}</p>`}
+    <input type="hidden" name="was_${field}" value="${shown.join(',')}" />
+    ${
+      items.length
+        ? html`<div class="checks-list">
+            ${items.map(
+              ({ value, label, hint }) =>
+                html`<label class="choice">
+                  <input
+                    type="checkbox"
+                    name="${field}"
+                    value="${value}"
+                    ${checked.includes(value) && html`checked`}
+                  />
+                  <span>${label}${hint && html` <small>${hint}</small>`}</span>
+                </label>`,
+            )}
+          </div>`
+        : html`<p>Nobody to choose yet.</p>`
+    }
+  </fieldset>`;
+
+export interface IChoice {
+  checked: string[];
+  shown: string[];
+}
+
+export const choiceIn = (form: FormBody, field: string): IChoice => ({
+  checked: listIn(form, field),
+  shown: textIn(form, `was_${field}`).split(',').filter(Boolean),
+});
+
+// `current` with what the person ticked and unticked.
+export const changedChoice = (
+  current: string[],
+  { checked, shown }: IChoice,
+): string[] => {
+  const removed = shown.filter((id) => !checked.includes(id));
+  const added = checked.filter((id) => !shown.includes(id));
+
+  return [...new Set([...current, ...added])].filter(
+    (id) => !removed.includes(id),
+  );
+};

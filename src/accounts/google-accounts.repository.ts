@@ -123,6 +123,18 @@ export class GoogleAccountsRepository {
     return rows.map(({ domain }) => domain);
   }
 
+  // By any workspace of the server.
+  public async isDomainTaken(domain: string): Promise<boolean> {
+    const row = await this.database.db
+      .selectFrom('google_domains')
+      .select('domain')
+      .where('domain', '=', domain)
+      .limit(1)
+      .executeTakeFirst();
+
+    return !!row;
+  }
+
   public async addDomain(
     slackTeamId: string,
     domain: string,

@@ -19,8 +19,13 @@ const NOTICES = {
   disconnected: 'Slack is disconnected. Everything stays here.',
   deactivated: 'Deactivated. They are signed out everywhere.',
   activated: 'Active again.',
-  'made-admin': 'They are an admin now.',
-  'no-longer-admin': 'They are no longer an admin.',
+  saved: 'Saved.',
+  added:
+    'Added. Tell them to sign in with Google: nobody gets an email about it.',
+  created: 'Created.',
+  imported: 'The public holidays are imported.',
+  archived: 'Archived. Time logged on it stays.',
+  restored: 'Active again.',
 } as const;
 
 export type NoticeName = keyof typeof NOTICES;

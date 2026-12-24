@@ -56,22 +56,168 @@ describe('People on the web', () => {
     expect(await isIn()).toBe(false);
   });
 
+  const save = (
+    user: Pick<Tables<'users'>, 'id'>,
+    form: Record<string, string>,
+    as = client,
+  ) =>
+    as.post(`/app/people/${user.id}`, {
+      role: UserRole.Member,
+      team: '',
+      start: '',
+      carryover: '0',
+      ...form,
+    });
+
   it('gives and takes the Admin role, and always leaves an admin', async () => {
-    expect((await act(admin, 'remove-admin')).text).toContain(
+    expect((await save(admin, { role: UserRole.Member })).text).toContain(
       'At least one active admin is required.',
     );
     expect((await act(admin, 'deactivate')).status).toBe(400);
 
-    await act(bob, 'make-admin');
+    await save(bob, { role: UserRole.Admin });
     expect((await now(bob)).role).toBe(UserRole.Admin);
 
-    await act(bob, 'remove-admin');
-    expect((await now(bob)).role).toBe(UserRole.Member);
-    // From a page of before.
-    await act(bob, 'make-admin');
-    await act(admin, 'remove-admin');
+    await save(admin, { role: UserRole.Member });
     expect((await now(admin)).role).toBe(UserRole.Member);
     expect((await client.get('/app/people')).status).toBe(403);
+  });
+
+  it('changes role, team, contract start and carryover, but not what is Slack’s', async () => {
+    const team = await workspace.addTeam({ name: 'Design' });
+    const response = await save(bob, {
+      name: 'Robert',
+      email: 'robert@else.test',
+      role: UserRole.Manager,
+      team: team.id,
+      start: '2026-02-01',
+      carryover: '2',
+    });
+
+    expect(response.headers.location).toBe(`/app/people/${bob.id}?done=saved`);
+    expect(await now(bob)).toMatchObject({
+      name: bob.name,
+      email: bob.email,
+      team_id: team.id,
+      carryover_days: 2,
+    });
+    expect((await now(bob)).contract_start_date).toMatch(/^2026-02-01/);
+
+    const { text } = await client.get(`/app/people/${bob.id}`);
+
+    expect(text).toContain('value="2026-02-01"');
+    expect(text).not.toContain('name="email"');
+  });
+
+  it('comes back as typed when it is refused', async () => {
+    const stranger = await (await t.createWorkspace()).addTeam();
+    const response = await save(bob, { team: stranger.id, carryover: '3' });
+
+    expect(response.status).toBe(400);
+    expect(response.text).toContain('This team is not in this workspace.');
+    expect(response.text).toContain('value="3"');
+    expect((await save(bob, { carryover: '400' })).status).toBe(400);
+    expect((await save(bob, { carryover: '2.5' })).status).toBe(400);
+    expect((await save(bob, { start: 'soon' })).status).toBe(400);
+    expect((await save(bob, { role: 'king' })).status).toBe(400);
+  });
+
+  describe('without Slack', () => {
+    const domain = 'work.example';
+    const ADDED = { name: 'Cleo', email: `cleo@${domain}` };
+    const add = (form: Record<string, string> = ADDED, as = client) =>
+      save({ id: 'new' }, form, as);
+    const people = async () =>
+      (await workspace.rows('users')).map(({ email }) => email);
+
+    beforeEach(async () => {
+      await workspace.leaveSlack();
+      await t.db
+        .insertInto('google_domains')
+        .values({ slack_team_id: workspace.id, domain })
+        .execute();
+    });
+
+    it('adds someone, who comes in with Google', async () => {
+      const team = await workspace.addTeam();
+      const response = await add({
+        ...ADDED,
+        team: team.id,
+        role: UserRole.Manager,
+        start: '2026-06-01',
+      });
+
+      expect(response.headers.location).toMatch(/\?done=added$/);
+
+      const cleo = (await workspace.rows('users')).find(
+        ({ email }) => email === ADDED.email,
+      )!;
+
+      expect(cleo).toMatchObject({
+        name: 'Cleo',
+        team_id: team.id,
+        role: UserRole.Manager,
+        is_active: true,
+      });
+      expect(cleo.slack_id).toMatch(/^P[\dA-F]{32}$/);
+
+      const theirs = new WebClient(t);
+
+      await theirs.google({ email: `Cleo@${domain}` });
+      expect((await theirs.get('/app/account')).text).toContain('Cleo');
+    });
+
+    it.each([
+      [
+        'another domain',
+        { email: 'cleo@else.test' },
+        'has to be at work.example',
+      ],
+      ['no email', { email: 'cleo' }, 'This is not an email address.'],
+      ['no name', { name: ' ' }, 'Name is required'],
+    ])('adds nobody with %s', async (_what, change, message) => {
+      const response = await add({ ...ADDED, ...change });
+
+      expect(response.status).toBe(400);
+      expect(response.text).toContain(message);
+      expect(await people()).toHaveLength(2);
+    });
+
+    it('adds nobody twice, whatever the case', async () => {
+      await add();
+
+      expect((await add({ ...ADDED, email: `CLEO@${domain}` })).text).toContain(
+        'Cleo has this email already.',
+      );
+      expect(await people()).toHaveLength(3);
+    });
+
+    it('corrects a name and an email, the email only for an admin', async () => {
+      const hr = await workspace.addUser({
+        role: UserRole.HR,
+        email: `hr@${domain}`,
+      });
+      const hrs = new WebClient(t);
+
+      await hrs.google({ email: hr.email });
+
+      const { email } = bob;
+
+      expect(
+        (
+          await save(
+            bob,
+            { name: 'Rob', email: `me2@${domain}`, role: UserRole.Manager },
+            hrs,
+          )
+        ).status,
+      ).toBe(403);
+      await save(bob, { name: 'Rob', email, role: UserRole.Manager }, hrs);
+      expect((await now(bob)).name).toBe('Rob');
+
+      await save(bob, { name: 'Rob', email: `rob@${domain}` });
+      expect((await now(bob)).email).toBe(`rob@${domain}`);
+    });
   });
 
   it('works without Slack, and tries to tell nobody there', async () => {
@@ -94,7 +240,7 @@ describe('People on the web', () => {
     );
   });
 
-  it('is for admins, of their own workspace', async () => {
+  it('is for admins and HR, of their own workspace', async () => {
     const stranger = await (await t.createWorkspace()).addUser();
 
     expect((await act(stranger, 'deactivate')).status).toBe(404);
@@ -107,8 +253,16 @@ describe('People on the web', () => {
       await workspace.addUser({ role: UserRole.HR }),
     );
 
-    expect((await hr.get('/app/people')).status).toBe(403);
-    expect((await act(bob, 'deactivate', hr)).status).toBe(403);
+    const member = await signedIn(t, workspace, await workspace.addUser());
+
+    expect((await member.get('/app/people')).status).toBe(403);
+    expect((await act(bob, 'deactivate', member)).status).toBe(403);
+    // HR manages people, but not admins, nor who is one.
+    expect((await hr.get('/app/people')).status).toBe(200);
+    expect((await act(admin, 'deactivate', hr)).status).toBe(403);
+    expect((await save(bob, { role: UserRole.Admin }, hr)).status).toBe(403);
+    expect((await save(bob, { role: UserRole.Finance }, hr)).status).toBe(403);
+    expect((await save({ id: 'new' }, {}, hr)).status).toBe(400);
     expect(
       (
         await client.post(

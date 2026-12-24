@@ -3,7 +3,7 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { UsersService } from '@modules/users/services/users.service';
 import { TeamRulesService } from '@modules/teams/services/team-rules.service';
 import { LeaveFileUploadsService } from 'src/leave-file/services/leave-file-uploads.service';
-import { ISetupProgress } from '@modules/slack/tabs/home/types/setup-progress.interface';
+import { ISetupProgress } from 'src/workspace-setup/types/setup-progress.interface';
 import { ADMIN_AND_HR_ROLES } from '@common/constants/role-groups';
 import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';

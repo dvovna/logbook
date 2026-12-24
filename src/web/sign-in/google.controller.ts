@@ -9,11 +9,13 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { CookieOptions, Request, Response } from 'express';
+import { Request, Response } from 'express';
 import UserRole from '@common/enums/user-role.enum';
 import { WebAddressService } from '@common/services/web-address.service';
 import { readCookie } from '@common/utils/cookies';
-import { TokenCipherService } from '@modules/slack-teams/token-cipher.service';
+import { SignUpService } from 'src/accounts/sign-up.service';
+import { SealedCookies } from 'src/web/sign-in/sealed-cookies';
+import { STARTER_COOKIE } from 'src/web/sign-in/sign-up.controller';
 import { IGooglePerson } from 'src/accounts/google-accounts.repository';
 import {
   GoogleAccountsService,
@@ -38,21 +40,14 @@ import { refuseUnknown } from 'src/web/sign-in/unknown-account';
 import { PublicPages } from 'src/web/web-controller.decorator';
 import { SameOriginGuard } from 'src/web/web.guards';
 
-// Who Google said it is, while they choose their workspace: encrypted, so
-// that the browser can't change it.
 const CHOICE_COOKIE = '__Host-logbook_choice';
-const CHOICE_OPTIONS: CookieOptions = {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'lax',
-  path: '/',
-};
-const CHOICE_MS = 10 * 60 * 1000;
+
+const PRIVATE_ACCOUNT =
+  'This is a private Google account. Choose the one of your company.';
 
 interface IChoice {
   subject: string;
   people: Pick<IGooglePerson, 'userId' | 'slackTeamId'>[];
-  until: number;
 }
 
 @PublicPages('app/sign-in/google')
@@ -63,7 +58,8 @@ export class GoogleController {
     private readonly leaving: LeavingSlackService,
     private readonly sessions: WebSessionsService,
     private readonly address: WebAddressService,
-    private readonly cipher: TokenCipherService,
+    private readonly signUp: SignUpService,
+    private readonly cookies: SealedCookies,
   ) {}
 
   // Links, not forms: a form that ends on Google's site is against the
@@ -82,6 +78,15 @@ export class GoogleController {
   @Get('domain')
   public domain(@Res() res: Response) {
     this.begin(res, 'domain');
+  }
+
+  @Get('start')
+  public start(@Res() res: Response) {
+    if (!this.address.signUpOn) {
+      throw new NotFoundException();
+    }
+
+    this.begin(res, 'start');
   }
 
   @Get('callback')
@@ -110,6 +115,10 @@ export class GoogleController {
       return account ? this.enter(account, res) : refuseUnknown(res);
     }
 
+    if (attempt.purpose === 'start') {
+      return this.startCompany(account, res);
+    }
+
     const user = await this.sessions.find(
       readCookie(req, SESSION_COOKIE) ?? '',
     );
@@ -119,9 +128,7 @@ export class GoogleController {
     }
 
     if (!account) {
-      throw new BadRequestException(
-        'This is a private Google account. Choose the one of your company.',
-      );
+      throw new BadRequestException(PRIVATE_ACCOUNT);
     }
 
     if (attempt.purpose === 'connect') {
@@ -142,12 +149,12 @@ export class GoogleController {
   ) {
     this.assertOn();
 
-    const choice = this.choiceIn(req);
+    const choice = this.cookies.read<IChoice>(req, CHOICE_COOKIE);
     const person = choice?.people.find(
       ({ slackTeamId }) => slackTeamId === body?.workspace,
     );
 
-    res.clearCookie(CHOICE_COOKIE, CHOICE_OPTIONS);
+    this.cookies.clear(res, CHOICE_COOKIE);
 
     if (!choice || !person) {
       throw new BadRequestException(SIGN_IN_EXPIRED);
@@ -171,6 +178,22 @@ export class GoogleController {
     res.redirect(303, url);
   }
 
+  // Whoever is in Logbook already comes in instead.
+  private async startCompany(account: IGoogleAccount | null, res: Response) {
+    if (!account) {
+      throw new BadRequestException(PRIVATE_ACCOUNT);
+    }
+
+    if ((await this.accounts.findPeople(account)).length) {
+      return this.enter(account, res);
+    }
+
+    await this.signUp.assertFree(account.domain);
+    this.cookies.set(res, STARTER_COOKIE, account);
+
+    return res.redirect(303, '/app/start/company');
+  }
+
   private async enter(account: IGoogleAccount, res: Response) {
     const people = await this.accounts.findPeople(account);
 
@@ -188,16 +211,9 @@ export class GoogleController {
         userId,
         slackTeamId,
       })),
-      until: Date.now() + CHOICE_MS,
     };
 
-    res.cookie(
-      CHOICE_COOKIE,
-      Buffer.from(this.cipher.encrypt(JSON.stringify(choice))).toString(
-        'base64url',
-      ),
-      { ...CHOICE_OPTIONS, maxAge: CHOICE_MS },
-    );
+    this.cookies.set(res, CHOICE_COOKIE, choice);
 
     return res.type('html').send(
       messagePage({
@@ -239,23 +255,6 @@ export class GoogleController {
 
     return res.redirect(303, '/app');
   }
-
-  private choiceIn(req: Request): IChoice | null {
-    try {
-      const choice = JSON.parse(
-        this.cipher.decrypt(
-          Buffer.from(
-            readCookie(req, CHOICE_COOKIE) ?? '',
-            'base64url',
-          ).toString(),
-        ),
-      ) as IChoice;
-
-      return choice.until > Date.now() ? choice : null;
-    } catch {
-      return null;
-    }
-  }
 }
 
 const backFrom = (purpose?: SignInPurpose) =>
@@ -263,4 +262,6 @@ const backFrom = (purpose?: SignInPurpose) =>
     ? '/app/account'
     : purpose === 'domain'
       ? '/app/settings'
-      : '/app/sign-in';
+      : purpose === 'start'
+        ? '/app/start'
+        : '/app/sign-in';

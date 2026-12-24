@@ -1,5 +1,9 @@
 import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
-import { MANAGER_ROLES } from '@common/constants/role-groups';
+import {
+  ADMIN_AND_HR_ROLES,
+  MANAGER_ROLES,
+  PROJECT_ROLES,
+} from '@common/constants/role-groups';
 import { IFrame } from 'src/web/pages/frame.service';
 import { showsTime } from '@modules/slack-teams/workspace-features.service';
 import UserRole from '@common/enums/user-role.enum';
@@ -12,8 +16,11 @@ export enum WebPage {
   TimeOff = 'time-off',
   MyTime = 'my-time',
   Approvals = 'approvals',
-  Export = 'export',
+  Projects = 'projects',
   People = 'people',
+  Teams = 'teams',
+  Policies = 'policies',
+  Export = 'export',
   Settings = 'settings',
   Account = 'account',
 }
@@ -45,14 +52,30 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
     path: '/app/approvals',
     shown: ({ role }) => MANAGER_ROLES.includes(role),
   },
-  [WebPage.Export]: {
-    title: 'Export',
-    path: '/app/export',
-    shown: ({ role }) => role === UserRole.Admin,
+  [WebPage.Projects]: {
+    title: 'Projects',
+    path: '/app/projects',
+    shown: ({ role }) => PROJECT_ROLES.includes(role),
   },
   [WebPage.People]: {
     title: 'People',
     path: '/app/people',
+    shown: ({ role }) => ADMIN_AND_HR_ROLES.includes(role),
+  },
+  [WebPage.Teams]: {
+    title: 'Teams',
+    path: '/app/teams',
+    shown: ({ role }) => ADMIN_AND_HR_ROLES.includes(role),
+  },
+  [WebPage.Policies]: {
+    title: 'Policies',
+    path: '/app/policies',
+    shown: ({ role }, { timeOff }) =>
+      timeOff && ADMIN_AND_HR_ROLES.includes(role),
+  },
+  [WebPage.Export]: {
+    title: 'Export',
+    path: '/app/export',
     shown: ({ role }) => role === UserRole.Admin,
   },
   [WebPage.Settings]: {
@@ -95,7 +118,8 @@ export const page = ({
   title: string;
   user: IUserViewModel;
   features: IFrame;
-  current: WebPage;
+  // None: a page that isn't in the navigation.
+  current?: WebPage;
   // What was just done, after a form.
   notice?: string | null;
   body: Html;
@@ -129,13 +153,6 @@ export const page = ({
           <p class="who">${personLabel(user)}</p>
         </header>
         <main id="main">
-          ${
-            features.withoutSlack &&
-            html`<p class="banner">
-              Slack is disconnected. Everything is as it was then, to read and
-              export.
-            </p>`
-          }
           <h1>${title}</h1>
           ${notice && html`<p class="notice" role="status">${notice}</p>`}
           ${body}

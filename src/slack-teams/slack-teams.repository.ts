@@ -22,7 +22,8 @@ export interface IStoredTokens {
 export interface ICreateWorkspaceRow {
   slackId: string;
   name: string;
-  tokens: IStoredTokens;
+  // None in a workspace that starts without Slack.
+  tokens: IStoredTokens | null;
   admin: { slackId: string; email: string; name: string };
 }
 
@@ -203,7 +204,14 @@ export class SlackTeamsRepository extends BaseRepository<
   }: ICreateWorkspaceRow): Promise<ISlackTeamViewModel> {
     const workspace = await this.db
       .insertInto('slack_teams')
-      .values({ slack_id: slackId, name, ...tokens })
+      .values({
+        slack_id: slackId,
+        name,
+        ...(tokens ?? {
+          uninstalled_at: new Date().toISOString(),
+          keep_without_slack: true,
+        }),
+      })
       .returningAll()
       .executeTakeFirstOrThrow();
 
