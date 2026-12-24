@@ -4,6 +4,12 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### On the web
+- The pages have a new look, with their own fonts, and a dark theme that follows the browser's.
+- The calendar is one table for all teams, coloured by type of leave with a legend, and can be read as a list. A teammate's time off still shows only as "Away".
+- The time off balance is shown as tiles, and beside the form while you request time off.
+- Approvals are cards. On a phone, the pages used less often are under **More**.
+
 ## [0.11.1] - 2026-12-24
 
 Fixes from a security audit of the web pages. Nobody could sign in as somebody else or see another workspace's data. Update step: none, only the new image.
