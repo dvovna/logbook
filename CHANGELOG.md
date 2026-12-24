@@ -4,6 +4,10 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Take your data with you
+- An admin can export everything in the workspace: **📦 Export everything** on People sends a ZIP of spreadsheets (people, teams, time off, time entries, billing, receipts) and, if asked for, the receipt files.
+- Whoever runs the server can make the same export without Slack, also for a workspace that has uninstalled the app and isn't deleted yet: `pnpm export:workspace --team <T…> --out <folder>`, or `node dist/export.js` in the Docker image.
+
 ## [0.10.0] - 2026-12-23
 
 A workspace can turn time off off and use Logbook only for hours. Update step: one database migration, see Running it.

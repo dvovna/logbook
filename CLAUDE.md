@@ -29,6 +29,7 @@ pnpm supabase start                                                    # local S
 pnpm slack:event src/commands/slack-events/team-join.json --team T0123ABCD   # signed event to the local app
 pnpm slack:app update --domain <domain>                                # the Slack app's URLs and manifest, through Slack's API
 pnpm checkup [env] [database] [app] [slack]                            # what an install or an update still lacks
+pnpm export:workspace --team T0123ABCD --out ./export                  # everything of a workspace as CSVs, without Slack
 pnpm files:check team-setup.csv leave-balances.csv leave-history.csv   # the rows of a team or leave file Logbook couldn't use, without Slack
 ```
 
@@ -275,6 +276,15 @@ Domain module `receipts` (`src/receipts`); Slack: `src/slack/receipts` (the bot'
 - Reminders (`ReceiptRemindersService`, `remindersDue`): a timer every 10 minutes (the first 5 after the start) works out, from the calendar, the reminders of each active reimbursement for the month being collected: "opened" the 1st of the next month, "due" the day before the due date (only for a due day of 3 or more) and "summary" the day after it for the people with Admin or Finance; from 09:00 UTC on the day, so a missed day is skipped, and none for a month before the reimbursement was created. The claim, `reimbursement_reminders` (primary key reimbursement, month, kind), and the messages' jobs are saved in one transaction: a second process or tick claims nothing. Whoever sent nothing hears of "opened" and "due" (and of "due", whoever has drafts); people who opted out (`reimbursement_opt_outs`, set by "I don't use this" or the 🔔 Reminders form, which changes only the reimbursements it showed) and inactive people never. A job checks the person's state again when it runs.
 - Retention (`ReceiptRetentionService`, hourly, the first 15 minutes after the start): drafts older than 30 days (`DRAFT_LIFETIME_DAYS`) go with their files; the file of a decided receipt goes `RECEIPT_FILE_RETENTION_DAYS` after the decision (`file_deleted_at` is set, the receipt stays); the file of a receipt waiting for a decision stays. A workspace that fails is reported and doesn't stop the others.
 - The files are in the database, so it and its backups grow by what people send: a phone photo is 1 to 4 MB, so 400 people with a receipt a month are about 10 GB a year, and with 20 lunch receipts a month about 190 GB a year, which is more than Postgres should hold (`ReceiptFileStore` is where another store would go).
+
+### Full export
+
+`src/workspace-export` writes everything a company put into Logbook as a ZIP of CSVs with a README; it knows no Slack and checks no role (its callers do).
+- `WorkspaceExportService.write(slackTeamId, sink)` writes the files one after another through `ZipArchive` (`src/common/utils/zip-archive.ts`, fflate's streaming `Zip`), so only compressed bytes are kept; time entries and snapshot lines are read 5,000 at a time. No transaction holds the files together. Columns are in `utils/export-files.ts`; people appear by name and email, never by a Slack ID.
+- `EXPORTED_TABLES` names every table's file or why it has none, typed by the generated database types: a new table fails `tsc` until it is there. A new column a person fills needs adding to its file by hand.
+- Receipt files go apart, in parts (`ReceiptFilesExportService`), named by `receiptPath` as `receipts.csv` names them.
+- People → "📦 Export everything" (`WorkspaceExportDmService`, Admin only, checked again when a job runs): `WORKSPACE_EXPORT_JOB` (`enqueueSingleton`, one per person) sends the CSVs and saves a `WORKSPACE_EXPORT_RECEIPTS_JOB` per part, at most `RECEIPTS_ARCHIVE_LIMITS.maxParts`; both through `heavyFiles`.
+- `src/export.ts` (`pnpm export:workspace`, `node dist/export.js` in the image) writes the same to a folder, with every part, also for an uninstalled workspace. `ExportCommandModule` must import no module with timers or jobs: `SlackTeamsModule`'s `WorkspaceRetentionService` deletes uninstalled workspaces. It lists such modules' classes on its own, so a new dependency of the export goes there too.
 
 ### Background jobs
 

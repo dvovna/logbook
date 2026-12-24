@@ -116,6 +116,7 @@ Nobody changes time that is in a billing snapshot, Admin included, until an admi
 | **Edit User**: role, team, contract start, carryover | Yes | Yes, see the rules below | — | — | — |
 | **Deactivate User**, **Activate User** | Yes | Yes, except admins | — | — | — |
 | Answer the question about a new person's team | Yes | Yes | — | — | — |
+| **📦 Export everything** | Yes | — | — | — | — |
 
 ## Teams, policies and holidays
 

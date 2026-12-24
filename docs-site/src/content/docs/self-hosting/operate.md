@@ -135,6 +135,28 @@ When a workspace uninstalls the app:
 
 With `UNINSTALLED_DATA_RETENTION_DAYS=0` the data is deleted when the app is uninstalled.
 
+### Export a workspace
+
+An admin exports everything from Slack: see [Take your data with you](/logbook/docs/admins/take-your-data/). For a workspace that has uninstalled the app and isn't deleted yet, or one with too many receipt files for Slack, make the same export on the server:
+
+```bash
+pnpm export:workspace --team T0123ABCD --out ./export
+```
+
+`--team` is the Slack workspace ID. The command writes the spreadsheets and all receipt files into the folder, and prints their paths. It needs only `DATABASE_URL`, sends nothing to Slack and changes no records. It never writes over an earlier export.
+
+In the Docker image, where there is no pnpm, export into the container and copy the files out:
+
+```bash
+docker exec logbook node dist/export.js --team T0123ABCD --out /tmp/export
+```
+
+```bash
+docker cp logbook:/tmp/export ./export
+```
+
+The files hold everyone's personal data. Delete the copy in the container afterwards: `docker exec logbook rm -r /tmp/export`.
+
 ## Receipt files
 
 The photos and PDFs people send as receipts are kept in the database, in the table `receipt_files`, not on the app's disk. They are part of every backup, and the database grows with them. A photo from a phone is 1 to 4 MB, so 400 people who each send one receipt a month add about 10 GB a year. Receipts sent every working day (lunches) add about 190 GB a year for the same 400 people, which is more than this setup is meant for: check the size limit of your database plan before you collect receipts that often. Files are at most 10 MB each, and one person can send at most 500 MB in 30 days.
