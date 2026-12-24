@@ -4,6 +4,10 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-24
+
+Logbook in the browser, beside Slack or without it, and an export of everything. Both parts of the web are off until you turn them on. Update step: two database migrations, see Running it.
+
 ### On the web
 - Logbook works in a browser too, signed in with Slack: **🌐 Open on the web** on Home. People see who is away, request and cancel time off, fill in their week and send it for approval; approvers decide there. Teammates see each other only as "Away". Slack's messages follow what is done on the web, and the other way round.
 - HR and admins manage people, teams, policies and public holidays there, and projects are managed there by the roles that do it in Slack. An admin can download the full export, whatever its size.
@@ -26,7 +30,8 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 - Days of a policy and carryover with a fraction are refused with a message.
 
 ### Running it
-- Update step: two database migrations, `20261225100000_web_sessions` and `20261226100000_leaving_slack`. Apply them before the new version starts.
+- Update step: two database migrations, `20261225100000_web_sessions` and `20261226100000_leaving_slack`. Apply them before the new version starts. With the web left off, nothing else changes for people.
+- Going back to 0.10 later: the migrations may stay. A workspace that keeps its data without Slack isn't deleted by the older version either, but nobody can open it there.
 
 ## [0.10.0] - 2026-12-23
 
@@ -381,6 +386,7 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.11.0]: https://github.com/dvovna/logbook/releases/tag/v0.11.0
 [0.10.0]: https://github.com/dvovna/logbook/releases/tag/v0.10.0
 [0.9.3]: https://github.com/dvovna/logbook/releases/tag/v0.9.3
 [0.9.2]: https://github.com/dvovna/logbook/releases/tag/v0.9.2
