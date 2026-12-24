@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import BaseValuesParser from '@modules/slack/common/parsers/base-values.parser';
 import ViewFieldType from '@modules/slack/enums/view-field-type.enum';
 import { ISelectedOption } from '@modules/slack/common/utils/parsing-utils';
-import { hoursSchema } from '@modules/slack/tabs/time-tracking/parsers/user-time-entry-modal-view-values.parser';
+import { hoursSchema } from 'src/time-entries/utils/hours';
 import { timeOffBlockId } from '@modules/slack/tabs/projects/views/time-off-settings-modal.view';
 import VacationType from '@common/enums/vacation-type.enum';
 import { TIME_OFF_LEAVE_TYPES } from 'src/time-off-logging/constants/time-off-leave-types';

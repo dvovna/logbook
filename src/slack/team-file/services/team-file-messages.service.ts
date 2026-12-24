@@ -1,8 +1,8 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
-import { personLabel } from '@modules/slack/common/views/data/labels';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
+import { personLabel } from 'src/labels/labels';
 import { ITeamFileMessage } from '@modules/slack/team-file/types/team-file-message.interface';
 import { TeamFileMessageView } from '@modules/slack/team-file/views/team-file-message.view';
 import {

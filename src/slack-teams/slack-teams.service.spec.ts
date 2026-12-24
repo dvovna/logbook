@@ -92,7 +92,10 @@ describe('SlackTeamsService.deleteWorkspace', () => {
     await expect(service.deleteWorkspace('workspace-1')).resolves.toBe(true);
 
     expect(transactions.allowLongStatements).toHaveBeenCalledWith(300);
-    expect(repository.deleteMany).toHaveBeenCalledWith({ id: 'workspace-1' });
+    expect(repository.deleteMany).toHaveBeenCalledWith({
+      id: 'workspace-1',
+      keep_without_slack: false,
+    });
   });
 
   it('deletes it only while it is still uninstalled since before the cutoff', async () => {
@@ -105,6 +108,7 @@ describe('SlackTeamsService.deleteWorkspace', () => {
 
     expect(repository.deleteMany).toHaveBeenCalledWith({
       id: 'workspace-1',
+      keep_without_slack: false,
       uninstalled_at: { operator: 'lt', value: '2026-05-18T12:00:00.000Z' },
     });
   });

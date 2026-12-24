@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { teamFields } from '@modules/teams/utils/team-fields.schema';
 import BaseValuesParser from '@modules/slack/common/parsers/base-values.parser';
 import ViewFieldType from '@modules/slack/enums/view-field-type.enum';
 import { Injectable } from '@nestjs/common';
@@ -10,22 +11,9 @@ import {
   selectedOptionSchema,
 } from '@modules/slack/tabs/teams/parsers/rule-field-parts';
 import { TeamRulesChoice } from '@modules/slack/tabs/teams/enums/team-rules-choice.enum';
-import { MAX_TEAM_NAME_LENGTH } from '@modules/teams/constants/team-limits';
-
-export const MAX_DESCRIPTION_LENGTH = 200;
 
 const teamFormSchema = z.object({
-  name: z
-    .string()
-    .min(1, 'Team name is required')
-    .max(
-      MAX_TEAM_NAME_LENGTH,
-      `Team name must be at most ${MAX_TEAM_NAME_LENGTH} characters`,
-    ),
-  description: z
-    .string()
-    .max(MAX_DESCRIPTION_LENGTH, 'Description must be at most 200 characters')
-    .optional(),
+  ...teamFields,
   // Not on a form opened while time off was turned off.
   rules: z
     .object({

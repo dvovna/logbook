@@ -1,0 +1,772 @@
+/* The web pages (src/web). The landing's palette (site/styles.css) with
+   system fonts: like page.css, it loads nothing from another host. */
+:root {
+  color-scheme: light;
+  --paper: #f4efe4;
+  --sheet: #fbf8f1;
+  --ink: #23201b;
+  --ink-soft: #4a443b;
+  --muted: #6f685b;
+  --rule: #ddd3bf;
+  --rule-strong: #cfc6b4;
+  /* The edge of a field: 3:1 on the paper. */
+  --field: #8c8371;
+  --accent: #a8432a;
+  --approve: #2f6b4a;
+  --serif: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --sans: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+h1,
+h2,
+.brand {
+  font-family: var(--serif);
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.5rem);
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  margin: 2.5rem 0 0.75rem;
+  font-size: 1.5rem;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  padding: 0.75rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.skip:focus {
+  top: 0.5rem;
+}
+
+.brand {
+  font-size: 1.6rem;
+  text-decoration: none;
+}
+
+.note,
+.who {
+  color: var(--muted);
+}
+
+/* The frame: the navigation above on a phone, beside on a wide screen. */
+
+.side {
+  padding: 1rem 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.side ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.5rem -0.5rem 0;
+  padding: 0 0 0.5rem;
+  list-style: none;
+}
+
+.side nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 2px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.side nav a:hover {
+  background: var(--sheet);
+}
+
+.side nav a[aria-current] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.side .who {
+  display: none;
+}
+
+main {
+  min-width: 0;
+  padding: 1.5rem 1rem 3rem;
+}
+
+@media (min-width: 60rem) {
+  .frame {
+    display: grid;
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  .side {
+    padding: 1.75rem 1rem;
+    border-right: 1px solid var(--rule);
+    border-bottom: 0;
+  }
+
+  .side .brand {
+    padding: 0 0.75rem;
+  }
+
+  .side ul {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    margin: 1.25rem 0 0;
+  }
+
+  .side .who {
+    display: block;
+    margin: 1.5rem 0 0;
+    padding: 0 0.75rem;
+    font-size: 0.9375rem;
+  }
+
+  main {
+    max-width: 76rem;
+    padding: 2.25rem 3rem 4rem;
+  }
+}
+
+.message {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 12vh 1.25rem 3rem;
+}
+
+.message .brand {
+  margin: 0 0 2rem;
+}
+
+/* Controls */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 1rem var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: #3a352d;
+  color: var(--paper);
+}
+
+.button--quiet {
+  background: transparent;
+  color: var(--ink);
+}
+
+.button--quiet:hover {
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.6rem 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lead {
+  margin: -0.75rem 0 1.25rem;
+  color: var(--muted);
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+select {
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--field);
+  border-radius: 2px;
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+}
+
+/* Tables: a wide one scrolls in its own box, which has to hold the unseen
+   text in it too (absolute), or the page grows as wide as the table. */
+
+.scroll {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--sheet);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Who is away */
+
+.calendar {
+  min-width: 54rem;
+  table-layout: fixed;
+}
+
+.calendar thead {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.calendar thead tr:first-child > * {
+  width: 11rem;
+  padding: 0.6rem 0.4rem 0;
+}
+
+.calendar thead tr:first-child > th {
+  width: auto;
+  border-left: 1px solid var(--rule);
+}
+
+.calendar thead tr:last-child th {
+  padding: 0 0 0.5rem;
+  text-align: center;
+}
+
+.calendar .letter {
+  display: block;
+}
+
+.bar .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar tbody tr > * {
+  height: 3rem;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.calendar tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 0.25rem 0.75rem;
+  background: var(--sheet);
+}
+
+.calendar .week {
+  border-left: 1px solid var(--rule);
+}
+
+.calendar thead .today {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.calendar tbody .today {
+  background: #f3e3d8;
+}
+
+.holiday {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    var(--rule) 4px 6px
+  );
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  margin: 0 2px;
+  padding: 0 0.35rem;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.bar--pending {
+  border-style: dashed;
+  background: var(--sheet);
+  color: var(--accent);
+}
+
+.absences {
+  margin-top: 0.75rem;
+}
+
+.absences summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.absences ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1rem;
+  color: var(--ink-soft);
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.legend .bar,
+.swatch {
+  width: 1.75rem;
+  height: 1rem;
+  margin: 0;
+}
+
+.swatch {
+  border: 1px solid var(--rule-strong);
+}
+
+/* Records, a line each */
+
+.block {
+  margin-top: 1.25rem;
+}
+
+.pager {
+  margin-top: 1rem;
+}
+
+.list th,
+.list td {
+  padding: 0.7rem 0.9rem;
+  border-top: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.list thead th,
+.list thead td {
+  border-top: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.list .number {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
+.list thead .number {
+  font-family: var(--sans);
+}
+
+.list tfoot th,
+.list tfoot td {
+  border-top: 1px solid var(--ink);
+  font-weight: 600;
+}
+
+.list small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.list small.error {
+  max-width: 6.25rem;
+  margin-left: auto;
+  color: var(--accent);
+  font-family: var(--sans);
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.scroll--narrow {
+  max-width: 36rem;
+}
+
+.when {
+  white-space: nowrap;
+}
+
+.status--approved {
+  color: var(--approve);
+}
+
+.status--rejected {
+  color: var(--accent);
+}
+
+.reason {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+main > p {
+  max-width: 44rem;
+}
+
+@media (max-width: 40rem) {
+  .calendar {
+    min-width: 50rem;
+  }
+
+  .calendar thead tr:first-child > td {
+    width: 8rem;
+  }
+}
+
+.notice + .lead {
+  margin-top: 0;
+}
+
+.notice {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--approve);
+  border-radius: 2px;
+  color: var(--approve);
+}
+
+.banner {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-start;
+  max-width: 32rem;
+}
+
+.rows {
+  max-width: 32rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.choice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  min-height: 2.75rem;
+  padding-top: 0.5rem;
+}
+
+.choice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--ink);
+}
+
+.choice small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+input:not([type]),
+input[type='text'],
+input[type='date'],
+input[type='email'],
+input[type='number'],
+textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field);
+  border-radius: 2px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.button--danger {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.button--danger:hover {
+  background: #8c3722;
+}
+
+.error {
+  color: var(--accent);
+}
+
+p.error {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+}
+
+.link {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--accent);
+}
+
+.side .count {
+  margin-left: 0.5rem;
+}
+
+.years a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.years a[aria-current] {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.above-list {
+  margin-bottom: 1.25rem;
+}
+
+.count {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+.cards {
+  max-width: 44rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.cards h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.cards p {
+  margin: 0.25rem 0 0;
+}
+
+.cards .actions {
+  align-items: flex-start;
+  margin-top: 0.75rem;
+}
+
+.quote {
+  color: var(--ink-soft);
+}
+
+.quote::before {
+  content: '“';
+}
+
+.quote::after {
+  content: '”';
+}
+
+.reject summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.reject form {
+  min-width: min(20rem, 80vw);
+  margin-top: 0.5rem;
+}
+
+.week-form td {
+  min-width: 6.25rem;
+  white-space: normal;
+}
+
+.week-form input[type='text'] {
+  text-align: right;
+}
+
+.checks {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checks legend {
+  padding: 0;
+}
+
+.checks .note {
+  margin: 0.25rem 0 0.5rem;
+}
+
+/* A company of hundreds scrolls in its own box. */
+.checks-list {
+  max-height: 20rem;
+  padding: 0 0.75rem;
+  overflow-y: auto;
+  border: 1px solid var(--field);
+  border-radius: 2px;
+  background: var(--sheet);
+}
+
+.steps {
+  max-width: 40rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  padding: 1.25rem 0 0.5rem 2.75rem;
+  border-top: 1px solid var(--rule-strong);
+  counter-increment: step;
+}
+
+.steps li::before {
+  position: absolute;
+  left: 0;
+  top: 1.4rem;
+  color: var(--muted);
+  font-family: var(--mono);
+  content: counter(step);
+}
+
+.steps h2 {
+  margin: 0;
+}

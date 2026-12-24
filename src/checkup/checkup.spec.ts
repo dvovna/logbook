@@ -1,5 +1,5 @@
-import { checkApp } from 'src/checkup/app.check';
-import { ICheckResult } from 'src/checkup/check.types';
+import { checkApp, checkWeb } from 'src/checkup/app.check';
+import { EnvVars, ICheckResult } from 'src/checkup/check.types';
 import { failed, groupsOf, report, runCheckup } from 'src/checkup/checkup';
 import { checkDatabase, Query } from 'src/checkup/database.check';
 import { appDomainOf, checkEnv } from 'src/checkup/env.check';
@@ -75,6 +75,24 @@ describe('checkEnv', () => {
   });
 });
 
+describe('checkEnv on variables that need another', () => {
+  const GOOGLE = { GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' };
+  const warnings = (env: EnvVars) =>
+    checkEnv({ ...ENV, ...env })
+      .filter(({ status }) => status === 'warn')
+      .map(({ name }) => name);
+
+  it.each<[EnvVars, string[]]>([
+    [{ GOOGLE_CLIENT_ID: 'id' }, ['GOOGLE_CLIENT_SECRET']],
+    [{ MAIL_FROM: 'logbook@example.com' }, ['SMTP_URL']],
+    [{ WEB_SIGN_UP: 'true', ...GOOGLE }, ['WEB_SIGN_UP']],
+    [{ WEB_SIGN_UP: 'true', WEB_ENABLED: 'true', ...GOOGLE }, []],
+    [GOOGLE, []],
+  ])('%j', (env, names) => {
+    expect(warnings(env)).toEqual(names);
+  });
+});
+
 describe('checkEnv on TLS to the database', () => {
   it.each([
     ['pooler.example.com', true],
@@ -96,7 +114,13 @@ describe('checkDatabase', () => {
   const database = (
     overrides: Partial<
       Record<
-        'history' | 'versions' | 'roles' | 'noRls' | 'grants' | 'functions',
+        | 'withoutSlack'
+        | 'history'
+        | 'versions'
+        | 'roles'
+        | 'noRls'
+        | 'grants'
+        | 'functions',
         unknown[]
       >
     > = {},
@@ -108,23 +132,28 @@ describe('checkDatabase', () => {
       noRls: [],
       grants: [],
       functions: [],
+      withoutSlack: [{ count: 0 }],
       ...overrides,
     };
     const query: Query = (sql) =>
       Promise.resolve(
-        (sql.includes('to_regclass')
-          ? rows.history
-          : sql.includes('schema_migrations')
-            ? rows.versions
-            : sql.includes('pg_roles')
-              ? rows.roles
-              : sql.includes('relrowsecurity')
-                ? rows.noRls
-                : sql.includes('role_table_grants')
-                  ? rows.grants
-                  : sql.includes('pg_proc')
-                    ? rows.functions
-                    : [{ one: 1 }]) as Record<string, unknown>[],
+        (sql.includes("column_name = 'keep_without_slack'")
+          ? [{ known: true }]
+          : sql.includes('keep_without_slack')
+            ? rows.withoutSlack
+            : sql.includes('to_regclass')
+              ? rows.history
+              : sql.includes('schema_migrations')
+                ? rows.versions
+                : sql.includes('pg_roles')
+                  ? rows.roles
+                  : sql.includes('relrowsecurity')
+                    ? rows.noRls
+                    : sql.includes('role_table_grants')
+                      ? rows.grants
+                      : sql.includes('pg_proc')
+                        ? rows.functions
+                        : [{ one: 1 }]) as Record<string, unknown>[],
       );
     const close = jest.fn().mockResolvedValue(undefined);
 
@@ -189,6 +218,20 @@ describe('checkDatabase', () => {
     expect((await checkDatabase(connect, clock(1)))[2].status).toBe('skip');
   });
 
+  it.each([
+    [false, 'fail', '2, and nobody can sign in to them'],
+    [true, 'ok', '2, signing in with Google'],
+  ])(
+    'looks at workspaces without Slack, with Google %s',
+    async (googleOn, status, detail) => {
+      const { connect } = database({ withoutSlack: [{ count: 2 }] });
+
+      expect(await checkDatabase(connect, clock(1), googleOn)).toContainEqual(
+        expect.objectContaining({ status, detail }),
+      );
+    },
+  );
+
   it('warns about a database far away', async () => {
     const { connect } = database();
     const latency = (await checkDatabase(connect, clock(100)))[3];
@@ -224,6 +267,29 @@ describe('checkApp', () => {
 
   it('skips while no domain is configured', async () => {
     expect((await checkApp(null))[0].status).toBe('skip');
+  });
+});
+
+describe('checkWeb', () => {
+  const env = { ...ENV, WEB_ENABLED: 'true' };
+
+  it.each([
+    [200, 'ok'],
+    [404, 'fail'],
+    [new Error('timeout'), 'fail'],
+  ])('reads the sign-in page answering %s as %s', async (answer, status) => {
+    const [result] = await checkWeb(env, DOMAIN, answering(answer));
+
+    expect(result.status).toBe(status);
+    expect(result.detail).toContain(`https://${DOMAIN}/app/sign-in`);
+  });
+
+  it('says nothing while the web is off', async () => {
+    for (const value of [undefined, '', 'false']) {
+      expect(
+        await checkWeb({ ...ENV, WEB_ENABLED: value }, DOMAIN, answering(404)),
+      ).toEqual([]);
+    }
   });
 });
 
@@ -294,6 +360,31 @@ describe('checkSlackApp', () => {
     expect(result.status).toBe('fail');
     expect(result.detail).toContain('the app configuration token has expired');
     expect(JSON.stringify(result)).not.toContain('xoxe');
+  });
+
+  it('names the redirect URL that signing in on the web needs', async () => {
+    const web = { ...env, WEB_ENABLED: 'true' };
+    const callback = `https://${DOMAIN}/app/sign-in/slack/callback`;
+    const [without] = await checkSlackApp(
+      web,
+      DOMAIN,
+      exporting(manifestOn(DOMAIN)),
+    );
+    const [withIt] = await checkSlackApp(
+      web,
+      DOMAIN,
+      exporting({
+        ...manifestOn(DOMAIN),
+        oauth_config: { redirect_urls: [callback] },
+      }),
+    );
+
+    expect(without).toMatchObject({
+      status: 'fail',
+      detail: `A0APP doesn't list ${callback}, so nobody can sign in on the web`,
+      fix: `Bring it to the manifest: pnpm slack:app update --domain ${DOMAIN}`,
+    });
+    expect(withIt.status).toBe('ok');
   });
 
   it('skips without the app ID or the token', async () => {

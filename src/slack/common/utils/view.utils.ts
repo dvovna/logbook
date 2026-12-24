@@ -7,7 +7,7 @@ import type { ButtonAction } from '@slack/bolt';
 import { IWorkflowStepCommentViewModel } from '@modules/request-workflows/types/workflow-step-comment.interface';
 import pluralize from 'pluralize';
 import { formatDateRange } from '@common/utils/date.utils';
-import { vacationTypeLabel } from '@modules/slack/common/views/data/labels';
+import { vacationTypeLabel } from 'src/labels/labels';
 import { IVacationRequestViewModel } from '@modules/vacation-requests/types/vacation-request.interface';
 
 // What Slack takes in a static select.

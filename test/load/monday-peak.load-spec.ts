@@ -10,7 +10,7 @@ import { ReportsTabActionId } from '@modules/slack/tabs/reports/enums/reports-mo
 import { TimeReportKind } from '@modules/slack/tabs/reports/enums/time-report-kind.enum';
 import { TimeEntriesTabViewActionId } from '@modules/slack/tabs/time-tracking/enums/time-entries-tab-view-action-id.enums';
 import { TimesheetFormActionId } from '@modules/slack/tabs/time-tracking/enums/timesheet-form-action-id.enum';
-import { parseCellKey } from '@modules/slack/tabs/time-tracking/utils/timesheet-cell-key';
+import { parseCellKey } from 'src/time-entries/utils/timesheet-cell-key';
 import { TimeEntryRemindersService } from '@modules/slack/tabs/time-tracking/services/time-entry-reminders.service';
 import { createTestApp, ITestApp } from 'test/integration/support/test-app';
 import { TestWorkspace } from 'test/integration/support/test-workspace';

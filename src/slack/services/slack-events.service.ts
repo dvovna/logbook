@@ -1,3 +1,4 @@
+import { SlackIdentityService } from '@modules/team-setup/slack-identity.service';
 import { isPersonWithEmail } from '@modules/slack-communication/services/slack-users.service';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { JobsService } from '@common/jobs/jobs.service';
@@ -10,7 +11,7 @@ import {
   TabNavigationService,
 } from '@modules/slack/common/services/tab-navigation.service';
 import { UsersService } from '@modules/users/services/users.service';
-import { SlackAppUninstallService } from '@modules/slack/services/slack-app-uninstall.service';
+import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstall.service';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { SlackEventReceiptsService } from '@modules/slack-teams/slack-event-receipts.service';
 import { getRequestWorkspaceSlackId } from '@common/utils/slack-request.utils';
@@ -132,6 +133,7 @@ export default class SlackEventsService implements OnModuleInit {
     private readonly slackTeamService: SlackTeamsService,
     private readonly jobs: JobsService,
     private readonly eventReceipts: SlackEventReceiptsService,
+    private readonly slackIdentity: SlackIdentityService,
   ) {}
 
   // Slack sends an event once and gets its answer at once, so the work runs
@@ -279,6 +281,12 @@ export default class SlackEventsService implements OnModuleInit {
       return;
     }
 
+    // Slack may go on telling of a workspace that left it. Its accounts say
+    // nothing about who works there any more.
+    if (await this.hasLeftSlack(user.slack_team_id)) {
+      return;
+    }
+
     // `user` is the changed user as the guard found them in the workspace the
     // event comes from.
     this.logger.log('Handling user change', {
@@ -299,6 +307,11 @@ export default class SlackEventsService implements OnModuleInit {
     });
   }
 
+  private async hasLeftSlack(id: string): Promise<boolean> {
+    return !!(await this.slackTeamService.findOneWithValidation({ id }))
+      .uninstalled_at;
+  }
+
   // `user` is the joining user if the workspace already knows them: Slack can
   // announce someone again, e.g. a guest made a full member. Their role,
   // status and team stay as Logbook has them; only the profile is updated.
@@ -308,6 +321,10 @@ export default class SlackEventsService implements OnModuleInit {
     workspaceSlackId: string | undefined,
   ) {
     if (user) {
+      if (await this.hasLeftSlack(user.slack_team_id)) {
+        return;
+      }
+
       this.logger.log('Handling a join of a known user', {
         slackId: event.user.id,
         slackTeamId: user.slack_team_id,
@@ -343,6 +360,19 @@ export default class SlackEventsService implements OnModuleInit {
     const slackTeam = await this.slackTeamService.findOneWithValidation({
       slackId: workspaceSlackId,
     });
+
+    if (slackTeam.uninstalled_at) {
+      return;
+    }
+
+    if (
+      await this.slackIdentity.adopt(slackTeam.id, {
+        slackId: event.user.id,
+        email: event.user.profile.email!,
+      })
+    ) {
+      return;
+    }
 
     this.logger.log('Handling new user join', {
       slackId: event.user.id,

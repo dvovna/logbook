@@ -6,7 +6,7 @@ import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-feature
 import {
   showsTime,
   WorkspaceFeaturesService,
-} from '@modules/slack/common/services/workspace-features.service';
+} from '@modules/slack-teams/workspace-features.service';
 
 // What people need to start: where the app is and what they do in it.
 export const teamAnnouncementText = (features: IWorkspaceFeatures) => {

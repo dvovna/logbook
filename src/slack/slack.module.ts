@@ -31,7 +31,6 @@ import { TeamsTabModule } from '@modules/slack/tabs/teams/teams-tab.module';
 import { UsersTabModule } from '@modules/slack/tabs/users/users-tab.module';
 import { HomeTabModule } from '@modules/slack/tabs/home/home-tab.module';
 import { SlackCommonModule } from '@modules/slack/common/slack-common.module';
-import { SlackAppUninstallService } from '@modules/slack/services/slack-app-uninstall.service';
 import { ReportsTabModule } from '@modules/slack/tabs/reports/reports-tab.module';
 import { ProjectsTabModule } from '@modules/slack/tabs/projects/projects-tab.module';
 import { ProjectsModule } from 'src/projects/projects.module';
@@ -51,6 +50,8 @@ import { TeamFileModule } from 'src/team-file/team-file.module';
 import { LeaveFileMessagesModule } from '@modules/slack/leave-file/leave-file-messages.module';
 import { LeaveFileModule } from 'src/leave-file/leave-file.module';
 import { ReceiptsSlackModule } from '@modules/slack/receipts/receipts-slack.module';
+import { KeepDataNoticesService } from '@modules/slack/leaving/keep-data-notices.service';
+
 @Module({
   imports: [
     TimeEntriesModule,
@@ -97,7 +98,6 @@ import { ReceiptsSlackModule } from '@modules/slack/receipts/receipts-slack.modu
   ],
   providers: [
     SlackOauthService,
-    SlackAppUninstallService,
     VacationCommandService,
     SlackInteractionsService,
     SlackUserAccessService,
@@ -107,6 +107,7 @@ import { ReceiptsSlackModule } from '@modules/slack/receipts/receipts-slack.modu
     UserOptionsService,
     ProjectOptionsService,
     SlackHandlersRegistry,
+    KeepDataNoticesService,
   ],
   exports: [],
 })

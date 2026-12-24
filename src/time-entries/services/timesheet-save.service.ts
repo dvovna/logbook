@@ -108,10 +108,12 @@ export class TimesheetSaveService {
         : [];
       await this.writeCells(user, writes, comment);
 
+      let submitted = 0;
+
       if (submitWeekStart) {
         const submitDays = weekDays(submitWeekStart);
 
-        await this.timeEntriesService.submit(
+        const entries = await this.timeEntriesService.submit(
           {
             slackTeamId: user.slack_team_id,
             dateFrom: submitDays[0],
@@ -119,11 +121,16 @@ export class TimesheetSaveService {
           },
           user,
         );
+
+        submitted = entries.length;
       }
 
-      return weekStart
-        ? this.weekMinutes(days, week.entries, writes)
-        : { minutes: 0, minutesByDate: {} };
+      return {
+        ...(weekStart
+          ? this.weekMinutes(days, week.entries, writes)
+          : { minutes: 0, minutesByDate: {} }),
+        submitted,
+      };
     });
   }
 

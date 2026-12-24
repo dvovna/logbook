@@ -7,7 +7,7 @@ import {
   moreLinesBlocks,
   tableBlock,
 } from '@modules/slack/tabs/reports/views/report-table';
-import { TIME_ENTRY_STATUS_LABELS } from '@modules/slack/common/views/data/labels';
+import { TIME_ENTRY_STATUS_LABELS } from 'src/labels/labels';
 import { TimeEntryStatus } from 'src/time-entries/enums/time-entry-status.enum';
 import { ITimesheetWeek } from 'src/time-entries/types/timesheet.types';
 

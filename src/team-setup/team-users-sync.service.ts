@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { UsersService } from '@modules/users/services/users.service';
 import SlackUsersService from '@modules/slack-communication/services/slack-users.service';
+import { isMadeUpPersonId } from '@common/utils/made-up-ids';
+import { SlackIdentityService } from '@modules/team-setup/slack-identity.service';
 import UserRole from '@common/enums/user-role.enum';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 
@@ -21,6 +23,7 @@ export class TeamUsersSyncService {
   public constructor(
     private readonly usersService: UsersService,
     private readonly slackUsersService: SlackUsersService,
+    private readonly slackIdentity: SlackIdentityService,
   ) {}
 
   public async syncUsers({
@@ -42,6 +45,25 @@ export class TeamUsersSyncService {
     // (users_slack_team_id_email_key): a member whose email a user already
     // has, e.g. under an older Slack account, is left out.
     const knownEmails = new Set(users.map(({ email }) => email.toLowerCase()));
+
+    // Somebody added on the web while there was no Slack is the member with
+    // their email.
+    const madeUpEmails = new Set(
+      users
+        .filter(({ slack_id }) => isMadeUpPersonId(slack_id))
+        .map(({ email }) => email.toLowerCase()),
+    );
+
+    for (const { id, email, profile } of members) {
+      const address = profile.email || email;
+
+      if (address && madeUpEmails.has(address.toLowerCase())) {
+        await this.slackIdentity.adopt(slackTeamId, {
+          slackId: id,
+          email: address,
+        });
+      }
+    }
 
     const usersToCreate = members
       .filter(({ id }) => !userSlackIdsToIgnore.includes(id))

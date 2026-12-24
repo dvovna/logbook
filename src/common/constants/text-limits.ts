@@ -8,3 +8,6 @@ export const MAX_REJECTION_REASON_LENGTH = 300;
 
 // A time entry's description.
 export const MAX_TIME_ENTRY_DESCRIPTION_LENGTH = 200;
+
+// The description of a team, a project or a client.
+export const MAX_DESCRIPTION_LENGTH = 200;

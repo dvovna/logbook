@@ -2,14 +2,14 @@ import {
   labelOptions,
   PROJECT_STATUS_LABELS,
   withIcon,
-} from '@modules/slack/common/views/data/labels';
+} from 'src/labels/labels';
 import { Injectable } from '@nestjs/common';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import BaseModalView, {
   IBaseModalViewParams,
 } from '@modules/slack/common/views/base-modal.view';
 import { AnyBlock, PlainTextOption } from '@slack/web-api';
-import { MAX_DESCRIPTION_LENGTH } from '@modules/slack/tabs/projects/parsers/project-modal-view-values.parser';
+import { MAX_DESCRIPTION_LENGTH } from '@common/constants/text-limits';
 import IClientViewModel from '@modules/clients/types/client.interface';
 import { ProjectStatus } from 'src/projects/enums/project-status.enum';
 import IProjectViewModel from 'src/projects/types/project.types';

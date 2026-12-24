@@ -64,8 +64,9 @@ export class SlackTeamsService implements OnApplicationBootstrap {
       await this.slackTeamsRepository.findPlainTextTokens();
 
     for (const { id, slack_token } of plainTextTokens) {
-      await this.slackTeamsRepository.saveToken(
+      await this.slackTeamsRepository.encryptToken(
         id,
+        slack_token,
         this.tokenCipher.encrypt(slack_token),
       );
     }
@@ -93,6 +94,19 @@ export class SlackTeamsService implements OnApplicationBootstrap {
         admin,
       }),
     );
+  }
+
+  // A workspace that starts on the web, like one that left Slack and keeps its
+  // data. The caller runs it in a transaction.
+  public createWithoutSlack(params: Omit<ICreateWorkspaceParams, 'tokens'>) {
+    return this.slackTeamsRepository.createWorkspace({
+      ...params,
+      tokens: null,
+    });
+  }
+
+  public countWithoutSlack(): Promise<number> {
+    return this.slackTeamsRepository.countWithoutSlack();
   }
 
   // A reinstall: Slack gives the workspace a new token, and its name may have
@@ -129,6 +143,16 @@ export class SlackTeamsService implements OnApplicationBootstrap {
     });
 
     return workspaces.map(({ id }) => id);
+  }
+
+  // Those with data to look after: also the ones that keep it without Slack.
+  public async findLivingIds(): Promise<string[]> {
+    const [installed, kept] = await Promise.all([
+      this.findInstalledIds(),
+      this.slackTeamsRepository.findMany({ keep_without_slack: true }),
+    ]);
+
+    return [...new Set([...installed, ...kept.map(({ id }) => id)])];
   }
 
   // See SlackTeamsRepository.claimMemberSync.
@@ -194,13 +218,15 @@ export class SlackTeamsService implements OnApplicationBootstrap {
   public async findUninstalledBefore(cutoff: Date): Promise<string[]> {
     const workspaces = await this.slackTeamsRepository.findMany({
       uninstalled_at: { operator: 'lt', value: cutoff.toISOString() },
+      keep_without_slack: false,
     });
 
     return workspaces.map(({ id }) => id);
   }
 
   // Every table cascades from slack_teams. With `uninstalledBefore`, a
-  // workspace installed again meanwhile stays. Years of a big workspace's
+  // workspace installed again meanwhile stays; one that keeps its data does in
+  // any case (deleteKept). Years of a big workspace's
   // time outlast the pool's statement timeout, hence its own.
   public deleteWorkspace(
     id: string,
@@ -213,6 +239,7 @@ export class SlackTeamsService implements OnApplicationBootstrap {
 
       const deleted = await this.slackTeamsRepository.deleteMany({
         id,
+        keep_without_slack: false,
         ...(uninstalledBefore
           ? {
               uninstalled_at: {
@@ -225,6 +252,46 @@ export class SlackTeamsService implements OnApplicationBootstrap {
 
       return deleted > 0;
     });
+  }
+
+  // Through LeavingSlackService, which checks who and when.
+  public async setKeepWithoutSlack(id: string, keep: boolean): Promise<void> {
+    await this.slackTeamsRepository.update(
+      { id },
+      { keep_without_slack: keep },
+    );
+  }
+
+  // One without Slack that keeps its data: an admin deletes it, or whoever
+  // runs the server. With `forgottenBefore`, only while nobody came back.
+  public deleteKept(
+    id: string,
+    options: { forgottenBefore?: string } = {},
+  ): Promise<boolean> {
+    return this.transactions.transaction(async () => {
+      await this.transactions.allowLongStatements(
+        WORKSPACE_DELETE_TIMEOUT_SECONDS,
+      );
+
+      return this.slackTeamsRepository.deleteKept(id, options);
+    });
+  }
+
+  public findForgottenBefore(cutoff: Date): Promise<string[]> {
+    return this.slackTeamsRepository.findForgottenBefore(cutoff.toISOString());
+  }
+
+  public deleteForgotten(id: string, cutoff: Date): Promise<boolean> {
+    return this.deleteKept(id, { forgottenBefore: cutoff.toISOString() });
+  }
+
+  // While nobody can sign in on this server, no workspace is forgotten.
+  public holdForgetting(): Promise<void> {
+    return this.slackTeamsRepository.seenOnWeb(new Date().toISOString());
+  }
+
+  public seenOnWeb(id: string): Promise<void> {
+    return this.slackTeamsRepository.seenOnWeb(new Date().toISOString(), id);
   }
 
   // True when this call set it: the first import is done, and the one that
@@ -252,8 +319,9 @@ export class SlackTeamsService implements OnApplicationBootstrap {
     }
 
     if (!this.tokenCipher.isEncrypted(stored.slack_token)) {
-      await this.slackTeamsRepository.saveToken(
+      await this.slackTeamsRepository.encryptToken(
         id,
+        stored.slack_token,
         this.tokenCipher.encrypt(stored.slack_token),
       );
     }

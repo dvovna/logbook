@@ -9,14 +9,12 @@ import { ListItem } from '@modules/slack/common/views/components/list-item.view'
 import { IOption } from '@common/types/option.interface';
 import { Injectable } from '@nestjs/common';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
-import { AnyBlock, PlainTextOption } from '@slack/web-api';
+import { AnyBlock, Button, PlainTextOption } from '@slack/web-api';
 import ITeamViewModel from '@modules/teams/types/team.interface';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { ISearchResult } from '@common/types/pagination.types';
-import {
-  ROLE_DISPLAY_NAME,
-  ROLE_OPTIONS,
-} from '@modules/slack/tabs/users/views/options/use-role.options';
+import { ROLE_DISPLAY_NAME } from 'src/labels/labels';
+import { ROLE_OPTIONS } from '@modules/slack/tabs/users/views/options/use-role.options';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { PaginatedListView } from '@modules/slack/common/views/components/paginated-list.view';
 import {
@@ -92,17 +90,32 @@ export class UsersTabView extends BaseTabView<
       },
     ];
 
-    if (timeOff && ADMIN_AND_HR_ROLES.includes(userRole)) {
-      blocks.push({
-        type: 'actions',
-        elements: [
-          {
-            type: 'button',
-            text: { type: 'plain_text', text: '📥 Import leave' },
-            action_id: UsersTabViewActionId.ImportLeave,
-          },
-        ],
-      });
+    const buttons: Button[] = [
+      ...(timeOff && ADMIN_AND_HR_ROLES.includes(userRole)
+        ? [
+            {
+              type: 'button' as const,
+              text: { type: 'plain_text' as const, text: '📥 Import leave' },
+              action_id: UsersTabViewActionId.ImportLeave,
+            },
+          ]
+        : []),
+      ...(userRole === UserRole.Admin
+        ? [
+            {
+              type: 'button' as const,
+              text: {
+                type: 'plain_text' as const,
+                text: '📦 Export everything',
+              },
+              action_id: UsersTabViewActionId.ExportEverything,
+            },
+          ]
+        : []),
+    ];
+
+    if (buttons.length) {
+      blocks.push({ type: 'actions', elements: buttons });
     }
 
     blocks.push(...this.getFiltersBlocks(teams, filters));

@@ -4,11 +4,17 @@ import SlackUsersService from '@modules/slack-communication/services/slack-users
 import AccessTokenService from '@modules/slack-communication/services/slack-access-token.service';
 import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
 import { CacheModule } from '@nestjs/cache-manager';
+import { MailModule } from 'src/mail/mail.module';
 import { ApiClientsModule } from 'src/api-clients/api-clients.module';
 
 @Module({
   providers: [AccessTokenService, SlackCommunicationService, SlackUsersService],
-  imports: [CacheModule.register(), ApiClientsModule, SlackTeamsModule],
+  imports: [
+    CacheModule.register(),
+    ApiClientsModule,
+    SlackTeamsModule,
+    MailModule,
+  ],
   exports: [AccessTokenService, SlackCommunicationService, SlackUsersService],
 })
 export class SlackCommunicationModule {}

@@ -62,9 +62,10 @@
     <ul>
       <li>Server logs of each request to the app (time, path, status, Slack IDs in it), without cookies, signatures or OAuth codes.</li>
       <li>Error reports (the error and where in the code it happened), without request data or personal details.</li>
+      <li>Web sign-ins: when, and a fingerprint (hash) of the browser's sign-in key, for 7 days.</li>
       <li>Delivery records of Slack events (their ID), deleted after an hour.</li>
     </ul>
-    <p>We use no analytics or advertising trackers. The only cookie is one that keeps the security state of an install for a few minutes.</p>
+    <p>We use no analytics or advertising trackers. The only cookies are one that keeps the security state of an install or a sign-in for a few minutes and, if you sign in on the web, one that keeps you signed in for 7 days.</p>
 
     <h2>Why we use it</h2>
     <ul>
@@ -95,7 +96,7 @@
     <h2>How long we keep it</h2>
     <ul>
       <li>While your workspace has Logbook installed, its data stays until people in it change or delete it.</li>
-      <li>When the app is uninstalled, the bot token is removed at once and the workspace's data is deleted 30 days later. Installing again within those 30 days restores it.</li>
+      <li>When the app is uninstalled, the bot token is removed at once and the workspace's data is deleted 30 days later. Installing again within those 30 days restores it. Before uninstalling, an admin can <a href="docs/admins/take-your-data/">export everything</a>.</li>
       <li>Receipt files are deleted 3 years after the receipt was accepted or rejected; files sent and never completed, after 30 days.</li>
       <li>Uploaded team and leave files: 7 days.</li>
       <li>Server logs: up to 30 days. Error reports: up to 90 days.</li>
@@ -104,7 +105,7 @@
 
     <h2>Your rights</h2>
     <p>You can ask to see, correct, export or delete your data, to restrict or object to its use, and you can complain to your data protection authority.</p>
-    <p>Most of your data belongs to your company's workspace, so ask your Logbook admin or HR first: they can change or remove people, requests and entries, and export reports. You can also write to <a href="mailto:dmitry.vovna@gmail.com">dmitry.vovna@gmail.com</a>; we answer within 30 days, and for workspace data we pass the request to your company and act on its instructions. To delete a whole workspace, an admin uninstalls the app, or writes to us to have it deleted without waiting 30 days.</p>
+    <p>Most of your data belongs to your company's workspace, so ask your Logbook admin or HR first: they can change or remove people, requests and entries, export reports, and an admin can <a href="docs/admins/take-your-data/">export everything</a>. You can also write to <a href="mailto:dmitry.vovna@gmail.com">dmitry.vovna@gmail.com</a>; we answer within 30 days, and for workspace data we pass the request to your company and act on its instructions. To delete a whole workspace, an admin uninstalls the app, or writes to us to have it deleted without waiting 30 days.</p>
 
     <h2>Security</h2>
     <p>Data travels encrypted (TLS 1.2 or later). Every request from Slack is checked against its signature. Bot tokens are stored encrypted and rotated every 12 hours. The database isn't reachable through any public API. People see only what their role allows. Logbook's code is open, so anyone can check how it handles data: <a href="https://github.com/dvovna/logbook">github.com/dvovna/logbook</a>. To report a security problem, see <a href="https://github.com/dvovna/logbook/blob/main/SECURITY.md">SECURITY.md</a>.</p>

@@ -14,6 +14,7 @@ import SlackUsersService from '@modules/slack-communication/services/slack-users
 import { TeamUsersSyncService } from '@modules/team-setup/team-users-sync.service';
 import { NEW_PERSON_PROMPT_JOB } from 'src/team-file/constants/jobs';
 import { INewPersonPromptJob } from 'src/team-file/types/new-person-prompt-job.interface';
+import { SlackIdentityService } from '@modules/team-setup/slack-identity.service';
 import { TransactionService } from 'src/database/transaction.service';
 
 interface ITeamSetupWorkflowParams {
@@ -67,6 +68,7 @@ export class TeamSetupWorkflowService implements OnModuleInit {
     private readonly jobs: JobsService,
     private readonly slackCommunicationService: SlackCommunicationService,
     private readonly transactions: TransactionService,
+    private readonly slackIdentity: SlackIdentityService,
   ) {}
 
   // Importing the workspace's members takes a while after the install, so it
@@ -201,6 +203,15 @@ export class TeamSetupWorkflowService implements OnModuleInit {
     }
 
     const { user } = await this.slackUsersService.getUser(slackUserId, id);
+
+    if (
+      await this.slackIdentity.adopt(id, {
+        slackId: slackUserId,
+        email: user.profile.email!,
+      })
+    ) {
+      return;
+    }
 
     await this.usersService.create({
       slackId: slackUserId,

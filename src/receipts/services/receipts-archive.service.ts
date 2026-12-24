@@ -28,7 +28,7 @@ const money = (cents: number) => (cents / 100).toFixed(2);
 export const safeFileName = (name: string) =>
   name.replace(/[^\p{L}\p{N} _.-]/gu, '_').replace(/^\./, '_');
 
-const extensionOf = (fileName: string) =>
+export const extensionOf = (fileName: string) =>
   /\.([A-Za-z0-9]{1,10})$/.exec(fileName)?.[1] ?? 'bin';
 
 // A name as Windows and macOS compare it.

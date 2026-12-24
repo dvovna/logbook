@@ -124,14 +124,22 @@ export default [{
           './src/users',
           './src/vacation-policies',
           './src/vacation-requests',
+          './src/workspace-export',
           './src/request-workflows',
           './src/common',
           './src/slack-communication',
           './src/api-clients',
           './src/database',
+          './src/labels',
+          './src/web',
         ],
         from: './src/slack',
         message: 'Domain and shared code must not depend on the Slack UI (src/slack): move what both need into the domain module or src/common.',
+      }, {
+        // The web pages are a UI beside Slack's: domain code knows neither.
+        target: './src/!(web|app.module.ts)/**/*',
+        from: './src/web',
+        message: 'Only the app module imports the web pages (src/web): move what both need into the domain module or src/labels.',
       }, {
         // Shared code depends on no feature module: what needs one lives with
         // it (e.g. the Slack request guards in src/slack/guards).
@@ -152,6 +160,7 @@ export default [{
           './src/users',
           './src/vacation-policies',
           './src/vacation-requests',
+          './src/workspace-export',
         ],
         message: 'src/common must not depend on feature modules: move the code to the module that needs it.',
       }, {

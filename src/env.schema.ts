@@ -40,6 +40,33 @@ export const envSchema = z.object({
   SLACK_SIGN_IN_SECRET: z.string().min(1),
   SLACK_REDIRECT_URI: z.string().url(),
 
+  // The web pages (/app) beside Slack, where people sign in with Slack. Off,
+  // there are none. The Slack app needs their redirect URL (the manifest).
+  WEB_ENABLED: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.stringbool().default(false),
+  ),
+
+  // Optional, with WEB_ENABLED: people also sign in with Google, by an OAuth
+  // client of a Google Cloud project. Both or neither.
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+
+  // Optional: whoever has a Google Workspace account may start a workspace
+  // without Slack on this server.
+  WEB_SIGN_UP: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.stringbool().default(false),
+  ),
+
+  // Optional: what the bot would tell people of a workspace without Slack goes
+  // by email, e.g. smtps://user:password@smtp.example.com, from this address.
+  SMTP_URL: z
+    .string()
+    .regex(/^(smtps?:\/\/.+)?$/, 'has to begin with smtp:// or smtps://')
+    .optional(),
+  MAIL_FROM: z.string().optional(),
+
   // Encrypts the bot tokens stored in slack_teams: 32 random bytes, base64
   // (`openssl rand -base64 32`). Losing it means reinstalling the app in
   // every workspace.

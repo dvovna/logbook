@@ -1,0 +1,228 @@
+import UserRole from '@common/enums/user-role.enum';
+import ITeamViewModel from '@modules/teams/types/team.interface';
+import { IUserViewModel } from '@modules/users/types/user.interface';
+import { canChangeUser } from '@modules/users/utils/admin-role.utils';
+import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
+import { formError, shownValue } from 'src/web/pages/form';
+import { html } from 'src/web/pages/html';
+
+// As typed.
+export interface IPersonForm {
+  name: string;
+  email: string;
+  role: string;
+  team: string;
+  start: string;
+  carryover: string;
+}
+
+interface IPersonPage {
+  // Null: someone new.
+  person: IUserViewModel | null;
+  form: IPersonForm;
+  shown: IPersonForm;
+  teams: ITeamViewModel[];
+  viewer: IUserViewModel;
+  withoutSlack: boolean;
+  timeOff: boolean;
+  // A Google account is connected to them.
+  hasGoogle: boolean;
+  error: string | null;
+}
+
+export const peoplePage = (
+  people: IUserViewModel[],
+  teamNames: Map<string, string>,
+  withoutSlack: boolean,
+) => {
+  const sorted = [...people].sort(
+    (a, b) =>
+      Number(b.is_active) - Number(a.is_active) ||
+      personLabel(a).localeCompare(personLabel(b)),
+  );
+
+  const withoutTeam = people.filter(
+    ({ is_active, team_id }) => is_active && !team_id,
+  ).length;
+
+  return html`${
+      withoutSlack
+        ? html`<p>
+            <a class="button" href="/app/people/new">Add someone</a>
+          </p>`
+        : html`<p class="lead">People come from Slack on their own.</p>`
+    }
+    ${
+      withoutTeam > 0 &&
+      html`<p class="note">
+        ${withoutTeam} without a team: their requests go to HR or an admin.
+      </p>`
+    }
+    <div class="scroll" tabindex="0" role="region" aria-label="People">
+      <table class="list">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Email</th>
+            <th scope="col">Team</th>
+            <th scope="col">Role</th>
+            <th scope="col">Access</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sorted.map(
+            (person) =>
+              html`<tr>
+                <th scope="row">
+                  <a href="/app/people/${person.id}">${personLabel(person)}</a>
+                </th>
+                <td>${person.email}</td>
+                <td>${person.team_id && teamNames.get(person.team_id)}</td>
+                <td>${ROLE_DISPLAY_NAME[person.role]}</td>
+                <td>${person.is_active ? 'Active' : 'Deactivated'}</td>
+              </tr>`,
+          )}
+        </tbody>
+      </table>
+    </div>`;
+};
+
+const personForm = ({
+  person,
+  form,
+  shown,
+  teams,
+  viewer,
+  withoutSlack,
+  timeOff,
+  error,
+}: IPersonPage) => {
+  const current = person?.role ?? UserRole.Member;
+  const roles = Object.values(UserRole).filter((role) =>
+    canChangeUser(viewer.role, current, { role }),
+  );
+  const keepsEmail = !!person && viewer.role !== UserRole.Admin;
+
+  return html`${formError(error)}
+    <form
+      method="post"
+      action="/app/people/${person?.id ?? 'new'}"
+      class="stack"
+    >
+      ${
+        person &&
+        Object.entries(shown).map(([field, value]) =>
+          shownValue(field, value as string),
+        )
+      }
+      ${
+        withoutSlack &&
+        html`<label for="name">Name</label>
+          <input
+            id="name"
+            name="name"
+            required
+            autocomplete="off"
+            value="${form.name}"
+          />
+          <label for="email">Email of their Google account</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autocomplete="off"
+            value="${form.email}"
+            ${keepsEmail && html`readonly`}
+          />`
+      }
+      <label for="role">Role</label>
+      <select id="role" name="role">
+        ${roles.map(
+          (role) =>
+            html`<option
+              value="${role}"
+              ${role === form.role && html`selected`}
+            >
+              ${ROLE_DISPLAY_NAME[role]}
+            </option>`,
+        )}
+      </select>
+      <label for="team">Team</label>
+      <select id="team" name="team">
+        <option value="">No team</option>
+        ${teams.map(
+          ({ id, name }) =>
+            html`<option value="${id}" ${id === form.team && html`selected`}>
+              ${name}
+            </option>`,
+        )}
+      </select>
+      ${
+        timeOff &&
+        html`<label for="start"
+            >Contract start, from which their vacation year runs</label
+          >
+          <input id="start" name="start" type="date" value="${form.start}" />
+          <label for="carryover"
+            >Days carried over into the year they came to Logbook</label
+          >
+          <input
+            id="carryover"
+            name="carryover"
+            type="number"
+            min="0"
+            value="${form.carryover}"
+          />`
+      }
+      <div class="actions">
+        <button class="button">${person ? 'Save' : 'Add'}</button>
+        <a href="/app/people">All people</a>
+      </div>
+    </form>`;
+};
+
+export const personPage = (shown: IPersonPage) => {
+  const { person, viewer } = shown;
+
+  if (!person) {
+    return personForm(shown);
+  }
+
+  const change = person.is_active ? 'deactivate' : 'activate';
+
+  return html`${
+      !shown.withoutSlack && html`<p class="lead">${person.email}</p>`
+    }
+    ${personForm(shown)}
+    <h2>Access</h2>
+    <p>
+      ${
+        person.is_active
+          ? 'Active. Deactivating signs them out everywhere. Their records stay.'
+          : 'Deactivated. Their records are kept. Active again, they can sign in.'
+      }
+    </p>
+    ${
+      canChangeUser(viewer.role, person.role, {
+        isActive: !person.is_active,
+      }) &&
+      html`<form method="post" action="/app/people/${person.id}/${change}">
+        <button class="button button--quiet">
+          ${person.is_active ? 'Deactivate' : 'Make active'}
+        </button>
+      </form>`
+    }
+    ${
+      shown.hasGoogle &&
+      viewer.role === UserRole.Admin &&
+      html`<h2>Google account</h2>
+        <p>
+          They sign in with the Google account they came with first. If theirs
+          is a new one, or it was somebody else's, disconnect it.
+        </p>
+        <form method="post" action="/app/people/${person.id}/disconnect-google">
+          <button class="button button--quiet">Disconnect</button>
+        </form>`
+    }`;
+};

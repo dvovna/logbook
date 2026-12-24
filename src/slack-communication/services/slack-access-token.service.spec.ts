@@ -213,7 +213,7 @@ describe('AccessTokenService', () => {
     stored = null;
 
     await expect(service.getAccessToken(TEAM)).rejects.toThrow(
-      'Team not found',
+      'is not connected to Slack',
     );
   });
 

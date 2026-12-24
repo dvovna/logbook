@@ -1,3 +1,4 @@
+import { SlackIdentityService } from '@modules/team-setup/slack-identity.service';
 import { TimeReminder } from '@modules/users/enums/time-reminder.enum';
 import { Logger } from '@nestjs/common';
 import {
@@ -18,7 +19,7 @@ import SlackEventsService, {
 import FileUploadService from 'src/slack/services/file-upload.service';
 import { TabNavigationService } from 'src/slack/common/services/tab-navigation.service';
 import { UsersService } from 'src/users/services/users.service';
-import { SlackAppUninstallService } from 'src/slack/services/slack-app-uninstall.service';
+import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstall.service';
 import { SlackTeamsService } from 'src/slack-teams/slack-teams.service';
 import { SlackEventReceiptsService } from 'src/slack-teams/slack-event-receipts.service';
 import SlackEventType from 'src/slack/enums/slack-event-type.enum';
@@ -35,6 +36,7 @@ const slackTeam: ISlackTeamViewModel = {
   time_off_minutes_per_day: 480,
   time_off_enabled: true,
   uninstalled_at: null,
+  keep_without_slack: false,
   members_imported_at: null,
   team_told_at: null,
 };
@@ -106,6 +108,9 @@ describe('SlackEventsService', () => {
           void startInBackground(work),
       } as unknown as TransactionService),
       { takeOnce } as unknown as SlackEventReceiptsService,
+      {
+        adopt: jest.fn().mockResolvedValue(false),
+      } as unknown as SlackIdentityService,
     );
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     service.onModuleInit();

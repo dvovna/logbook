@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TimeOffLoggingModule } from 'src/time-off-logging/time-off-logging.module';
-import { SetupProgressService } from '@modules/slack/tabs/home/services/setup-progress.service';
+import { WorkspaceSetupModule } from 'src/workspace-setup/workspace-setup.module';
 import { VacationPoliciesModule } from '@modules/vacation-policies/vacation-policies.module';
 import { TeamsModule } from '@modules/teams/teams.module';
 import { UsersModule } from '@modules/users/users.module';
@@ -31,6 +31,7 @@ import { ProjectsTabModule } from '@modules/slack/tabs/projects/projects-tab.mod
 
 @Module({
   imports: [
+    WorkspaceSetupModule,
     VacationPoliciesModule,
     TimeOffLoggingModule,
     TeamsModule,
@@ -52,7 +53,6 @@ import { ProjectsTabModule } from '@modules/slack/tabs/projects/projects-tab.mod
     SlackTeamsModule,
   ],
   providers: [
-    SetupProgressService,
     TeamAnnouncementService,
     HomeTabView,
     HomeTabActionHandler,

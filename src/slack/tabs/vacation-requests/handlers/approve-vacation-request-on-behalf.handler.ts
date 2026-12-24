@@ -19,7 +19,7 @@ import UserRole from '@common/enums/user-role.enum';
 import { RequestWorkflowService } from '@modules/request-workflows/services/request-workflow.service';
 import { RequestWorkflowStepsService } from '@modules/request-workflows/services/request-workflow-steps.service';
 import { WorkflowStepStatus } from '@modules/request-workflows/types/request-workflow-step.interface';
-import { decisionNotice } from '@modules/slack/approvals/utils/decision-notice';
+import { decisionNotice } from '@modules/request-workflows/utils/decision-notice';
 import { ValidationError } from '@common/errors/validation.error';
 import { runInBackground } from '@common/utils/run-in-background';
 

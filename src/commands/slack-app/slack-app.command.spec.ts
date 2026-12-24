@@ -34,7 +34,7 @@ describe('manifestFor', () => {
     expect(JSON.stringify(manifest)).not.toContain('APP_DOMAIN');
     expect(
       JSON.stringify(manifest).match(/logbook\.example\.com/g),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     expect(manifest.display_information.name).toBe('Logbook');
   });
 

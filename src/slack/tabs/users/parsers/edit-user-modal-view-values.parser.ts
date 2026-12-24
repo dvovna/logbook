@@ -1,4 +1,4 @@
-import { MAX_POLICY_DAYS } from '@modules/vacation-policies/constants/policy-limits';
+import { carryoverDaysSchema } from '@modules/users/utils/carryover-days.schema';
 import { z } from 'zod';
 import BaseValuesParser from '@modules/slack/common/parsers/base-values.parser';
 import ViewFieldType from '@modules/slack/enums/view-field-type.enum';
@@ -20,11 +20,7 @@ export const editUserFormSchema = z.object({
     text: z.string(),
   }),
   contract_start_date: z.string().nullable().optional(),
-  carryover_days: z.coerce
-    .number()
-    .min(0, 'Carryover days cannot be negative')
-    .max(MAX_POLICY_DAYS, `Carryover days cannot exceed ${MAX_POLICY_DAYS}`)
-    .default(0),
+  carryover_days: carryoverDaysSchema,
 });
 
 // The date and the carryover are undefined on a form that didn't show them

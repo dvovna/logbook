@@ -17,7 +17,11 @@ const RANK = {
   timesheet: 30,
   receipt: 35,
   clients: 40,
+  projectAssignments: 42,
+  holidays: 44,
   billingSnapshots: 50,
+  leavingSlack: 55,
+  signUp: 56,
   teamFile: 60,
   leaveFile: 65,
   singletonJob: 70,
@@ -33,6 +37,20 @@ export const compareLocks = (a: IAdvisoryLock, b: IAdvisoryLock) =>
 export const adminsLock = (slackTeamId: string): IAdvisoryLock => ({
   key: `admins:${slackTeamId}`,
   rank: RANK.admins,
+});
+
+// What becomes of the workspace without Slack, and the Google domains that
+// takes (LeavingSlackService): one can't go while the other asks for it.
+export const leavingSlackLock = (slackTeamId: string): IAdvisoryLock => ({
+  key: `leaving-slack:${slackTeamId}`,
+  rank: RANK.leavingSlack,
+});
+
+// A company that starts without Slack (SignUpService): two of its people at
+// once don't start two workspaces.
+export const signUpLock = (domain: string): IAdvisoryLock => ({
+  key: `sign-up:${domain}`,
+  rank: RANK.signUp,
 });
 
 export const vacationRequestLock = (requestId: string): IAdvisoryLock => ({
@@ -72,6 +90,18 @@ export const reimbursementsLock = (slackTeamId: string): IAdvisoryLock => ({
 export const clientsLock = (slackTeamId: string): IAdvisoryLock => ({
   key: `clients:${slackTeamId}`,
   rank: RANK.clients,
+});
+
+// Who works on a project is written whole. Taken alone.
+export const projectAssignmentsLock = (projectId: string): IAdvisoryLock => ({
+  key: `project-assignments:${projectId}`,
+  rank: RANK.projectAssignments,
+});
+
+// A policy's holidays of a year, replaced by an import. Taken alone.
+export const holidaysLock = (policyId: string): IAdvisoryLock => ({
+  key: `holidays:${policyId}`,
+  rank: RANK.holidays,
 });
 
 export const billingSnapshotsLock = (slackTeamId: string): IAdvisoryLock => ({

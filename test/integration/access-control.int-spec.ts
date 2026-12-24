@@ -730,6 +730,7 @@ describe('Access control', () => {
       'created_at',
       'currency',
       'id',
+      'keep_without_slack',
       'members_imported_at',
       'name',
       'slack_id',

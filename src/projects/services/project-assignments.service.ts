@@ -1,3 +1,4 @@
+import { projectAssignmentsLock } from 'src/database/advisory-locks';
 import { Injectable } from '@nestjs/common';
 import { ValidationError } from '@common/errors/validation.error';
 import TeamsService from '@modules/teams/services/teams.service';
@@ -48,7 +49,12 @@ export class ProjectAssignmentsService implements IProjectAssignmentsService {
       }),
       this.teamsService.findMany({ slackTeamId }),
       userIds.length
-        ? this.usersService.findMany({ ids: userIds, slackTeamId })
+        ? // Someone deactivated stays on the project.
+          this.usersService.findMany({
+            ids: userIds,
+            slackTeamId,
+            includeInactive: true,
+          })
         : [],
     ]);
     const workspaceTeamIds = new Set(teams.map(({ id }) => id));
@@ -67,7 +73,9 @@ export class ProjectAssignmentsService implements IProjectAssignmentsService {
     const link = { slack_team_id: slackTeamId, project_id: projectId };
 
     // A pair is the table's primary key, and the client may send an ID twice.
+    // Two saves at once would each write their own.
     await this.transactions.transaction(async () => {
+      await this.transactions.lock(projectAssignmentsLock(projectId));
       await this.projectTeamsRepository.deleteMany(link);
       await this.projectTeamsRepository.createMany(
         [...new Set(teamIds)].map((team_id) => ({ ...link, team_id })),

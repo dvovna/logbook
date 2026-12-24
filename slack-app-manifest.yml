@@ -28,6 +28,8 @@ features:
 oauth_config:
   redirect_urls:
     - https://APP_DOMAIN/api/slack/oauth/redirect
+    # Sign in with Slack on the web pages (WEB_ENABLED).
+    - https://APP_DOMAIN/app/sign-in/slack/callback
   scopes:
     bot:
       - commands

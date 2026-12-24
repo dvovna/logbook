@@ -21,8 +21,8 @@ import { TimesheetFormMetadata } from '@modules/slack/tabs/time-tracking/views/t
 import { weekLabel } from '@common/utils/date.utils';
 import { dayLabel } from '@modules/slack/tabs/time-tracking/views/timesheet-table.view';
 import { ITimeEntriesTabMetaData } from '@modules/slack/tabs/time-tracking/views/time-entries-tab.view';
-import { cellKey } from '@modules/slack/tabs/time-tracking/utils/timesheet-cell-key';
-import { timesheetCellLockError } from '@modules/slack/common/views/data/labels';
+import { cellKey } from 'src/time-entries/utils/timesheet-cell-key';
+import { timesheetCellLockError } from 'src/labels/labels';
 import { ValidationError } from '@common/errors/validation.error';
 import { TimesheetSaveService } from 'src/time-entries/services/timesheet-save.service';
 import { TimesheetCellError } from 'src/time-entries/errors/timesheet-cell.error';

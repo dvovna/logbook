@@ -46,8 +46,9 @@ type HomeTabModalViewResolversMapType = {
   ) => Promise<View>;
 };
 
-import { showsTime } from '@modules/slack/common/services/workspace-features.service';
-import { SetupProgressService } from '@modules/slack/tabs/home/services/setup-progress.service';
+import { WebAddressService } from '@common/services/web-address.service';
+import { showsTime } from '@modules/slack-teams/workspace-features.service';
+import { SetupProgressService } from 'src/workspace-setup/services/setup-progress.service';
 
 @Injectable()
 export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapType> {
@@ -62,6 +63,7 @@ export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapT
     private readonly timeEntriesSummaryService: TimeEntriesSummaryService,
     private readonly setupProgressService: SetupProgressService,
     private readonly receiptsHomeService: ReceiptsHomeService,
+    private readonly webAddress: WebAddressService,
   ) {
     super(TabId.Home, {
       [HomeTabModalName.ViewVacationRequest]: (params) =>
@@ -119,6 +121,10 @@ export class HomeTabService extends BaseTabService<HomeTabModalViewResolversMapT
       pendingApprovals: approvals ?? { timeOff: 0, timeEntries: 0 },
       setup,
       receipts,
+      webUrl: this.webAddress.enabled
+        ? this.webAddress.signInUrl(workspaceFeatures.slackId)
+        : null,
+      keepsData: workspaceFeatures.keepsData ?? false,
     });
   }
 

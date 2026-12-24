@@ -86,6 +86,17 @@ export interface IFakeOauthGrant {
   expiresIn?: number;
 }
 
+// What Sign in with Slack answers for a code (openid.connect.token).
+export interface IFakeSignIn {
+  teamId: string;
+  userId: string;
+  nonce: string;
+  audience?: string;
+  issuer?: string;
+  // Seconds from now.
+  expiresIn?: number;
+}
+
 // A file the app shared (files.completeUploadExternal), with the bytes it
 // sent to the upload URL.
 export interface IUploadedFile {
@@ -132,6 +143,8 @@ export class FakeSlackApiClient implements PublicMethods<SlackApiClient> {
   >();
   private readonly oauthGrants = new Map<string, IFakeOauthGrant>();
   private readonly revokedTokens = new Set<string>();
+
+  private readonly signIns = new Map<string, IFakeSignIn>();
   private readonly failures = new Map<
     string,
     { times: number; error: string; channel?: string }
@@ -164,6 +177,10 @@ export class FakeSlackApiClient implements PublicMethods<SlackApiClient> {
     this.files.set(id, { name, content, size });
 
     return id;
+  }
+
+  public addSignIn(code: string, signIn: IFakeSignIn) {
+    this.signIns.set(code, signIn);
   }
 
   public addOauthGrant(code: string, grant: IFakeOauthGrant) {
@@ -609,16 +626,55 @@ export class FakeSlackApiClient implements PublicMethods<SlackApiClient> {
       switch (method) {
         case 'oauth.v2.access':
           return this.oauthAccess(params) as ResponseData;
+        case 'openid.connect.token':
+          return this.openidToken(params) as ResponseData;
         case 'users.info':
           return this.usersInfo(params.user as string) as ResponseData;
         case 'users.list':
           return this.usersList(accessToken) as ResponseData;
+        case 'apps.uninstall':
+          return { ok: true } as ResponseData;
         case 'auth.revoke':
           return { ok: true, revoked: true } as ResponseData;
         default:
           throw new Error(`FakeSlackApiClient does not implement ${method}`);
       }
     });
+  }
+
+  // A code works once, as on Slack.
+  private openidToken({ code }: Record<string, unknown>): SlackResponse {
+    const signIn = this.signIns.get(code as string);
+
+    if (!signIn) {
+      throw new Error('An API error occurred: invalid_code');
+    }
+
+    this.signIns.delete(code as string);
+
+    const now = Math.floor(Date.now() / 1000);
+    const encoded = (value: object) =>
+      Buffer.from(JSON.stringify(value)).toString('base64url');
+
+    return {
+      ok: true,
+      access_token: `xoxp-${signIn.userId}`,
+      token_type: 'Bearer',
+      id_token: [
+        encoded({ alg: 'RS256', typ: 'JWT' }),
+        encoded({
+          iss: signIn.issuer ?? 'https://slack.com',
+          sub: signIn.userId,
+          aud: signIn.audience ?? process.env.SLACK_CLIENT_ID,
+          exp: now + (signIn.expiresIn ?? 300),
+          iat: now,
+          nonce: signIn.nonce,
+          'https://slack.com/team_id': signIn.teamId,
+          'https://slack.com/user_id': signIn.userId,
+        }),
+        'signature',
+      ].join('.'),
+    };
   }
 
   // oauth.v2.access with a refresh token. As on Slack, a refresh token

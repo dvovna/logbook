@@ -1,4 +1,4 @@
-import { balanceTitle } from '@modules/slack/common/views/data/labels';
+import { balanceTitle } from 'src/labels/labels';
 import { formatDateRange } from '@common/utils/date.utils';
 import { Injectable } from '@nestjs/common';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';

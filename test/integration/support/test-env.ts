@@ -11,6 +11,10 @@ const testEnv: Record<string, string> = {
   SLACK_CLIENT_SECRET: 'integration-test-client-secret',
   SLACK_SIGN_IN_SECRET: TEST_SLACK_SIGNING_SECRET,
   SLACK_REDIRECT_URI: 'http://localhost/api/slack/oauth/redirect',
+  WEB_ENABLED: 'true',
+  WEB_SIGN_UP: 'true',
+  GOOGLE_CLIENT_ID: 'integration-test-google-id',
+  GOOGLE_CLIENT_SECRET: 'integration-test-google-secret',
   SLACK_TOKEN_ENCRYPTION_KEY: TEST_TOKEN_ENCRYPTION_KEY,
 
   // A test file is an app of its own, and they run at once against the local

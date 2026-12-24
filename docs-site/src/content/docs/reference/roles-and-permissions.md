@@ -116,6 +116,11 @@ Nobody changes time that is in a billing snapshot, Admin included, until an admi
 | **Edit User**: role, team, contract start, carryover | Yes | Yes, see the rules below | — | — | — |
 | **Deactivate User**, **Activate User** | Yes | Yes, except admins | — | — | — |
 | Answer the question about a new person's team | Yes | Yes | — | — | — |
+| **📦 Export everything**, also on the web | Yes | — | — | — | — |
+| Settings on the web: Google sign-in, what happens without Slack, **Delete everything** | Yes | — | — | — | — |
+| **Add someone** on the web, without Slack | Yes | Yes, except as Admin or Finance | — | — | — |
+| Change someone's email on the web, without Slack | Yes | — | — | — | — |
+| Colleagues' time off on the web | Everyone's | Everyone's | Their teams' in full, their own team's as "Away" | Their team's as "Away" | Their team's as "Away" |
 
 ## Teams, policies and holidays
 

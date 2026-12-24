@@ -53,7 +53,7 @@ You can self-host it, and one deployment can serve many Slack workspaces.
 
 - A NestJS app that receives Slack events, slash commands and interactions over HTTPS. It verifies Slack's signature on every request.
 - Data is stored in [Supabase](https://supabase.com) Postgres. The app connects to the database directly (`DATABASE_URL`) and doesn't use Supabase's REST API, which stays closed. The schema is in `supabase/migrations`.
-- Every Slack workspace that installs the app through OAuth gets its own row in `slack_teams`. All other data is scoped to it. Uninstalling the app removes the bot token at once and deletes the data after `UNINSTALLED_DATA_RETENTION_DAYS` (30 by default); installing again before then restores it.
+- Every Slack workspace that installs the app through OAuth gets its own row in `slack_teams`. All other data is scoped to it. Uninstalling the app removes the bot token at once and deletes the data after `UNINSTALLED_DATA_RETENTION_DAYS` (30 by default); installing again before then restores it. An admin can choose to keep the data instead, and the company goes on on the web, signed in with Google.
 
 [CLAUDE.md](CLAUDE.md) describes the architecture in more detail.
 

@@ -6,7 +6,7 @@ import { balanceBlocks } from '@modules/slack/common/views/components/balance-bl
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
-import { balanceTitle } from '@modules/slack/common/views/data/labels';
+import { balanceTitle } from 'src/labels/labels';
 import VacationType from '@common/enums/vacation-type.enum';
 import { VacationRequestModalService } from '@modules/slack/tabs/vacation-requests/services/vacation-request-modal.service';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';

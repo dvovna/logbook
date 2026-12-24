@@ -114,7 +114,7 @@ What is sent:
 Each event holds the error and its stack only: no request data, people, cookies, headers, bodies, query strings, job payloads or local variables, and no tracing. Stack traces name the TypeScript file and line.
 
 Each event carries:
-- the release, `logbook@<version>` (for example `logbook@0.10.0`), so an issue shows which version brought it;
+- the release, `logbook@<version>` (for example `logbook@0.11.0`), so an issue shows which version brought it;
 - the environment: `SENTRY_ENVIRONMENT`, else `NODE_ENV` (`production` in the Docker image), else `development`.
 
 ## Logs
@@ -134,6 +134,48 @@ When a workspace uninstalls the app:
 - after that, the data is deleted for good, one workspace at a time.
 
 With `UNINSTALLED_DATA_RETENTION_DAYS=0` the data is deleted when the app is uninstalled.
+
+A workspace whose admin chose to [keep the data](/logbook/docs/admins/without-slack/) isn't deleted then. It goes on on the web, until its admin deletes it or nobody signed in for 365 days.
+
+### A workspace nobody can manage
+
+When the only admin of a workspace without Slack is gone, nobody in it can make another. On the server, after making sure who asks:
+
+```bash
+pnpm workspace:manage make-admin --team T0123ABCD --email ann@example.com
+```
+
+This also disconnects the Google account used so far, so whoever has that email signs in.
+
+To delete a workspace that asks you to, with its name to be sure:
+
+```bash
+pnpm workspace:manage delete --team T0123ABCD --name "Acme"
+```
+
+In the Docker image: `docker exec logbook node dist/workspace.js` with the same arguments. A workspace that started without Slack has an ID that begins with `W`, in the column `slack_id` of `slack_teams`.
+
+### Export a workspace
+
+An admin exports everything from Slack: see [Take your data with you](/logbook/docs/admins/take-your-data/). For a workspace that has uninstalled the app and isn't deleted yet, or one with too much data for Slack, make the same export on the server:
+
+```bash
+pnpm export:workspace --team T0123ABCD --out ./export
+```
+
+`--team` is the Slack workspace ID. The command writes the spreadsheets and all receipt files into the folder, and prints their paths. It needs only `DATABASE_URL`, sends nothing to Slack and changes no records. It refuses a folder that already holds an export.
+
+In the Docker image, where there is no pnpm, export into the container and copy the files out:
+
+```bash
+docker exec logbook node dist/export.js --team T0123ABCD --out /tmp/export
+```
+
+```bash
+docker cp logbook:/tmp/export ./export
+```
+
+The files hold everyone's personal data. Delete the copy in the container afterwards: `docker exec logbook rm -r /tmp/export`.
 
 ## Receipt files
 

@@ -12,7 +12,6 @@ import { PendingApprovalsService } from '@modules/slack/common/services/pending-
 import { RequestWorkflowsModule } from '@modules/request-workflows/request-workflows.module';
 import { TimeEntriesModule } from 'src/time-entries/time-entries.module';
 import { DmFileService } from '@modules/slack/common/services/dm-file.service';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
 import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
 
 @Module({
@@ -33,9 +32,10 @@ import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
     InactiveUserTabView,
     PendingApprovalsService,
     DmFileService,
-    WorkspaceFeaturesService,
   ],
   exports: [
+    // WorkspaceFeaturesService, which every tab reads.
+    SlackTeamsModule,
     ConfirmationModalView,
     RejectWithReasonModalView,
     RejectReasonModalViewValuesParser,
@@ -46,7 +46,6 @@ import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
     InactiveUserTabView,
     PendingApprovalsService,
     DmFileService,
-    WorkspaceFeaturesService,
   ],
 })
 export class SlackCommonModule {}

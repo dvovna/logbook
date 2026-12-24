@@ -19,6 +19,7 @@ import {
   ISavedJob,
   JobHandler,
 } from '@common/jobs/types/jobs.types';
+import { NotRetriedError } from '@common/errors/not-retried.error';
 import { runAsJob } from '@common/jobs/job-context';
 import { ConcurrencyLimit } from '@common/utils/concurrency-limit';
 import delay from '@common/utils/delay';
@@ -436,6 +437,19 @@ export class JobsService
     return slots;
   }
 
+  // Resolves for a job that would only fail the same again: it is over.
+  private async attempt(name: string, work: () => Promise<void>) {
+    try {
+      await runAsJob(work);
+    } catch (error) {
+      if (!(error instanceof NotRetriedError)) {
+        throw error;
+      }
+
+      this.logger.log(`Job ${name} ends: ${error.message}`);
+    }
+  }
+
   // A saved job a worker fetched, in its slot. Never rejects.
   private async runSaved(
     queue: string,
@@ -443,7 +457,7 @@ export class JobsService
     job: PgBoss.JobWithMetadata<object>,
   ) {
     try {
-      await runAsJob(() => handler(job.data));
+      await this.attempt(queue, () => handler(job.data));
       await this.boss.complete(queue, job.id);
     } catch (error) {
       const isLastTry = job.retryCount >= job.retryLimit;
@@ -630,7 +644,7 @@ export class JobsService
     }
 
     try {
-      await runAsJob(() => handler(payload));
+      await this.attempt(name, () => handler(payload));
     } catch (error) {
       // Without a saved copy nothing retries it: that was its only try.
       this.logFailure(

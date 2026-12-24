@@ -4,6 +4,35 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-24
+
+Logbook in the browser, beside Slack or without it, and an export of everything. Both parts of the web are off until you turn them on. Update step: two database migrations, see Running it.
+
+### On the web
+- Logbook works in a browser too, signed in with Slack: **🌐 Open on the web** on Home. People see who is away, request and cancel time off, fill in their week and send it for approval; approvers decide there. Teammates see each other only as "Away". Slack's messages follow what is done on the web, and the other way round.
+- HR and admins manage people, teams, policies and public holidays there, and projects are managed there by the roles that do it in Slack. An admin can download the full export, whatever its size.
+- Off by default. To turn it on, bring the Slack app to the manifest (`pnpm slack:app update`, a redirect URL, no new scope) and set `WEB_ENABLED=true`.
+
+### Without Slack
+- A company with Google Workspace can leave Slack and keep Logbook with all its records: an admin turns on Google sign-in for its domain, chooses to keep the data and disconnects Slack. Until an admin chooses so, removing the app deletes the data as before.
+- What the bot would say then comes by email, if the server has a mail server (`SMTP_URL`, `MAIL_FROM`).
+- With `WEB_SIGN_UP=true`, a company can start on the server without Slack. Off by default.
+- Reports, billing, rates, clients, receipts and file imports are in Slack only.
+- For whoever runs the server: Google sign-in needs an OAuth client (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`); `pnpm workspace:manage` names an admin in a workspace that lost its own, and deletes one on request.
+
+### Take your data with you
+- An admin can export everything in the workspace: **📦 Export everything** on People sends a ZIP of spreadsheets (people, teams, time off, time entries, billing, receipts) and, if asked for, the receipt files.
+- Whoever runs the server can make the same export without Slack, also for a workspace that has uninstalled the app and isn't deleted yet: `pnpm export:workspace --team <T…> --out <folder>`, or `node dist/export.js` in the Docker image.
+
+### Other changes
+- Removing the last admin's Slack account no longer leaves a workspace without an admin.
+- A bot token removed by an uninstall can't come back when another Logbook process starts at that moment.
+- Days of a policy and carryover with a fraction are refused with a message.
+
+### Running it
+- Update step: two database migrations, `20261225100000_web_sessions` and `20261226100000_leaving_slack`. Apply them before the new version starts. With the web left off, nothing else changes for people.
+- Going back to 0.10 later: the migrations may stay. A workspace that keeps its data without Slack isn't deleted by the older version either, but nobody can open it there.
+
 ## [0.10.0] - 2026-12-23
 
 A workspace can turn time off off and use Logbook only for hours. Update step: one database migration, see Running it.
@@ -357,6 +386,7 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.11.0]: https://github.com/dvovna/logbook/releases/tag/v0.11.0
 [0.10.0]: https://github.com/dvovna/logbook/releases/tag/v0.10.0
 [0.9.3]: https://github.com/dvovna/logbook/releases/tag/v0.9.3
 [0.9.2]: https://github.com/dvovna/logbook/releases/tag/v0.9.2

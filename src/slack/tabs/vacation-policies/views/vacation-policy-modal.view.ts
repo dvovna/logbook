@@ -6,7 +6,7 @@ import BaseModalView, {
 } from '@modules/slack/common/views/base-modal.view';
 import { AnyBlock } from '@slack/web-api';
 import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
-import { ACCRUAL_LABELS } from '@modules/slack/common/views/data/labels';
+import { ACCRUAL_LABELS } from 'src/labels/labels';
 
 const accrualOptions = [Accrual.Yearly, Accrual.Monthly].map((accrual) => ({
   text: { type: 'plain_text' as const, text: ACCRUAL_LABELS[accrual] },

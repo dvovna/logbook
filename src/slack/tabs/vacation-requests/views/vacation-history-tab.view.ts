@@ -6,7 +6,7 @@ import {
   VACATION_TYPE_LABELS,
   withIcon,
   vacationTypeLabel,
-} from '@modules/slack/common/views/data/labels';
+} from 'src/labels/labels';
 import { SCREENS, ScreenId } from '@modules/slack/common/navigation/screens';
 import { ListItem } from '@modules/slack/common/views/components/list-item.view';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';

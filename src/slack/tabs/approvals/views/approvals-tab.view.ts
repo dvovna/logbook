@@ -3,7 +3,7 @@ import {
   personLabel,
   VACATION_TYPE_LABELS,
   vacationTypeLabel,
-} from '@modules/slack/common/views/data/labels';
+} from 'src/labels/labels';
 import { SCREENS, ScreenId } from '@modules/slack/common/navigation/screens';
 import { formatDate, formatDateRange } from '@common/utils/date.utils';
 import UserRole from '@common/enums/user-role.enum';

@@ -1,4 +1,5 @@
-import { ICheckResult } from 'src/checkup/check.types';
+import { webEnabledIn } from 'src/checkup/env.check';
+import { EnvVars, ICheckResult } from 'src/checkup/check.types';
 
 const TIMEOUT_MS = 5_000;
 
@@ -49,6 +50,44 @@ export async function checkApp(
         status: 'fail',
         detail: `${url} doesn't answer: ${(error as Error).message}`,
         fix: 'Start Logbook and put it behind HTTPS on that domain (a reverse proxy, a platform, or a tunnel for development)',
+      },
+    ];
+  }
+}
+
+// Whether the web pages are there, when the configuration has them on.
+export async function checkWeb(
+  env: EnvVars,
+  domain: string | null,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ICheckResult[]> {
+  if (!webEnabledIn(env) || !domain) {
+    return [];
+  }
+
+  const name = 'Logbook on the web';
+  const url = `https://${domain}/app/sign-in`;
+  const fix =
+    'Restart Logbook with WEB_ENABLED=true, and let the proxy pass /app on to it';
+
+  try {
+    const { status } = await fetchImpl(url, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      headers: { 'ngrok-skip-browser-warning': '1' },
+    });
+
+    return [
+      status === 200
+        ? { name, status: 'ok', detail: `${url} answers 200` }
+        : { name, status: 'fail', detail: `${url} answers ${status}`, fix },
+    ];
+  } catch (error) {
+    return [
+      {
+        name,
+        status: 'fail',
+        detail: `${url} doesn't answer: ${(error as Error).message}`,
+        fix,
       },
     ];
   }

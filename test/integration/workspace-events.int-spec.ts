@@ -1,4 +1,4 @@
-import { SlackAppUninstallService } from '@modules/slack/services/slack-app-uninstall.service';
+import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstall.service';
 import { ConfigService } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
 import { WorkspaceRetentionService } from '@modules/slack-teams/workspace-retention.service';

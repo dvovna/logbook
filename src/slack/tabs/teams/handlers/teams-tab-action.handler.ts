@@ -7,7 +7,7 @@ import {
   TeamsTabModalName,
   TeamsTabService,
 } from '@modules/slack/tabs/teams/services/teams-tab.service';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { parseMetadata } from '@modules/slack/common/utils/slack-metadata.utils';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';

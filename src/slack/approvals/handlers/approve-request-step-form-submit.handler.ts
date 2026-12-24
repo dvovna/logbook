@@ -1,7 +1,7 @@
 import { WorkflowDecisionsService } from '@modules/request-workflows/services/workflow-decisions.service';
 import { RequestWorkflowStepsService } from '@modules/request-workflows/services/request-workflow-steps.service';
 import { WorkflowStepStatus } from '@modules/request-workflows/types/request-workflow-step.interface';
-import { decisionNotice } from '@modules/slack/approvals/utils/decision-notice';
+import { decisionNotice } from '@modules/request-workflows/utils/decision-notice';
 import { Injectable } from '@nestjs/common';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';

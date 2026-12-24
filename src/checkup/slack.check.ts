@@ -3,6 +3,7 @@ import {
   SlackManifestApi,
 } from 'src/api-clients/third-party/slack-manifest-api';
 import { EnvVars, ICheckResult } from 'src/checkup/check.types';
+import { webEnabledIn } from 'src/checkup/env.check';
 
 const urlsOf = (value: unknown): string[] =>
   typeof value === 'string'
@@ -62,6 +63,19 @@ export async function checkSlackApp(
         name,
         status: 'fail',
         detail: `${appId} has no request URLs`,
+        fix: `Bring it to the manifest: pnpm slack:app update --domain ${domain}`,
+      },
+    ];
+  }
+
+  const callback = `https://${domain}/app/sign-in/slack/callback`;
+
+  if (!elsewhere.length && webEnabledIn(env) && !urls.includes(callback)) {
+    return [
+      {
+        name,
+        status: 'fail',
+        detail: `${appId} doesn't list ${callback}, so nobody can sign in on the web`,
         fix: `Bring it to the manifest: pnpm slack:app update --domain ${domain}`,
       },
     ];

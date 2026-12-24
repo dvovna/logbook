@@ -22,6 +22,8 @@ import {
   TIME_ENTRIES_EXPORT_LIMITS,
 } from 'src/time-entries/constants/time-entries-export';
 
+import { TimeEntryRejectionService } from 'src/time-entries/services/time-entry-rejection.service';
+
 @Module({
   imports: [
     ProjectsModule,
@@ -31,6 +33,7 @@ import {
     UsersModule,
   ],
   providers: [
+    TimeEntryRejectionService,
     TimeEntriesRepository,
     TimeEntriesService,
     TimeEntryWriter,
@@ -50,6 +53,8 @@ import {
     TimesheetSaveService,
   ],
   exports: [
+    TimeEntryRejectionService,
+    TimeEntriesRepository,
     TimeEntriesSummaryService,
     BillingReportService,
     TimeEntriesService,

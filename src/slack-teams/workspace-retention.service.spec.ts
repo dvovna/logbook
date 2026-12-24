@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as errorReporter from '@common/errors/error-reporter';
+import { WebAddressService } from '@common/services/web-address.service';
 import { SlackTeamsService } from 'src/slack-teams/slack-teams.service';
 import { WorkspaceRetentionService } from 'src/slack-teams/workspace-retention.service';
 
@@ -11,6 +12,9 @@ describe('WorkspaceRetentionService', () => {
   let slackTeamsService: {
     findUninstalledBefore: jest.Mock;
     deleteWorkspace: jest.Mock;
+    findForgottenBefore: jest.Mock;
+    deleteForgotten: jest.Mock;
+    holdForgetting: jest.Mock;
   };
   let service: WorkspaceRetentionService;
   let logError: jest.SpyInstance;
@@ -21,10 +25,14 @@ describe('WorkspaceRetentionService', () => {
     slackTeamsService = {
       findUninstalledBefore: jest.fn().mockResolvedValue(['a', 'b', 'c']),
       deleteWorkspace: jest.fn().mockResolvedValue(true),
+      findForgottenBefore: jest.fn().mockResolvedValue([]),
+      deleteForgotten: jest.fn().mockResolvedValue(true),
+      holdForgetting: jest.fn(),
     };
     service = new WorkspaceRetentionService(
       slackTeamsService as unknown as SlackTeamsService,
       { getOrThrow: () => 30 } as unknown as ConfigService,
+      { googleOn: true } as WebAddressService,
     );
     logError = jest.spyOn(Logger.prototype, 'error').mockImplementation();
     report = jest.spyOn(errorReporter, 'reportError').mockImplementation();

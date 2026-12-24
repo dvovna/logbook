@@ -1,3 +1,4 @@
+import { MailDeliveryService } from 'src/mail/mail-delivery.service';
 import SlackCommunicationService from 'src/slack-communication/services/slack-communication.service';
 import SlackApiClient from 'src/api-clients/third-party/slack-api.client';
 import AccessTokenService from 'src/slack-communication/services/slack-access-token.service';
@@ -34,6 +35,7 @@ describe('SlackCommunicationService with a token Slack refuses', () => {
     service = new SlackCommunicationService(
       slackApiClient as unknown as SlackApiClient,
       accessTokenService as unknown as AccessTokenService,
+      { deliver: jest.fn() } as unknown as MailDeliveryService,
     );
   });
 

@@ -168,6 +168,7 @@ describe('TimesheetSaveService', () => {
     expect(validation.checkCreate).toHaveBeenCalledTimes(1);
     expect(writes.writeMinutes).not.toHaveBeenCalled();
     expect(result).toEqual({
+      submitted: 0,
       minutes: 150,
       minutesByDate: expect.objectContaining({
         [TUESDAY]: 90,

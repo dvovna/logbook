@@ -11,7 +11,7 @@ import {
   MAX_SELECT_OPTIONS,
   toPlainTextOption,
 } from '@modules/slack/common/utils/view.utils';
-import { timesheetCellLockLabel } from '@modules/slack/common/views/data/labels';
+import { timesheetCellLockLabel } from 'src/labels/labels';
 import { versionedBlockId } from '@modules/slack/services/slack-view-values.parser';
 import { TimesheetFormActionId } from '@modules/slack/tabs/time-tracking/enums/timesheet-form-action-id.enum';
 import { MAX_TIME_ENTRY_DESCRIPTION_LENGTH } from '@common/constants/text-limits';
@@ -28,7 +28,7 @@ import {
   ITimesheetWeek,
 } from 'src/time-entries/types/timesheet.types';
 import { MAX_TIMESHEET_ROWS } from 'src/time-entries/constants/timesheet';
-import { cellKey } from '@modules/slack/tabs/time-tracking/utils/timesheet-cell-key';
+import { cellKey } from 'src/time-entries/utils/timesheet-cell-key';
 
 // The section that starts a project's row: `${TIMESHEET_ROW_BLOCK_ID}:<project id>`.
 export const TIMESHEET_ROW_BLOCK_ID = 'timesheet_row';

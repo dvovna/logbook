@@ -1,3 +1,4 @@
+import { holidaysLock } from 'src/database/advisory-locks';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import IHolidayViewModel from '@modules/holidays/types/holiday.interface';
 import { HolidaysRepository } from '@modules/holidays/repositories/holidays.repository';
@@ -178,6 +179,9 @@ export default class HolidaysService implements IHolidaysService {
     };
 
     return this.transactions.transaction(async () => {
+      // Two imports at once would each delete what was there and add theirs.
+      await this.transactions.lock(holidaysLock(params.vacationPolicyId));
+
       const switchedOff = new Set(
         (
           await this.holidaysRepository.findMany({

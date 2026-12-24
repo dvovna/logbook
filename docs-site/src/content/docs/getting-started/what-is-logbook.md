@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Logbook is a Slack app for two jobs: asking for time off and getting it approved, and logging the hours you work. Everything happens in Slack, so you don't need another login.
+Logbook is a Slack app for two jobs: asking for time off and getting it approved, and logging the hours you work. Everything happens in Slack, so you don't need another login. If your server has it on, Logbook is also [in the browser](/logbook/docs/everyone/on-the-web/), and a company can use it [without Slack](/logbook/docs/admins/without-slack/).
 
 ## What it does
 

@@ -44,6 +44,13 @@ export class TestWorkspace implements ISlackWorkspace {
   }
 
   // Turns time off on or off, with nothing checked.
+  public async setCompanyRules(values: Partial<Tables<'rule_sets'>>) {
+    await this.db
+      .insertInto('rule_sets')
+      .values({ slack_team_id: this.id, is_default: true, ...values })
+      .execute();
+  }
+
   public async setTimeOff(enabled: boolean) {
     await this.db
       .updateTable('slack_teams')
@@ -271,7 +278,28 @@ export class TestWorkspace implements ISlackWorkspace {
     return rows[0];
   }
 
+  // Removing Logbook from Slack keeps its data.
+  public async keepWithoutSlack(keep = true) {
+    await this.db
+      .updateTable('slack_teams')
+      .set({ keep_without_slack: keep })
+      .where('id', '=', this.id)
+      .execute();
+  }
+
+  // Logbook is no longer in Slack, and the workspace goes on on the web.
+  public async leaveSlack() {
+    await this.keepWithoutSlack();
+    await this.db
+      .updateTable('slack_teams')
+      .set({ uninstalled_at: new Date().toISOString(), slack_token: null })
+      .where('id', '=', this.id)
+      .execute();
+  }
+
   public async destroy() {
+    // One that keeps its data can't be deleted just so.
+    await this.keepWithoutSlack(false);
     await this.db.deleteFrom('slack_teams').where('id', '=', this.id).execute();
   }
 }

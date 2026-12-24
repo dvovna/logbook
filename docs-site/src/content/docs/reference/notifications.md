@@ -7,6 +7,10 @@ sidebar:
 
 Logbook writes to people in their conversation with it (its **Messages** tab in Slack). These are all the messages it sends, and nobody can turn them off.
 
+In a workspace [without Slack](/logbook/docs/admins/without-slack/) the same messages come by email, without buttons and with a link to the web, if the server has a mail server. Files don't: they are downloads on the web.
+
+When an admin changes on the web what happens to the data without Slack, every admin gets a message: that removing Logbook from Slack now keeps everything, or deletes it.
+
 A message that waits for a decision changes in place once the decision is made, so the buttons go away and the message says who decided.
 
 ## Time off
@@ -65,6 +69,7 @@ Files come in your conversation with Logbook: a message, with the file under it.
 | Time report CSV | You click **📥 Send CSV to my DMs** under a time report on **Reports**. | You. | "📄 Time report, period (whose time, filters): N entries, hours." and the file `time-report-<from>-to-<to>.csv`. See [File formats](/logbook/docs/reference/file-formats/#time-report-csv). |
 | Billing snapshot CSV | You choose **Send CSV to my DMs** in a snapshot's menu on Reports → **Billing snapshots**. | You. | "📄 Billing snapshot, client, period: N entries, hours, amount." and the file `billing-<client>-<from>-to-<to>.csv`. |
 | Team file template | You click **📄 Set up from a file** on **Teams**. | You. | "📄 Here are your people. Fill in Team and Team lead (`yes`), then send the file back to me here." and the file `team-setup.csv`. |
+| Full export | An admin clicks **📦 Export everything** on **People**. | The admin. | "📦 Everything in Logbook as of date: 15 spreadsheets." and the file `logbook-export-<date>.zip`; then, if asked for, "📦 Receipt files, part N of M." with each ZIP. An export too big for Slack brings a message that says so instead. See [Take your data with you](/logbook/docs/admins/take-your-data/). |
 | Nothing to export | The time report holds no time. | You. | "📄 No time was logged in … : there is nothing to export." |
 | Too many entries | The time report holds more than 200,000 entries. | You. | That it is too many for one file: show a shorter period or narrow the report, then send the CSV again. |
 | The file couldn't be sent | Sending the CSV kept failing for hours. | You. | "⚠️ I couldn't send the CSV of …: sending it kept failing for hours", and where to send it again. |

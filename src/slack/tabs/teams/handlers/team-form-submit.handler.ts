@@ -1,17 +1,18 @@
-import { UsersService } from '@modules/users/services/users.service';
-import { TransactionService } from 'src/database/transaction.service';
 import { Injectable } from '@nestjs/common';
-import { RuleInputsValidationService } from '@modules/slack/tabs/teams/services/rule-inputs-validation.service';
+import {
+  ISavedTeam,
+  TeamSetupService,
+} from 'src/workspace-setup/services/team-setup.service';
+import { RuleInputsValidationService } from 'src/workspace-setup/services/rule-inputs-validation.service';
 import { ValidationError } from '@common/errors/validation.error';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import SlackViewResponseFactory from '@modules/slack/factories/slack-response.factory';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import TeamModalViewValuesParser, {
   ITeamFormViewData,
 } from '@modules/slack/tabs/teams/parsers/team-modal-view-values.parser';
-import TeamsService from '@modules/teams/services/teams.service';
 import {
   ITeamModalViewMetadata,
   TeamModalView,
@@ -23,7 +24,6 @@ import {
   TabId,
   TabNavigationService,
 } from '@modules/slack/common/services/tab-navigation.service';
-import ITeamViewModel from '@modules/teams/types/team.interface';
 import {
   TeamsTabModalName,
   TeamsTabService,
@@ -33,12 +33,7 @@ import { ApprovalRule } from '@modules/teams/enums/approval-rule.enum';
 import { ITeamsTabMetaData } from '@modules/slack/tabs/teams/views/teams-tab.view';
 import { listNames } from '@modules/slack/common/utils/list.utils';
 
-interface ISavedTeam {
-  team: ITeamViewModel;
-  // Members chosen as its approvers, now Managers.
-  promoted: IUserViewModel[];
-  timeOff: boolean;
-}
+type SavedTeam = ISavedTeam & { timeOff: boolean };
 
 @Injectable()
 @SlackHandler({
@@ -49,16 +44,14 @@ interface ISavedTeam {
 export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
   ITeamModalViewMetadata,
   ITeamFormViewData,
-  ISavedTeam
+  SavedTeam
 > {
   public constructor(
     private readonly teamModalView: TeamModalView,
-    private readonly teamsService: TeamsService,
     private readonly teamsTabService: TeamsTabService,
     private readonly tabNavigationService: TabNavigationService,
     private readonly ruleInputsValidationService: RuleInputsValidationService,
-    private readonly usersService: UsersService,
-    private readonly transactions: TransactionService,
+    private readonly teamSetupService: TeamSetupService,
     private readonly workspaceFeaturesService: WorkspaceFeaturesService,
     teamModalViewValuesParser: TeamModalViewValuesParser,
   ) {
@@ -66,7 +59,7 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
   }
 
   protected successResponse(
-    { team, promoted, timeOff }: ISavedTeam,
+    { team, promoted, timeOff }: SavedTeam,
     user: IUserViewModel,
     metadata: ITeamModalViewMetadata,
   ) {
@@ -93,46 +86,33 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
     data: ITeamFormViewData,
     metadata: ITeamModalViewMetadata,
     user: IUserViewModel,
-  ): Promise<ISavedTeam> {
+  ): Promise<SavedTeam> {
     const { timeOff } = await this.workspaceFeaturesService.read(
       user.slack_team_id,
     );
     // The rules are about time off. Off, or on a form opened while it was
     // off, they aren't taken: the team keeps what the form didn't show.
     const rules = timeOff ? data.rules?.value : undefined;
-    const [toPromote] = await Promise.all([
-      this.ruleInputsValidationService.teamApproversToPromote(
-        (data.manager_approvers ?? []).map(({ value }) => value),
-        user,
-      ),
-      rules === TeamRulesChoice.Own ? this.assertOwnRules(data, user) : null,
-    ]);
 
-    // One transaction: a team never names approvers left Members, who
-    // couldn't approve, because the promotion failed after it was saved.
-    return this.transactions.transaction(async () => {
-      const team = metadata.id
-        ? await this.update(metadata.id, data, rules, user)
-        : await this.create(data, rules, user);
+    if (rules === TeamRulesChoice.Own) {
+      await this.assertOwnRules(data, user);
+    }
 
-      // Only users of the workspace are touched, whatever IDs the form sends.
-      if (metadata.setsMembers) {
-        await this.usersService.setTeamMembers(
-          team.id,
-          (data.members ?? []).map(({ value }) => value),
-          user,
-        );
-      }
+    const saved = await this.teamSetupService.save(
+      {
+        id: metadata.id ?? undefined,
+        name: data.name,
+        description: data.description,
+        managerApprovers: data.manager_approvers?.map(({ value }) => value),
+        rules: this.rulesOf(data, rules),
+        memberIds: metadata.setsMembers
+          ? (data.members ?? []).map(({ value }) => value)
+          : undefined,
+      },
+      user,
+    );
 
-      // After the team names them: the change of role tells the waiting
-      // requests that someone can now approve (makeManagers).
-      const promoted = await this.usersService.makeManagers(
-        toPromote.map(({ id }) => id),
-        user,
-      );
-
-      return { team, promoted, timeOff };
-    });
+    return { ...saved, timeOff };
   }
 
   // The fields of its own rules are checked only while the team has its
@@ -184,45 +164,6 @@ export class TeamFormSubmitHandler extends BaseModalFormSubmitHandler<
       approvalNotificationRecipients: data.approval_notification_recipients,
       hrApproversRule: data.hr_approvers_rule?.[0]?.value || ApprovalRule.Any,
     };
-  }
-
-  private create(
-    data: ITeamFormViewData,
-    rules: TeamRulesChoice | undefined,
-    user: IUserViewModel,
-  ): Promise<ITeamViewModel> {
-    return this.teamsService.create(
-      {
-        name: data.name,
-        description: data.description,
-        slackTeamId: user.slack_team_id,
-        managerApprovers: data.manager_approvers?.map((option) => option.value),
-        followsCompanyRules: true,
-        ...this.rulesOf(data, rules),
-      },
-      user,
-    );
-  }
-
-  private update(
-    id: string,
-    data: ITeamFormViewData,
-    rules: TeamRulesChoice | undefined,
-    user: IUserViewModel,
-  ): Promise<ITeamViewModel> {
-    return this.teamsService.update(
-      {
-        id,
-        slackTeamId: user.slack_team_id,
-      },
-      {
-        name: data.name,
-        description: data.description,
-        managerApprovers: data.manager_approvers?.map((option) => option.value),
-        ...this.rulesOf(data, rules),
-      },
-      user,
-    );
   }
 
   protected async errorResponse(

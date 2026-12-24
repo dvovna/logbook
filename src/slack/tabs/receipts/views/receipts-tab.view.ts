@@ -20,10 +20,7 @@ import {
   ListItem,
 } from '@modules/slack/common/views/components/list-item.view';
 import { Divider } from '@modules/slack/common/views/components/separator';
-import {
-  RECEIPT_STATUS_LABELS,
-  withIcon,
-} from '@modules/slack/common/views/data/labels';
+import { RECEIPT_STATUS_LABELS, withIcon } from 'src/labels/labels';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { ReceiptsTabActionId } from '@modules/slack/tabs/receipts/enums/receipts-tab-action-id.enum';
 import { toDecisionValue } from '@modules/slack/tabs/receipts/utils/receipt-decision-value';

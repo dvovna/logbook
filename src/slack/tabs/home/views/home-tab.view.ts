@@ -1,4 +1,4 @@
-import { vacationTypeLabel } from '@modules/slack/common/views/data/labels';
+import { vacationTypeLabel } from 'src/labels/labels';
 import { SCREENS, ScreenId } from '@modules/slack/common/navigation/screens';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { formatDateRange, formatDayMonth } from '@common/utils/date.utils';
@@ -26,7 +26,7 @@ import { TeamsTabViewActionId } from '@modules/slack/tabs/teams/enums/teams-tab-
 import { ProjectsTabViewActionId } from '@modules/slack/tabs/projects/enums/projects-tab-view-actions-id.enum';
 import UserRole from '@common/enums/user-role.enum';
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
-import { ISetupProgress } from '@modules/slack/tabs/home/types/setup-progress.interface';
+import { ISetupProgress } from 'src/workspace-setup/types/setup-progress.interface';
 import { ILeaveBalance } from '@modules/vacation-requests/types/leave-balance.interface';
 
 interface IGetViewParams extends IBaseTabViewParams {
@@ -43,7 +43,13 @@ interface IGetViewParams extends IBaseTabViewParams {
   setup: ISetupProgress | null;
   // What the workspace collects receipts for, null when nothing.
   receipts: IReceiptsHomeSummary | null;
+  // Where the web pages are, null while they are off.
+  webUrl: string | null;
+  // Removing Logbook from Slack keeps the data; said to admins.
+  keepsData: boolean;
 }
+
+export const WEB_LINK_BLOCK_ID = 'web_link';
 
 // The setup checklist's blocks: `setup`, `setup_done`, `setup_<step>`.
 export const SETUP_BLOCK_ID = 'setup';
@@ -101,6 +107,8 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
     pendingApprovals,
     setup,
     receipts,
+    webUrl,
+    keepsData,
     userRole,
   }: IGetViewParams) {
     const hasTime =
@@ -135,6 +143,20 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
                   type: 'button',
                   text: { type: 'plain_text', text: '🌴 Request time off' },
                   action_id: HomeTabActionId.OpenVacationModal,
+                },
+              ],
+            } as AnyBlock,
+          ]
+        : []),
+      ...(webUrl
+        ? [
+            {
+              type: 'context',
+              block_id: WEB_LINK_BLOCK_ID,
+              elements: [
+                {
+                  type: 'mrkdwn',
+                  text: `🌐 <${webUrl}|Open on the web>${keepsData && userRole === UserRole.Admin ? ' · Removing Logbook from Slack keeps your data' : ''}`,
                 },
               ],
             } as AnyBlock,

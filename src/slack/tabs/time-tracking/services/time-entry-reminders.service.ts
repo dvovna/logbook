@@ -118,7 +118,7 @@ export class TimeEntryRemindersService
     const { monday, day } = due;
     let reminded = 0;
 
-    for (const slackTeamId of await this.slackTeamsService.findInstalledIds()) {
+    for (const slackTeamId of await this.slackTeamsService.findLivingIds()) {
       // One workspace failing (e.g. a statement timeout) leaves its week or
       // day unclaimed for the next tick, and the others still get theirs.
       try {

@@ -14,7 +14,7 @@ import {
   ScreenId,
 } from '@modules/slack/common/navigation/screens';
 import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
-import { showsTime } from '@modules/slack/common/services/workspace-features.service';
+import { showsTime } from '@modules/slack-teams/workspace-features.service';
 import { NavigationActionId } from '@modules/slack/common/enums/navigation-action-id.enum';
 
 export const HEADER_BLOCK_IDS = {

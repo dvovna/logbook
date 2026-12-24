@@ -16,7 +16,7 @@ An AI coding agent can take these steps for you from one prompt. See [Install wi
 - The source of the release you run, for its database migrations. With pnpm 10:
   ```bash
   npm install -g pnpm@10
-  git clone --branch v0.10.0 https://github.com/dvovna/logbook && cd logbook && pnpm install
+  git clone --branch v0.11.0 https://github.com/dvovna/logbook && cd logbook && pnpm install
   ```
   The steps below run the Supabase CLI pinned in it.
 - A Supabase project. The free plan runs the bot, but it keeps no backups, and Supabase pauses it after a week of little activity (see [Operate](/logbook/docs/self-hosting/operate/#health-check)). For a company's real data, take a paid plan or back the database up yourself (see [Backups](/logbook/docs/self-hosting/operate/#backups)).
@@ -76,10 +76,10 @@ The optional settings (allowed workspaces, Sentry, pool sizes, data retention, l
 
 ## 4. Run
 
-The image is on GitHub Container Registry for amd64 and arm64, tagged with each version (`0.10.0`), its minor line (`0.10`) and `latest`:
+The image is on GitHub Container Registry for amd64 and arm64, tagged with each version (`0.11.0`), its minor line (`0.11`) and `latest`:
 
 ```bash
-docker run -d --name logbook --restart always --stop-timeout 30 --env-file .env -p 3000:3000 ghcr.io/dvovna/logbook:0.10
+docker run -d --name logbook --restart always --stop-timeout 30 --env-file .env -p 3000:3000 ghcr.io/dvovna/logbook:0.11
 ```
 
 The second port of `-p` is `PORT` from `.env`. With `PORT` left out of `.env`, the container listens on 10000, so map `-p 3000:10000`.
@@ -124,6 +124,32 @@ What happens next:
 - **Home** shows admins and HR a checklist until the workspace is set up. See [Set up your workspace](/logbook/docs/getting-started/set-up-your-workspace/).
 
 Installing again later (for example after an update adds scopes) only replaces the bot token: data and roles stay as they are.
+
+## Turn on the web
+
+People can also see their time off, their hours and who is away [in a browser](/logbook/docs/everyone/on-the-web/). It is off until you turn it on:
+
+1. The Slack app needs the redirect URL `https://<your-domain>/app/sign-in/slack/callback`. A new app made from the manifest has it. For an older one, run `pnpm slack:app update --domain <your-domain>`, or add it under "OAuth & Permissions" → "Redirect URLs". It adds no scope.
+2. Set `WEB_ENABLED=true` and restart Logbook.
+3. Run `pnpm checkup`: "Logbook on the web" should pass.
+
+The pages are public addresses, but show nothing without signing in with Slack. Know before you turn it on: everyone sees a calendar of their team, with teammates' approved time off as "Away", without its type and without sick leave. Slack has no such screen. Managers, HR and admins see there what they see in Slack.
+
+## Google sign-in
+
+With it people can sign in on the web with their company's Google account, and a company can [leave Slack](/logbook/docs/admins/without-slack/) and keep Logbook. Each workspace turns it on for its own domain, so nothing changes for the others.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and its OAuth consent screen: audience **External**, scopes `openid` and `email` only. Publish it; these scopes need no review by Google.
+2. Create an OAuth client of the type **Web application** with the redirect URI `https://<your-domain>/app/sign-in/google/callback`.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and restart Logbook.
+4. For emails to workspaces without Slack, set `SMTP_URL` and `MAIL_FROM`.
+5. Run `pnpm checkup`.
+
+`WEB_SIGN_UP=true` also lets companies start on your server without Slack. Leave it off unless you mean to serve strangers.
+
+:::caution
+Once a workspace has left Slack, Google is its people's only way in. Don't take the client away again: `pnpm checkup` and the log at the start say when that locks someone out. Logbook deletes no such workspace while Google sign-in is off.
+:::
 
 ## An app created from an older manifest
 
