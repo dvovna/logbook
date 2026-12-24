@@ -204,6 +204,109 @@ describe('Workspace export', () => {
     ]);
   });
 
+  it('writes time entries but deleted ones', async () => {
+    const team = await workspace.addTeam({ name: 'Product' });
+    const anna = await workspace.addUser({
+      name: 'Anna',
+      email: 'anna@example.test',
+      team_id: team.id,
+    });
+    const client = await workspace.addClient({ name: 'Acme' });
+    const project = await workspace.addProject({
+      name: 'App',
+      client_id: client.id,
+      hourly_rate: 90,
+    });
+    const hiring = await workspace.addProject({
+      name: 'Hiring',
+      billable: false,
+    });
+
+    await workspace.addPersonRate(project, anna, 100.01);
+
+    const approved = await workspace.addTimeEntry(anna, project, {
+      work_date: '2024-02-01',
+      minutes: 45,
+      status: 'approved',
+      description: 'Login, again',
+    });
+    const rejected = await workspace.addTimeEntry(anna, project, {
+      work_date: '2026-06-02',
+      status: 'rejected',
+      rejection_reason: '=wrong',
+    });
+    const draft = await workspace.addTimeEntry(anna, hiring, {
+      work_date: '2026-06-03',
+      status: 'draft',
+      billable: false,
+    });
+
+    await workspace.addTimeEntry(anna, project, {
+      description: 'Deleted',
+      deleted_at: '2026-06-04T00:00:00.000Z',
+    });
+
+    expect(linesOf(await exported(), 'time-entries.csv')).toEqual([
+      `${approved.id},2024-02-01,Anna,anna@example.test,Product,Acme,App,"Login, again",0.75,yes,approved,,100.01,75.01,USD`,
+      `${rejected.id},2026-06-02,Anna,anna@example.test,Product,Acme,App,,1.00,yes,rejected,'=wrong,100.01,100.01,USD`,
+      `${draft.id},2026-06-03,Anna,anna@example.test,Product,,Hiring,,1.00,no,draft,,,,USD`,
+    ]);
+  });
+
+  it('writes a billing snapshot at its frozen rate', async () => {
+    const client = await workspace.addClient({ name: 'Acme' });
+    const project = await workspace.addProject({
+      name: 'App',
+      client_id: client.id,
+      hourly_rate: 120,
+    });
+    const entry = await workspace.addTimeEntry(admin, project, {
+      work_date: '2026-05-04',
+      status: 'approved',
+    });
+    const snapshot = await t.db
+      .insertInto('billing_snapshots')
+      .values({
+        slack_team_id: workspace.id,
+        client_id: client.id,
+        period_start: '2026-05-01',
+        period_end: '2026-05-31',
+        currency: 'EUR',
+        total_minutes: 60,
+        billable_minutes: 60,
+        total_amount: 90,
+        created_by: admin.id,
+        created_at: '2026-06-01T09:00:00.000Z',
+      })
+      .returningAll()
+      .executeTakeFirstOrThrow();
+
+    await t.db
+      .insertInto('billing_snapshot_entries')
+      .values({
+        slack_team_id: workspace.id,
+        snapshot_id: snapshot.id,
+        time_entry_id: entry.id,
+        minutes: 60,
+        billable: true,
+        hourly_rate: 90,
+        amount: 90,
+      })
+      .execute();
+
+    const files = await exported();
+
+    expect(linesOf(files, 'billing-snapshots.csv')).toEqual([
+      `${snapshot.id},Acme,2026-05-01,2026-05-31,1.00,1.00,90.00,EUR,2026-06-01,Ada Admin <ada@example.test>,,`,
+    ]);
+    expect(linesOf(files, 'billing-snapshot-entries.csv')).toEqual([
+      `${snapshot.id},${entry.id},1.00,yes,90.00,90.00,EUR`,
+    ]);
+    expect(linesOf(files, 'time-entries.csv')[0]).toMatch(
+      /,120\.00,120\.00,USD$/,
+    );
+  });
+
   it('holds nothing of another workspace, no Slack ID and no token', async () => {
     const other = await t.createWorkspace();
     const stranger = await other.addUser({ name: 'Stranger Zed' });

@@ -50,6 +50,7 @@ import {
     TimesheetSaveService,
   ],
   exports: [
+    TimeEntriesRepository,
     TimeEntriesSummaryService,
     BillingReportService,
     TimeEntriesService,

@@ -8,8 +8,8 @@ export const EXPORTED_TABLES: Record<
   SqlTableName,
   { file: string } | { leftOut: string }
 > = {
-  billing_snapshot_entries: { leftOut: 'not yet' },
-  billing_snapshots: { leftOut: 'not yet' },
+  billing_snapshot_entries: { file: 'billing-snapshot-entries.csv' },
+  billing_snapshots: { file: 'billing-snapshots.csv' },
   clients: { file: 'clients.csv' },
   holidays: { file: 'holidays.csv' },
   // As what each person has left, which counts it.
@@ -33,7 +33,7 @@ export const EXPORTED_TABLES: Record<
   slack_teams: { file: 'README.txt' },
   team_file_uploads: { leftOut: 'the history of imported files' },
   teams: { file: 'teams.csv' },
-  time_entries: { leftOut: 'not yet' },
+  time_entries: { file: 'time-entries.csv' },
   time_off_projects: { file: 'projects.csv' },
   users: { file: 'people.csv' },
   vacation_policies: { file: 'policies.csv' },

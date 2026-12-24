@@ -1,5 +1,7 @@
 import { SqlRow } from '@common/types/sql-database.types';
 import { csvText } from '@common/utils/csv.utils';
+import { amountInCents } from '@common/utils/money.utils';
+import { ITimeReportCsvRow } from 'src/time-entries/types/time-report.types';
 import { getDateOnly } from '@common/utils/date.utils';
 import { IWorkspaceTeamRules } from '@modules/teams/types/effective-team-rules.interface';
 import { IRequestWorkflowStepViewModel } from '@modules/request-workflows/types/request-workflow-step.interface';
@@ -448,3 +450,123 @@ export const projectPeopleFile = (
     [0, 1, 2, 3],
   ),
 });
+
+type PagedFile = Omit<IExportFile, 'rows'>;
+
+export const TIME_ENTRIES_FILE: PagedFile = {
+  name: 'time-entries.csv',
+  holds: "every time entry, with today's rate and what it comes to",
+  header: [
+    'ID',
+    'Date',
+    'Person',
+    'Email',
+    'Team',
+    'Client',
+    'Project',
+    'Description',
+    'Hours',
+    'Billable',
+    'Status',
+    'Rejection reason',
+    'Rate',
+    'Amount',
+    'Currency',
+  ],
+};
+
+export const timeEntryLine = (
+  entry: ITimeReportCsvRow,
+  currency: string,
+): string[] => [
+  entry.id,
+  day(entry.work_date),
+  csvText(entry.person),
+  csvText(entry.email),
+  csvText(entry.team),
+  csvText(entry.client),
+  csvText(entry.project),
+  csvText(entry.description),
+  hours(entry.minutes),
+  yesNo(entry.billable),
+  entry.status,
+  csvText(entry.rejection_reason),
+  money(entry.hourly_rate),
+  entry.hourly_rate === null || !entry.billable
+    ? ''
+    : money(amountInCents(entry.minutes, entry.hourly_rate) / 100),
+  currency,
+];
+
+export const billingSnapshotsFile = (
+  snapshots: SqlRow<'billing_snapshots'>[],
+  names: ExportNames,
+): ExportFile => ({
+  name: 'billing-snapshots.csv',
+  holds: 'billing snapshots',
+  header: [
+    'ID',
+    'Client',
+    'From',
+    'To',
+    'Hours',
+    'Billable hours',
+    'Amount',
+    'Currency',
+    'Locked on',
+    'Locked by',
+    'Invoiced on',
+    'Invoiced by',
+  ],
+  rows: sortedBy(
+    snapshots.map((snapshot) => [
+      snapshot.id,
+      names.client(snapshot.client_id),
+      day(snapshot.period_start),
+      day(snapshot.period_end),
+      hours(snapshot.total_minutes),
+      hours(snapshot.billable_minutes),
+      money(snapshot.total_amount),
+      snapshot.currency,
+      day(snapshot.created_at),
+      names.who(snapshot.created_by),
+      day(snapshot.invoiced_at),
+      names.who(snapshot.invoiced_by),
+    ]),
+    [2, 1, 0],
+  ),
+});
+
+export const SNAPSHOT_LINES_FILE: PagedFile = {
+  name: 'billing-snapshot-entries.csv',
+  holds: 'the time entries of each snapshot, at the rates it froze',
+  header: [
+    'Snapshot ID',
+    'Time entry ID',
+    'Hours',
+    'Billable',
+    'Rate',
+    'Amount',
+    'Currency',
+  ],
+};
+
+export const snapshotLine = (
+  line: Pick<
+    SqlRow<'billing_snapshot_entries'>,
+    | 'snapshot_id'
+    | 'time_entry_id'
+    | 'minutes'
+    | 'billable'
+    | 'hourly_rate'
+    | 'amount'
+  > & { currency: string },
+): string[] => [
+  line.snapshot_id,
+  line.time_entry_id,
+  hours(line.minutes),
+  yesNo(line.billable),
+  money(line.hourly_rate),
+  money(line.amount),
+  line.currency,
+];

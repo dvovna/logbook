@@ -39,6 +39,7 @@ const line = (fields: Partial<ITimeReportCsvRow>): ITimeReportCsvRow => ({
   client: 'Acme, Inc.',
   project: 'Website',
   description: 'API review',
+  rejection_reason: null,
   minutes: 150,
   billable: true,
   status: TimeEntryStatus.Approved,

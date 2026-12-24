@@ -3,6 +3,9 @@ import { SqlRow } from '@common/types/sql-database.types';
 import { ConcurrencyLimit } from '@common/utils/concurrency-limit';
 import { csvLines, csvStart } from '@common/utils/csv.utils';
 import { ZipArchive, ZipSink } from '@common/utils/zip-archive';
+import { DEFAULT_TIME_ENTRIES_EXPORT_LIMITS } from 'src/time-entries/constants/time-entries-export';
+import { TimeEntriesRepository } from 'src/time-entries/repositories/time-entries.repository';
+import { ITimeReportCsvRow } from 'src/time-entries/types/time-report.types';
 import { TeamRulesService } from '@modules/teams/services/team-rules.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { VacationsUsageService } from '@modules/vacation-requests/services/vacation-usage.service';
@@ -15,6 +18,7 @@ import {
   IExportSummary,
 } from 'src/workspace-export/types/workspace-export.types';
 import {
+  billingSnapshotsFile,
   clientsFile,
   ExportNames,
   holidaysFile,
@@ -26,13 +30,22 @@ import {
   policiesFile,
   projectPeopleFile,
   projectsFile,
+  SNAPSHOT_LINES_FILE,
+  snapshotLine,
   teamsFile,
+  TIME_ENTRIES_FILE,
+  timeEntryLine,
 } from 'src/workspace-export/utils/export-files';
 import { exportReadme } from 'src/workspace-export/utils/export-readme';
 
 // A balance takes several reads: these many people's at once leave the
 // pool's other connections to the people using the app.
 const BALANCES_AT_ONCE = 4;
+
+const PAGE_SIZE = DEFAULT_TIME_ENTRIES_EXPORT_LIMITS.pageSize;
+
+// Every day there is.
+const ALL_TIME = { dateFrom: '0001-01-01', dateTo: '9999-12-31' };
 
 // Everything a company put into Logbook, as a ZIP of CSV files with a README
 // that says what they hold and what is left out. It knows no Slack and checks
@@ -44,6 +57,7 @@ export class WorkspaceExportService {
     private readonly repository: WorkspaceExportRepository,
     private readonly teamRulesService: TeamRulesService,
     private readonly vacationsUsageService: VacationsUsageService,
+    private readonly timeEntriesRepository: TimeEntriesRepository,
   ) {}
 
   public async write(
@@ -114,6 +128,44 @@ export class WorkspaceExportService {
       },
       names,
     );
+    yield { ...TIME_ENTRIES_FILE, rows: this.timeEntryPages(workspace) };
+    yield billingSnapshotsFile(await all('billing_snapshots', id), names);
+    yield { ...SNAPSHOT_LINES_FILE, rows: this.snapshotLinePages(id) };
+  }
+
+  // A page of lines at a time, so that a year of a big workspace's time is
+  // never in memory whole.
+  private async *timeEntryPages({ id, currency }: ExportedWorkspace) {
+    let after: ITimeReportCsvRow | undefined;
+
+    do {
+      const page: ITimeReportCsvRow[] =
+        await this.timeEntriesRepository.findReportCsvPage(
+          id,
+          { ...ALL_TIME, scope: {}, filters: {} },
+          { after, limit: PAGE_SIZE, withRates: true },
+        );
+
+      yield page.map((entry) => timeEntryLine(entry, currency));
+      after = page.length < PAGE_SIZE ? undefined : page[page.length - 1];
+    } while (after);
+  }
+
+  private async *snapshotLinePages(slackTeamId: string) {
+    let after: string | undefined;
+
+    do {
+      const page = await this.repository.snapshotLinesPage(slackTeamId, {
+        after,
+        limit: PAGE_SIZE,
+      });
+
+      yield page.map(snapshotLine);
+      after =
+        page.length < PAGE_SIZE
+          ? undefined
+          : page[page.length - 1].time_entry_id;
+    } while (after);
   }
 
   private async balances(users: SqlRow<'users'>[], names: ExportNames) {

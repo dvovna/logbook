@@ -123,6 +123,7 @@ export interface ITimeReportCsvRow {
   minutes: number;
   billable: boolean;
   status: TimeEntryStatus;
+  rejection_reason: string | null;
   // The person's own rate on the project, else the project's; null without
   // one, and when rates weren't asked for.
   hourly_rate: number | null;

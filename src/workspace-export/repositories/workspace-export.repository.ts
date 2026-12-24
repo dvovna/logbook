@@ -48,4 +48,33 @@ export class WorkspaceExportRepository {
 
     return rows;
   }
+
+  // The lines of every billing snapshot, in pages by time entry, with their
+  // snapshot's currency.
+  public snapshotLinesPage(
+    slackTeamId: string,
+    { after, limit }: { after?: string; limit: number },
+  ) {
+    return this.database.db
+      .selectFrom('billing_snapshot_entries as line')
+      .innerJoin('billing_snapshots as snapshot', (join) =>
+        join
+          .onRef('snapshot.id', '=', 'line.snapshot_id')
+          .on('snapshot.slack_team_id', '=', slackTeamId),
+      )
+      .select([
+        'line.snapshot_id',
+        'line.time_entry_id',
+        'line.minutes',
+        'line.billable',
+        'line.hourly_rate',
+        'line.amount',
+        'snapshot.currency',
+      ])
+      .where('line.slack_team_id', '=', slackTeamId)
+      .$if(!!after, (page) => page.where('line.time_entry_id', '>', after!))
+      .orderBy('line.time_entry_id')
+      .limit(limit)
+      .execute();
+  }
 }
