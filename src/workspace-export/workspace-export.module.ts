@@ -7,6 +7,11 @@ import { VacationRequestsModule } from '@modules/vacation-requests/vacation-requ
 import { WorkspaceExportRepository } from 'src/workspace-export/repositories/workspace-export.repository';
 import { WorkspaceExportService } from 'src/workspace-export/services/workspace-export.service';
 
+import {
+  DEFAULT_WORKSPACE_EXPORT_LIMITS,
+  WORKSPACE_EXPORT_LIMITS,
+} from 'src/workspace-export/constants/workspace-export-limits';
+
 @Module({
   imports: [
     TeamsModule,
@@ -15,10 +20,19 @@ import { WorkspaceExportService } from 'src/workspace-export/services/workspace-
     ReceiptsModule,
   ],
   providers: [
+    {
+      provide: WORKSPACE_EXPORT_LIMITS,
+      useValue: { ...DEFAULT_WORKSPACE_EXPORT_LIMITS },
+    },
+
     WorkspaceExportRepository,
     WorkspaceExportService,
     ReceiptFilesExportService,
   ],
-  exports: [WorkspaceExportService, ReceiptFilesExportService],
+  exports: [
+    WORKSPACE_EXPORT_LIMITS,
+    WorkspaceExportService,
+    ReceiptFilesExportService,
+  ],
 })
 export class WorkspaceExportModule {}

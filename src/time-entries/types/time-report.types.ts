@@ -124,6 +124,8 @@ export interface ITimeReportCsvRow {
   billable: boolean;
   status: TimeEntryStatus;
   rejection_reason: string | null;
+  // The time off it was logged for.
+  vacation_request_id: string | null;
   // The person's own rate on the project, else the project's; null without
   // one, and when rates weren't asked for.
   hourly_rate: number | null;

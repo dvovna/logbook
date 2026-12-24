@@ -25,9 +25,9 @@ Only admins see the button: the export holds rates, receipts and everyone's time
 | `people.csv` | Everyone, people who left too: role, team, contract start. |
 | `teams.csv` | The company rules, then each team with its approvers and policy. |
 | `policies.csv`, `holidays.csv` | Vacation policies and their holidays. |
-| `leave-balances.csv` | The days each active person has left on the day of the export. |
+| `leave-balances.csv` | The days each active person has left on the day of the export, and the balances you entered, with their dates. |
 | `leave-requests.csv` | Every time off request, with its comment and, if it was rejected, the reason. |
-| `leave-approvals.csv` | Who was asked about each request, what they decided and when, and their comments. |
+| `leave-approvals.csv` | Who was asked about each request, for which dates, what they decided and when, and their comments. |
 | `clients.csv`, `projects.csv`, `project-people.csv` | Clients, projects, rates, and who works on what. |
 | `time-entries.csv` | Every time entry, with today's rate and amount. |
 | `billing-snapshots.csv`, `billing-snapshot-entries.csv` | Billing snapshots and their entries, at the rates they froze. |
@@ -36,6 +36,8 @@ Only admins see the button: the export holds rates, receipts and everyone's time
 Left out: deleted time entries, receipts that never got their details, receipt files past their retention period, the history of imported files, and what only runs the app, such as Slack tokens.
 
 The export is for reading and keeping. Logbook can't load it back.
+
+If the spreadsheets themselves are too big for Slack (years of time of hundreds of people), Logbook tells you so. Ask whoever runs your Logbook server for the export.
 
 If there are more receipt files than Logbook can send in Slack (about 1 GB), only the spreadsheets come. Download the files by month from **Receipts**, or ask whoever runs your Logbook server for the full export.
 

@@ -220,46 +220,74 @@ export const holidaysFile = (
   ),
 });
 
-// `balances`: the current vacation year of each active person.
+// `balances`: the current vacation year of each active person. `entered`: what
+// a leave file or HR said was left on a day, also of people who left.
 export const leaveBalancesFile = (
   balances: { userId: string; balance: IVacationPeriodUsageData }[],
+  entered: SqlRow<'leave_balances'>[],
   names: ExportNames,
-): ExportFile => ({
-  name: 'leave-balances.csv',
-  holds: 'annual leave and bonus days each active person has left today',
-  header: [
-    'Name',
-    'Email',
-    'Year from',
-    'Year to',
-    'Days used',
-    'Days left',
-    'Working days left',
-    'Bonus days left',
-  ],
-  rows: sortedBy(
-    balances.map(({ userId, balance }) => {
-      const annual = balance.usage[VacationType.AnnualLeave];
-      const bonus = balance.usage[VacationType.BonusDay];
+): ExportFile => {
+  const today = new Map(
+    balances.map(({ userId, balance }) => [userId, balance]),
+  );
+  const enteredOf = new Map(entered.map((row) => [row.user_id, row]));
+  const todayCells = (balance?: IVacationPeriodUsageData) => {
+    if (!balance) {
+      return ['', '', '', '', '', ''];
+    }
 
-      return [
-        ...names.person(userId),
-        getDateOnly(balance.periodStart),
-        getDateOnly(balance.periodEnd),
-        String(annual.used),
-        // Without a policy nothing is limited.
-        ...(balance.limits
-          ? [
-              String(annual.available),
-              String(annual.working_days_available),
-              String(bonus.available),
-            ]
-          : ['', '', '']),
-      ];
-    }),
-    [0, 1],
-  ),
-});
+    const annual = balance.usage[VacationType.AnnualLeave];
+
+    return [
+      getDateOnly(balance.periodStart),
+      getDateOnly(balance.periodEnd),
+      String(annual.used),
+      // Without a policy nothing is limited.
+      ...(balance.limits
+        ? [
+            String(annual.available),
+            String(annual.working_days_available),
+            String(balance.usage[VacationType.BonusDay].available),
+          ]
+        : ['', '', '']),
+    ];
+  };
+
+  return {
+    name: 'leave-balances.csv',
+    holds:
+      'annual leave and bonus days each active person has left today, and the balances entered for anyone',
+    header: [
+      'Name',
+      'Email',
+      'Year from',
+      'Year to',
+      'Days used',
+      'Days left',
+      'Working days left',
+      'Bonus days left',
+      'Entered for',
+      'Days left entered',
+      'Working days left entered',
+      'Bonus days left entered',
+    ],
+    rows: sortedBy(
+      [...new Set([...today.keys(), ...enteredOf.keys()])].map((userId) => {
+        const row = enteredOf.get(userId);
+
+        return [
+          ...names.person(userId),
+          ...todayCells(today.get(userId)),
+          day(row?.balance_on),
+          String(row?.days_left ?? ''),
+          String(row?.working_days_left ?? ''),
+          String(row?.bonus_days_left ?? ''),
+        ];
+      }),
+      [0, 1],
+    ),
+  };
+};
 
 export const leaveRequestsFile = (
   requests: SqlRow<'vacation_requests'>[],
@@ -310,11 +338,19 @@ export const leaveApprovalsFile = (
 ): ExportFile => {
   const dataOf = (step: SqlRow<'request_workflow_steps'>) =>
     step.step_data as unknown as IRequestWorkflowStepViewModel['step_data'];
-  const levels = new Map(
-    steps.map((step) => [step.id, dataOf(step).level_name]),
-  );
-  const levelOf = (stepId: string, level: number) =>
-    csvText(levels.get(stepId) ?? `Level ${level}`);
+  const stepsById = new Map(steps.map((step) => [step.id, dataOf(step)]));
+  // The level, and what its people were asked: HR may have changed the
+  // request since, which asks anew and leaves these steps as they were.
+  const askedOf = (stepId: string, level: number) => {
+    const data = stepsById.get(stepId);
+
+    return [
+      csvText(data?.level_name ?? `Level ${level}`),
+      day(data?.snapshot?.start_date),
+      day(data?.snapshot?.end_date),
+      data?.snapshot?.type ?? '',
+    ];
+  };
 
   return {
     name: 'leave-approvals.csv',
@@ -323,6 +359,9 @@ export const leaveApprovalsFile = (
       'Request ID',
       'Kind',
       'Level',
+      'Asked from',
+      'Asked to',
+      'Asked type',
       'Approver',
       'Approver email',
       'Status',
@@ -338,7 +377,7 @@ export const leaveApprovalsFile = (
           return [
             step.request_id,
             'decision',
-            levelOf(step.id, step.step_level),
+            ...askedOf(step.id, step.step_level),
             ...names.personOfSlackId(step.slack_user_id),
             data.status,
             names.whoOfSlackId(data.decided_by_slack_id),
@@ -349,7 +388,7 @@ export const leaveApprovalsFile = (
         ...comments.map((comment) => [
           comment.request_id,
           'comment',
-          levelOf(comment.step_id, comment.step_level),
+          ...askedOf(comment.step_id, comment.step_level),
           ...names.personOfSlackId(comment.slack_user_id),
           '',
           '',
@@ -357,7 +396,8 @@ export const leaveApprovalsFile = (
           csvText(comment.comment),
         ]),
       ],
-      [0, 7],
+      // By request, then when.
+      [0, 10],
     ),
   };
 };
@@ -476,6 +516,7 @@ export const TIME_ENTRIES_FILE: PagedFile = {
     'Rate',
     'Amount',
     'Currency',
+    'Time off request ID',
   ],
 };
 
@@ -500,6 +541,7 @@ export const timeEntryLine = (
     ? ''
     : money(amountInCents(entry.minutes, entry.hourly_rate) / 100),
   currency,
+  entry.vacation_request_id ?? '',
 ];
 
 export const billingSnapshotsFile = (

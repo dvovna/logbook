@@ -17,6 +17,10 @@ import { DmFileService } from '@modules/slack/common/services/dm-file.service';
 import { heavyFiles } from '@modules/slack/common/utils/heavy-files';
 import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
+import {
+  IWorkspaceExportLimits,
+  WORKSPACE_EXPORT_LIMITS,
+} from 'src/workspace-export/constants/workspace-export-limits';
 import { ReceiptFilesExportService } from 'src/workspace-export/services/receipt-files-export.service';
 import { WorkspaceExportService } from 'src/workspace-export/services/workspace-export.service';
 
@@ -41,12 +45,23 @@ interface IExportPartJob {
   receiptIds: string[];
 }
 
-// What `write` gives its sink, in one piece: a DM's file is sent whole.
+class TooBigError extends Error {}
+
+// What `write` gives its sink, in one piece: a DM's file is sent whole. Stops
+// once it is over `maxBytes`.
 const collected = async <T>(
   write: (sink: ZipSink) => Promise<T>,
+  maxBytes = Infinity,
 ): Promise<{ result: T; content: Buffer }> => {
   const chunks: Buffer[] = [];
+  let size = 0;
   const result = await write((chunk) => {
+    size += chunk.length;
+
+    if (size > maxBytes) {
+      throw new TooBigError();
+    }
+
     chunks.push(chunk);
   });
 
@@ -67,6 +82,8 @@ export class WorkspaceExportDmService implements OnModuleInit {
     private readonly jobs: JobsService,
     @Inject(RECEIPTS_ARCHIVE_LIMITS)
     private readonly limits: IReceiptsArchiveLimits,
+    @Inject(WORKSPACE_EXPORT_LIMITS)
+    private readonly exportLimits: IWorkspaceExportLimits,
   ) {}
 
   public onModuleInit() {
@@ -76,7 +93,7 @@ export class WorkspaceExportDmService implements OnModuleInit {
         const admin = await this.adminOf(job);
 
         if (admin) {
-          await this.send(admin, job);
+          await this.sendOrSayTooBig(admin, job);
         }
       },
       { onGiveUp: (job) => this.tellNotSent(job, 'the export') },
@@ -128,6 +145,22 @@ export class WorkspaceExportDmService implements OnModuleInit {
     return user?.is_active && user.role === UserRole.Admin ? user : null;
   }
 
+  // A retry would find it as big, so the job ends.
+  private async sendOrSayTooBig(user: IUserViewModel, options: IExportOptions) {
+    try {
+      await this.send(user, options);
+    } catch (error) {
+      if (!(error instanceof TooBigError)) {
+        throw error;
+      }
+
+      await this.dmFileService.say(
+        user,
+        '📦 The export is too big to send in Slack. Ask whoever runs your Logbook server for it: they can make it without Slack.',
+      );
+    }
+  }
+
   private async send(
     user: IUserViewModel,
     { withReceiptFiles }: IExportOptions,
@@ -140,8 +173,9 @@ export class WorkspaceExportDmService implements OnModuleInit {
     const parts = tooMany ? [] : planned;
     const today = new Date();
     const sent = await heavyFiles.run(async () => {
-      const { result, content } = await collected((sink) =>
-        this.exportService.write(slackTeamId, sink),
+      const { result, content } = await collected(
+        (sink) => this.exportService.write(slackTeamId, sink),
+        this.exportLimits.maxDmBytes,
       );
       const intro = [
         `📦 Everything in Logbook as of ${formatDate(today)}: ${pluralize('spreadsheet', result.files.length, true)}.`,

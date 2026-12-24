@@ -2,6 +2,7 @@ import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { INestApplicationContext } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { unzipSync } from 'fflate';
 import { JobsService } from '@common/jobs/jobs.service';
@@ -81,6 +82,11 @@ describe('Export command', () => {
     },
   );
 
+  // The app beside it holds most of the connections a small database allows.
+  it('takes few connections, whatever the app is set to', () => {
+    expect(context.get(ConfigService).get('DATABASE_POOL_SIZE')).toBe(3);
+  });
+
   it('exports an uninstalled workspace with all its receipt files', async () => {
     const limits = context.get<IReceiptsArchiveLimits>(RECEIPTS_ARCHIVE_LIMITS);
     const original = { ...limits };
@@ -126,15 +132,21 @@ describe('Export command', () => {
     }
   });
 
-  it('refuses a folder that already holds an export', async () => {
-    const file = join(out, 'logbook-export-2026-06-17.zip');
+  it.each([
+    'logbook-export-2026-06-17.zip',
+    // Of another day, or another workspace: the two would mix.
+    'logbook-export-2026-06-01.zip',
+    'logbook-receipts-1-of-2.zip',
+  ])('refuses a folder that already holds %s', async (name) => {
+    const file = join(out, name);
 
     await writeFile(file, 'kept');
 
     await expect(run()).rejects.toThrow(
-      `logbook-export-2026-06-17.zip is already in ${out}. Choose another folder.`,
+      `${name} is already in ${out}. Choose another folder.`,
     );
     expect(await readFile(file, 'utf8')).toBe('kept');
+    expect(await readdir(out)).toEqual([name]);
   });
 
   it('leaves nothing half-made when it fails', async () => {

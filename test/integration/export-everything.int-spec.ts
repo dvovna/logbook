@@ -8,6 +8,10 @@ import {
   IReceiptsArchiveLimits,
   RECEIPTS_ARCHIVE_LIMITS,
 } from '@modules/receipts/constants/receipts-archive';
+import {
+  IWorkspaceExportLimits,
+  WORKSPACE_EXPORT_LIMITS,
+} from 'src/workspace-export/constants/workspace-export-limits';
 import { createTestApp, ITestApp } from './support/test-app';
 import { TestWorkspace } from './support/test-workspace';
 import { seedReceipt, seedReimbursement } from './support/receipts';
@@ -196,6 +200,31 @@ describe('Export everything', () => {
       `${DATA_DM} There are too many receipt files to send here. Download them by month from Receipts, or ask whoever runs your Logbook server for the full export.`,
     ]);
     expect(files(since)).toHaveLength(1);
+  });
+
+  it('says so, and tries no more, when the archive is too big for Slack', async () => {
+    const exportLimits = t.app.get<IWorkspaceExportLimits>(
+      WORKSPACE_EXPORT_LIMITS,
+    );
+    const { maxDmBytes } = exportLimits;
+
+    await seedReceipts(2);
+    const form = await openForm();
+    const since = t.slackApi.mark();
+
+    try {
+      exportLimits.maxDmBytes = 1000;
+      await submit(form, true).expect(200);
+      await t.idle();
+      await t.retryJobs();
+    } finally {
+      exportLimits.maxDmBytes = maxDmBytes;
+    }
+
+    expect(texts(since)).toEqual([
+      '📦 The export is too big to send in Slack. Ask whoever runs your Logbook server for it: they can make it without Slack.',
+    ]);
+    expect(files(since)).toEqual([]);
   });
 
   it('starts one export of a person at a time', async () => {

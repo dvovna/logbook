@@ -23,6 +23,10 @@ import { WorkspaceExportRepository } from 'src/workspace-export/repositories/wor
 import { ReceiptFilesExportService } from 'src/workspace-export/services/receipt-files-export.service';
 import { WorkspaceExportService } from 'src/workspace-export/services/workspace-export.service';
 
+// Whatever the app's own is set to: beside it, a small database (Supabase's
+// session pooler allows 15 connections) has few left.
+const POOL_SIZE = 3;
+
 // Only what the export reads with. The modules that have timers or jobs stay
 // out, SlackTeamsModule first of all: its WorkspaceRetentionService deletes
 // uninstalled workspaces, which the command may be there to save. So the
@@ -31,10 +35,10 @@ import { WorkspaceExportService } from 'src/workspace-export/services/workspace-
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      validate: (config) =>
-        envSchema
-          .pick({ DATABASE_URL: true, DATABASE_POOL_SIZE: true })
-          .parse(config),
+      validate: (config) => ({
+        ...envSchema.pick({ DATABASE_URL: true }).parse(config),
+        DATABASE_POOL_SIZE: POOL_SIZE,
+      }),
     }),
     EventEmitterModule.forRoot(),
     DatabaseModule,

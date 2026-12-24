@@ -139,6 +139,11 @@ describe('Workspace export', () => {
         step_level: 1,
         step_type: 'approver',
         step_data: {
+          snapshot: {
+            start_date: '2026-06-01',
+            end_date: '2026-06-02',
+            type: 'annual_leave',
+          },
           status: 'approved',
           level_name: 'Manager approval',
           decided_at: '2026-05-20T10:00:00.000Z',
@@ -186,15 +191,15 @@ describe('Workspace export', () => {
       'Standard,2026-08-03,"Founders, day",,yes,yes',
     ]);
     expect(linesOf(files, 'leave-balances.csv')).toEqual([
-      expect.stringMatching(/^Ada Admin,ada@example\.test,.*,0,,,$/),
-      'Anna Kowalska,anna@example.test,2026-01-01,2026-12-31,5,19,19,2',
+      expect.stringMatching(/^Ada Admin,ada@example\.test,.*,0,,,,,,,$/),
+      'Anna Kowalska,anna@example.test,2026-01-01,2026-12-31,5,19,19,2,,,,',
     ]);
     expect(linesOf(files, 'leave-requests.csv')).toEqual([
       `${request.id},Anna Kowalska,anna@example.test,Product,annual_leave,2026-06-01,2026-06-05,5,5,approved,Family trip,,no,${request.created_at.slice(0, 10)}`,
     ]);
     expect(linesOf(files, 'leave-approvals.csv')).toEqual([
-      `${request.id},comment,Manager approval,Tom Becker,tom@example.test,,,2026-05-19T10:00:00.000Z,Enjoy!`,
-      `${request.id},decision,Manager approval,Tom Becker,tom@example.test,approved,Ada Admin <ada@example.test>,2026-05-20T10:00:00.000Z,`,
+      `${request.id},comment,Manager approval,2026-06-01,2026-06-02,annual_leave,Tom Becker,tom@example.test,,,2026-05-19T10:00:00.000Z,Enjoy!`,
+      `${request.id},decision,Manager approval,2026-06-01,2026-06-02,annual_leave,Tom Becker,tom@example.test,approved,Ada Admin <ada@example.test>,2026-05-20T10:00:00.000Z,`,
     ]);
     expect(linesOf(files, 'clients.csv')).toEqual(['Acme,,']);
     expect(linesOf(files, 'projects.csv')).toEqual([
@@ -205,6 +210,30 @@ describe('Workspace export', () => {
       'Mobile app,rate,,Anna Kowalska,anna@example.test,95.50',
       'Mobile app,team,Product,,,',
     ]);
+  });
+
+  it('writes the balances HR entered, of people who left too', async () => {
+    const left = await workspace.addUser({
+      name: 'Zoe Left',
+      email: 'zoe@example.test',
+      is_active: false,
+    });
+
+    await t.db
+      .insertInto('leave_balances')
+      .values({
+        slack_team_id: workspace.id,
+        user_id: left.id,
+        balance_on: '2026-03-31',
+        days_left: 12.5,
+        working_days_left: null,
+        bonus_days_left: 1,
+      })
+      .execute();
+
+    expect(linesOf(await exported(), 'leave-balances.csv')[1]).toBe(
+      'Zoe Left,zoe@example.test,,,,,,,2026-03-31,12.5,,1',
+    );
   });
 
   it('writes time entries but deleted ones', async () => {
@@ -238,10 +267,15 @@ describe('Workspace export', () => {
       status: 'rejected',
       rejection_reason: '=wrong',
     });
+    const request = await workspace.addVacationRequest(anna, {
+      start_date: '2026-06-03',
+      end_date: '2026-06-03',
+    });
     const draft = await workspace.addTimeEntry(anna, hiring, {
       work_date: '2026-06-03',
       status: 'draft',
       billable: false,
+      vacation_request_id: request.id,
     });
 
     await workspace.addTimeEntry(anna, project, {
@@ -250,9 +284,9 @@ describe('Workspace export', () => {
     });
 
     expect(linesOf(await exported(), 'time-entries.csv')).toEqual([
-      `${approved.id},2024-02-01,Anna,anna@example.test,Product,Acme,App,"Login, again",0.75,yes,approved,,100.01,75.01,USD`,
-      `${rejected.id},2026-06-02,Anna,anna@example.test,Product,Acme,App,,1.00,yes,rejected,'=wrong,100.01,100.01,USD`,
-      `${draft.id},2026-06-03,Anna,anna@example.test,Product,,Hiring,,1.00,no,draft,,,,USD`,
+      `${approved.id},2024-02-01,Anna,anna@example.test,Product,Acme,App,"Login, again",0.75,yes,approved,,100.01,75.01,USD,`,
+      `${rejected.id},2026-06-02,Anna,anna@example.test,Product,Acme,App,,1.00,yes,rejected,'=wrong,100.01,100.01,USD,`,
+      `${draft.id},2026-06-03,Anna,anna@example.test,Product,,Hiring,,1.00,no,draft,,,,USD,${request.id}`,
     ]);
   });
 
@@ -306,7 +340,7 @@ describe('Workspace export', () => {
       `${snapshot.id},${entry.id},1.00,yes,90.00,90.00,EUR`,
     ]);
     expect(linesOf(files, 'time-entries.csv')[0]).toMatch(
-      /,120\.00,120\.00,USD$/,
+      /,120\.00,120\.00,USD,$/,
     );
   });
 

@@ -108,7 +108,7 @@ export class WorkspaceExportService {
     yield teamsFile(await this.teamRulesService.forWorkspace(id), names);
     yield policiesFile(policies);
     yield holidaysFile(await all('holidays', id), names);
-    yield await this.balances(users, names);
+    yield await this.balances(users, await all('leave_balances', id), names);
     yield leaveRequestsFile(await all('vacation_requests', id), names);
     yield leaveApprovalsFile(
       await all('request_workflow_steps', id),
@@ -185,7 +185,11 @@ export class WorkspaceExportService {
     } while (after);
   }
 
-  private async balances(users: SqlRow<'users'>[], names: ExportNames) {
+  private async balances(
+    users: SqlRow<'users'>[],
+    entered: SqlRow<'leave_balances'>[],
+    names: ExportNames,
+  ) {
     const limit = new ConcurrencyLimit(BALANCES_AT_ONCE);
 
     return leaveBalancesFile(
@@ -202,6 +206,7 @@ export class WorkspaceExportService {
             })),
           ),
       ),
+      entered,
       names,
     );
   }

@@ -672,6 +672,7 @@ export class TimeEntriesRepository extends BaseRepository<
         'time_entries.billable',
         'time_entries.status',
         'time_entries.rejection_reason',
+        'time_entries.vacation_request_id',
         rate.as('hourly_rate'),
       ])
       .$if(!!after, (page) =>

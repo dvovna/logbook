@@ -137,13 +137,13 @@ With `UNINSTALLED_DATA_RETENTION_DAYS=0` the data is deleted when the app is uni
 
 ### Export a workspace
 
-An admin exports everything from Slack: see [Take your data with you](/logbook/docs/admins/take-your-data/). For a workspace that has uninstalled the app and isn't deleted yet, or one with too many receipt files for Slack, make the same export on the server:
+An admin exports everything from Slack: see [Take your data with you](/logbook/docs/admins/take-your-data/). For a workspace that has uninstalled the app and isn't deleted yet, or one with too much data for Slack, make the same export on the server:
 
 ```bash
 pnpm export:workspace --team T0123ABCD --out ./export
 ```
 
-`--team` is the Slack workspace ID. The command writes the spreadsheets and all receipt files into the folder, and prints their paths. It needs only `DATABASE_URL`, sends nothing to Slack and changes no records. It never writes over an earlier export.
+`--team` is the Slack workspace ID. The command writes the spreadsheets and all receipt files into the folder, and prints their paths. It needs only `DATABASE_URL`, sends nothing to Slack and changes no records. It refuses a folder that already holds an export.
 
 In the Docker image, where there is no pnpm, export into the container and copy the files out:
 

@@ -1,4 +1,4 @@
-import { mkdir, open, rm } from 'fs/promises';
+import { mkdir, open, readdir, rm } from 'fs/promises';
 import { join } from 'path';
 import { INestApplicationContext } from '@nestjs/common';
 import { getDateOnly } from '@common/utils/date.utils';
@@ -24,6 +24,16 @@ export const exportToFolder = async (
 
   await mkdir(out, { recursive: true });
 
+  // Of any day or workspace: two exports in one folder would mix, as their
+  // names don't say whose they are.
+  const earlier = (await readdir(out)).find((name) =>
+    /^logbook-(export|receipts)-/.test(name),
+  );
+
+  if (earlier) {
+    throw new Error(`${earlier} is already in ${out}. Choose another folder.`);
+  }
+
   const made: string[] = [];
   const writeFile = async (
     name: string,
@@ -31,13 +41,7 @@ export const exportToFolder = async (
   ) => {
     const path = join(out, name);
     // Everyone's personal data: only for the user who runs this.
-    const file = await open(path, 'wx', 0o600).catch(
-      (error: NodeJS.ErrnoException) => {
-        throw error.code === 'EEXIST'
-          ? new Error(`${name} is already in ${out}. Choose another folder.`)
-          : error;
-      },
-    );
+    const file = await open(path, 'wx', 0o600);
 
     made.push(path);
 
