@@ -4,6 +4,9 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### On the web
+- Pages no longer jump as you go from one to another: the fonts are kept by the browser, the scrollbar has its place on short pages too, and every page starts at the same height.
+
 ## [0.12.0] - 2026-12-24
 
 A new look for the web pages, with a dark theme. Slack is as it was. Update step: none, only the new image.

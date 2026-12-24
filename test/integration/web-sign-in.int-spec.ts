@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import UserRole from '@common/enums/user-role.enum';
 import { Tables } from '@common/types/database.types';
 import { WebAddressService } from '@common/services/web-address.service';
@@ -282,6 +284,17 @@ describe('Signing in on the web', () => {
       expect(headers).not.toHaveProperty('x-powered-by');
       // Only where the server is reached over HTTPS.
       expect(headers).not.toHaveProperty('strict-transport-security');
+    }
+  });
+
+  it('asks for fonts that are there', async () => {
+    const page = await new WebClient(t).get('/app/sign-in');
+    const fonts = [...page.text.matchAll(/href="(\/fonts\/[^"]+)"/g)];
+    expect(fonts).toHaveLength(2);
+
+    // The test app serves no files of public/.
+    for (const [, path] of fonts) {
+      expect(existsSync(join('public', path))).toBe(true);
     }
   });
 
