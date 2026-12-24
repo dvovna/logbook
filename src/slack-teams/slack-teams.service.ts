@@ -64,8 +64,9 @@ export class SlackTeamsService implements OnApplicationBootstrap {
       await this.slackTeamsRepository.findPlainTextTokens();
 
     for (const { id, slack_token } of plainTextTokens) {
-      await this.slackTeamsRepository.saveToken(
+      await this.slackTeamsRepository.encryptToken(
         id,
+        slack_token,
         this.tokenCipher.encrypt(slack_token),
       );
     }
@@ -318,8 +319,9 @@ export class SlackTeamsService implements OnApplicationBootstrap {
     }
 
     if (!this.tokenCipher.isEncrypted(stored.slack_token)) {
-      await this.slackTeamsRepository.saveToken(
+      await this.slackTeamsRepository.encryptToken(
         id,
+        stored.slack_token,
         this.tokenCipher.encrypt(stored.slack_token),
       );
     }

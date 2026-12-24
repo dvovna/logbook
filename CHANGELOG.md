@@ -22,6 +22,7 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ### Other changes
 - Removing the last admin's Slack account no longer leaves a workspace without an admin.
+- A bot token removed by an uninstall can't come back when another Logbook process starts at that moment.
 - Days of a policy and carryover with a fraction are refused with a message.
 
 ### Running it

@@ -4,6 +4,7 @@ import UserRole from '@common/enums/user-role.enum';
 import { Tables } from '@common/types/database.types';
 import { WorkspaceRetentionService } from '@modules/slack-teams/workspace-retention.service';
 import { ReceiptRetentionService } from '@modules/receipts/services/receipt-retention.service';
+import { SlackTeamsRepository } from '@modules/slack-teams/slack-teams.repository';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstall.service';
 import { UsersService } from '@modules/users/services/users.service';
@@ -248,6 +249,32 @@ describe('Leaving Slack', () => {
     ).toHaveLength(1);
     // No token is left to do it with.
     expect(await disconnect()).toBe(false);
+  });
+
+  // A starting process encrypts the tokens stored in plain text before.
+  it('brings no token back that went while another process starts', async () => {
+    const repository = t.app.get(SlackTeamsRepository);
+    const find = repository.findPlainTextTokens.bind(repository);
+
+    jest
+      .spyOn(repository, 'findPlainTextTokens')
+      .mockImplementationOnce(async () => {
+        const found = (await find()).filter(({ id }) => id === workspace.id);
+
+        expect(found).toHaveLength(1);
+        await workspace.leaveSlack();
+
+        return found;
+      });
+    await t.app.get(SlackTeamsService).onApplicationBootstrap();
+
+    expect(
+      await t.db
+        .selectFrom('slack_teams')
+        .select('slack_token')
+        .where('id', '=', workspace.id)
+        .executeTakeFirst(),
+    ).toEqual({ slack_token: null });
   });
 
   it('deactivates nobody for a Slack account closed afterwards', async () => {

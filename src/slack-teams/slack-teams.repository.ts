@@ -257,8 +257,17 @@ export class SlackTeamsRepository extends BaseRepository<
     return rows as IStoredToken[];
   }
 
-  public async saveToken(id: string, storedToken: string) {
-    await this.saveTokens(id, { slack_token: storedToken });
+  // `plainText` as `encrypted`, while it is still what is stored: an uninstall
+  // or a reinstall that came meanwhile is never overwritten.
+  public async encryptToken(id: string, plainText: string, encrypted: string) {
+    await this.failingWith('Failed to encrypt the bot token', () =>
+      this.db
+        .updateTable('slack_teams')
+        .set({ slack_token: encrypted })
+        .where('id', '=', id)
+        .where('slack_token', '=', plainText)
+        .execute(),
+    );
   }
 
   public async saveTokens(id: string, tokens: Partial<IStoredTokens>) {
