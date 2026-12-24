@@ -3,7 +3,7 @@ import { Request, Response } from 'express';
 import { showsTime } from '@modules/slack-teams/workspace-features.service';
 import { FrameService } from 'src/web/pages/frame.service';
 import { TimesheetWeekService } from 'src/time-entries/services/timesheet-week.service';
-import { myTimePage } from 'src/web/my-time/my-time.page';
+import { firstProjectPage, myTimePage } from 'src/web/my-time/my-time.page';
 import { FormBody, OneAtATime, refusalOf, textIn } from 'src/web/pages/form';
 import { isUuid } from 'src/web/pages/ids';
 import { NoticeName, noticeOf } from 'src/web/pages/notices';
@@ -25,7 +25,7 @@ import { timesheetCellLockError } from 'src/labels/labels';
 import { weekDays } from '@common/utils/period-presets';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { mondayFrom } from 'src/web/pages/week';
-import { page, WebPage } from 'src/web/pages/layout';
+import { needsFirstProject, page, WebPage } from 'src/web/pages/layout';
 import { Pages } from 'src/web/web-controller.decorator';
 
 @Pages('app/my-time')
@@ -47,6 +47,18 @@ export class MyTimeController {
   ) {
     const user = req.user!;
     const features = await this.frame.read(user);
+
+    if (needsFirstProject(user, features)) {
+      return res.type('html').send(
+        page({
+          title: 'My time',
+          user,
+          features,
+          current: WebPage.MyTime,
+          body: firstProjectPage(),
+        }),
+      );
+    }
 
     if (!showsTime(features)) {
       return res.redirect(303, '/app');

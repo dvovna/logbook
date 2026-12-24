@@ -4,6 +4,16 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-24
+
+The web says how to start logging time. Slack is as it was. Update step: none, only the new image.
+
+### On the web
+- While a workspace has no project, **My time** is shown to the people who can create one, with a **Create a project** button. It was left out without a word before.
+
+### Running it
+- Update step: none, only the new image.
+
 ## [0.13.0] - 2026-12-24
 
 The web says who is away today, fits a phone and no longer jumps between pages. Slack is as it was. Update step: none, only the new image.
@@ -427,6 +437,7 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.13.1]: https://github.com/dvovna/logbook/releases/tag/v0.13.1
 [0.13.0]: https://github.com/dvovna/logbook/releases/tag/v0.13.0
 [0.12.0]: https://github.com/dvovna/logbook/releases/tag/v0.12.0
 [0.11.1]: https://github.com/dvovna/logbook/releases/tag/v0.11.1

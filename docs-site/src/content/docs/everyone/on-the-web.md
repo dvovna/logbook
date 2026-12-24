@@ -49,6 +49,8 @@ What you have left and used in your vacation year, in calendar and in working da
 
 A week of your hours by project and day, and its entries with their status. The arrows beside the week move by a week, and **This week** comes back.
 
+While the workspace has no project, admins, HR, managers and finance see a **Create a project** button on **My time** instead of the week. Members see **My time** once there is a project, or from the start when time off is turned off.
+
 **Fill in the week** opens the week as a form, a field for each project and day:
 
 - Hours are written as in Slack: `7.5` or `7,5`, in quarters of an hour. An empty field is no time.

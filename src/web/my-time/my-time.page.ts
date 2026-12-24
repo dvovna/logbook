@@ -158,3 +158,10 @@ export const myTimePage = ({
         : html`<p>No time logged this week.</p>`
     }`;
 };
+
+export const firstProjectPage = () =>
+  html`<p>
+      People log their hours on projects, and there are none yet. Create the
+      first one and add teams or people to it: then everyone sees My time.
+    </p>
+    <p><a class="button" href="/app/projects/new">Create a project</a></p>`;
