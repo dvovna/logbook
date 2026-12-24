@@ -6,6 +6,8 @@ import { getDateOnly } from '@common/utils/date.utils';
 import { IWorkspaceTeamRules } from '@modules/teams/types/effective-team-rules.interface';
 import { IRequestWorkflowStepViewModel } from '@modules/request-workflows/types/request-workflow-step.interface';
 import { IVacationPeriodUsageData } from '@modules/vacation-requests/types/user-vacations-usage-info.interface';
+import { ReceiptStatus } from '@modules/receipts/enums/receipt-status.enum';
+import { receiptPath } from 'src/workspace-export/utils/receipt-path';
 import VacationType from '@common/enums/vacation-type.enum';
 import { IExportFile } from 'src/workspace-export/types/workspace-export.types';
 
@@ -57,6 +59,8 @@ export const namesOf = ({
     policy: nameIn(policies),
     client: nameIn(clients),
     project: nameIn(projects),
+    // As it is, for a file name.
+    rawName: (userId: string) => byId.get(userId)?.name ?? 'Unknown person',
   };
 };
 
@@ -570,3 +574,95 @@ export const snapshotLine = (
   money(line.amount),
   line.currency,
 ];
+
+const cents = (value: number | null) =>
+  value === null ? '' : money(value / 100);
+
+export const reimbursementsFile = (
+  reimbursements: SqlRow<'reimbursements'>[],
+  optOuts: SqlRow<'reimbursement_opt_outs'>[],
+  currency: string,
+  names: ExportNames,
+): ExportFile => ({
+  name: 'reimbursements.csv',
+  holds: 'what people send receipts for',
+  header: [
+    'Name',
+    'Due day',
+    'Limit per month',
+    'Currency',
+    'Archived on',
+    "People who don't use it",
+  ],
+  rows: [...reimbursements].sort(byName).map((reimbursement) => [
+    csvText(reimbursement.name),
+    String(reimbursement.due_day),
+    cents(reimbursement.limit_cents),
+    currency,
+    day(reimbursement.archived_at),
+    optOuts
+      .filter(({ reimbursement_id }) => reimbursement_id === reimbursement.id)
+      .map(({ user_id }) => names.who(user_id))
+      .sort()
+      .join('; '),
+  ]),
+});
+
+export const receiptsFile = (
+  receipts: SqlRow<'receipts'>[],
+  reimbursements: SqlRow<'reimbursements'>[],
+  currency: string,
+  names: ExportNames,
+): ExportFile => {
+  const reimbursementNames = new Map(
+    reimbursements.map(({ id, name }) => [id, name]),
+  );
+
+  return {
+    name: 'receipts.csv',
+    holds: 'receipts, each with the path of its file in the receipt parts',
+    header: [
+      'ID',
+      'Person',
+      'Email',
+      'Reimbursement',
+      'Month',
+      'Amount',
+      'Currency',
+      'Status',
+      'Comment',
+      'Rejection reason',
+      'Sent on',
+      'Decided on',
+      'Decided by',
+      'File',
+    ],
+    rows: sortedBy(
+      receipts
+        .filter(
+          ({ status }) => (status as ReceiptStatus) !== ReceiptStatus.Draft,
+        )
+        .map((receipt) => [
+          receipt.id,
+          ...names.person(receipt.user_id),
+          csvText(reimbursementNames.get(receipt.reimbursement_id ?? '')),
+          receipt.month?.slice(0, 7) ?? '',
+          cents(receipt.amount_cents),
+          currency,
+          receipt.status,
+          csvText(receipt.comment),
+          csvText(receipt.rejection_reason),
+          day(receipt.submitted_at),
+          day(receipt.decided_at),
+          names.who(receipt.decided_by),
+          receipt.file_deleted_at
+            ? ''
+            : receiptPath({
+                ...receipt,
+                person_name: names.rawName(receipt.user_id),
+              }),
+        ]),
+      [4, 1, 0],
+    ),
+  };
+};

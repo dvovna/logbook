@@ -30,6 +30,8 @@ import {
   policiesFile,
   projectPeopleFile,
   projectsFile,
+  receiptsFile,
+  reimbursementsFile,
   SNAPSHOT_LINES_FILE,
   snapshotLine,
   teamsFile,
@@ -131,6 +133,21 @@ export class WorkspaceExportService {
     yield { ...TIME_ENTRIES_FILE, rows: this.timeEntryPages(workspace) };
     yield billingSnapshotsFile(await all('billing_snapshots', id), names);
     yield { ...SNAPSHOT_LINES_FILE, rows: this.snapshotLinePages(id) };
+
+    const reimbursements = await all('reimbursements', id);
+
+    yield reimbursementsFile(
+      reimbursements,
+      await all('reimbursement_opt_outs', id),
+      currency,
+      names,
+    );
+    yield receiptsFile(
+      await all('receipts', id),
+      reimbursements,
+      currency,
+      names,
+    );
   }
 
   // A page of lines at a time, so that a year of a big workspace's time is

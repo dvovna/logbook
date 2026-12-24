@@ -21,10 +21,10 @@ export const EXPORTED_TABLES: Record<
   project_users: { file: 'project-people.csv' },
   projects: { file: 'projects.csv' },
   receipt_files: { leftOut: 'files of their own, beside the CSVs' },
-  receipts: { leftOut: 'not yet' },
-  reimbursement_opt_outs: { leftOut: 'not yet' },
+  receipts: { file: 'receipts.csv' },
+  reimbursement_opt_outs: { file: 'reimbursements.csv' },
   reimbursement_reminders: { leftOut: 'only runs the app' },
-  reimbursements: { leftOut: 'not yet' },
+  reimbursements: { file: 'reimbursements.csv' },
   request_workflow_step_comments: { file: 'leave-approvals.csv' },
   request_workflow_steps: { file: 'leave-approvals.csv' },
   // The company rules, as the first line.

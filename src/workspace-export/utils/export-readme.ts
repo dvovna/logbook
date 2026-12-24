@@ -35,6 +35,9 @@ export const exportReadme = (
     'billing-snapshot-entries.csv are the IDs in billing-snapshots.csv and',
     'time-entries.csv.',
     '',
+    'Receipt files come apart from this archive, in ZIPs of their own, when they',
+    'were asked for. File in receipts.csv is the path of each in them.',
+    '',
     LEFT_OUT,
     '',
   ].join('\r\n');

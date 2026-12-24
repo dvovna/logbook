@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { sql } from 'kysely';
 import { SqlRow, SqlTableName } from '@common/types/sql-database.types';
+import { ReceiptStatus } from '@modules/receipts/enums/receipt-status.enum';
 import { DatabaseService } from 'src/database/database.service';
 
 // Tables too big to read at once have a method of their own.
@@ -75,6 +76,34 @@ export class WorkspaceExportRepository {
       .$if(!!after, (page) => page.where('line.time_entry_id', '>', after!))
       .orderBy('line.time_entry_id')
       .limit(limit)
+      .execute();
+  }
+
+  // Receipts that are sent and still have their file, all or those of `ids`,
+  // by month.
+  public findReceiptsWithFiles(slackTeamId: string, ids?: string[]) {
+    return this.database.db
+      .selectFrom('receipts')
+      .innerJoin('users', (join) =>
+        join
+          .onRef('users.id', '=', 'receipts.user_id')
+          .on('users.slack_team_id', '=', slackTeamId),
+      )
+      .select([
+        'receipts.id',
+        'receipts.month',
+        'receipts.file_name',
+        'receipts.size_bytes',
+        'users.name as person_name',
+      ])
+      .where('receipts.slack_team_id', '=', slackTeamId)
+      .where('receipts.status', '!=', ReceiptStatus.Draft)
+      .where('receipts.file_deleted_at', 'is', null)
+      .$if(!!ids, (query) =>
+        query.where((eb) => eb('receipts.id', '=', eb.fn.any(eb.val(ids!)))),
+      )
+      .orderBy('receipts.month')
+      .orderBy('receipts.id')
       .execute();
   }
 }

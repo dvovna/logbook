@@ -3,6 +3,9 @@ import UserRole from '@common/enums/user-role.enum';
 import { Tables } from '@common/types/database.types';
 import { EXPORTED_TABLES } from 'src/workspace-export/constants/exported-tables';
 import { WorkspaceExportService } from 'src/workspace-export/services/workspace-export.service';
+import { ReceiptStatus } from '@modules/receipts/enums/receipt-status.enum';
+import { ReceiptFilesExportService } from 'src/workspace-export/services/receipt-files-export.service';
+import { seedReceipt, seedReimbursement } from './support/receipts';
 import { createTestApp, ITestApp } from './support/test-app';
 import { TestWorkspace } from './support/test-workspace';
 
@@ -305,6 +308,128 @@ describe('Workspace export', () => {
     expect(linesOf(files, 'time-entries.csv')[0]).toMatch(
       /,120\.00,120\.00,USD$/,
     );
+  });
+
+  describe('receipts', () => {
+    const PDF = Buffer.from('%PDF receipt');
+    let anna: Tables<'users'>;
+    let lunch: Tables<'reimbursements'>;
+
+    beforeEach(async () => {
+      anna = await workspace.addUser({
+        name: 'Anna / Kowalska',
+        email: 'anna@example.test',
+      });
+      lunch = await seedReimbursement(t, workspace, {
+        name: 'Lunch',
+        dueDay: 5,
+        limitCents: 5000,
+      });
+    });
+
+    const seed = (fields: { status?: ReceiptStatus; content?: Buffer } = {}) =>
+      seedReceipt(t, workspace, anna, {
+        reimbursement: lunch,
+        month: '2026-05-01',
+        amountCents: 1250,
+        content: PDF,
+        ...fields,
+      });
+
+    const partOf = async (ids: string[], of = workspace) => {
+      const chunks: Buffer[] = [];
+      const count = await t.app
+        .get(ReceiptFilesExportService)
+        .writePart(of.id, ids, (chunk) => void chunks.push(chunk));
+
+      return { count, files: unzipSync(Buffer.concat(chunks)) };
+    };
+
+    const plan = () => t.app.get(ReceiptFilesExportService).plan(workspace.id);
+
+    it('lists all but drafts, each with the path of its file', async () => {
+      const accepted = await seed({ status: ReceiptStatus.Accepted });
+      const old = await seed({ status: ReceiptStatus.Rejected });
+
+      await seed({ status: ReceiptStatus.Draft });
+      await t.db
+        .updateTable('receipts')
+        .set({
+          decided_by: admin.id,
+          decided_at: '2026-06-10T08:00:00.000Z',
+          comment: 'Team lunch',
+        })
+        .where('id', '=', accepted.id)
+        .execute();
+      await t.db
+        .updateTable('receipts')
+        .set({ file_deleted_at: '2026-06-11T08:00:00.000Z' })
+        .where('id', '=', old.id)
+        .execute();
+      await t.db
+        .insertInto('reimbursement_opt_outs')
+        .values({
+          slack_team_id: workspace.id,
+          reimbursement_id: lunch.id,
+          user_id: admin.id,
+        })
+        .execute();
+
+      const path = `receipts/2026-05/Anna _ Kowalska - ${accepted.id.slice(0, 8)}.pdf`;
+      const files = await exported();
+
+      expect(linesOf(files, 'reimbursements.csv')).toEqual([
+        'Lunch,5,50.00,USD,,Ada Admin <ada@example.test>',
+      ]);
+      expect(linesOf(files, 'receipts.csv').sort()).toEqual(
+        [
+          `${accepted.id},Anna / Kowalska,anna@example.test,Lunch,2026-05,12.50,USD,accepted,Team lunch,,2026-06-17,2026-06-10,Ada Admin <ada@example.test>,${path}`,
+          `${old.id},Anna / Kowalska,anna@example.test,Lunch,2026-05,12.50,USD,rejected,,,2026-06-17,,,`,
+        ].sort(),
+      );
+
+      const [ids, ...more] = await plan();
+
+      expect(more).toEqual([]);
+      expect(ids).toEqual([accepted.id]);
+
+      const { count, files: archive } = await partOf(ids);
+
+      expect(count).toBe(1);
+      expect(Object.keys(archive)).toEqual([path]);
+      expect(Buffer.from(archive[path])).toEqual(PDF);
+    });
+
+    it('plans nothing without files', async () => {
+      await seed({ status: ReceiptStatus.Draft });
+
+      expect(await plan()).toEqual([]);
+    });
+
+    it('leaves out a receipt deleted since the plan', async () => {
+      const kept = await seed();
+      const gone = await seed();
+      const [ids] = await plan();
+
+      await t.db.deleteFrom('receipts').where('id', '=', gone.id).execute();
+
+      const { count, files } = await partOf(ids);
+
+      expect(ids).toHaveLength(2);
+      expect(count).toBe(1);
+      expect(Object.keys(files)).toEqual([
+        expect.stringContaining(kept.id.slice(0, 8)),
+      ]);
+    });
+
+    it("writes no file of another workspace's receipt", async () => {
+      const receipt = await seed();
+
+      expect(await partOf([receipt.id], await t.createWorkspace())).toEqual({
+        count: 0,
+        files: {},
+      });
+    });
   });
 
   it('holds nothing of another workspace, no Slack ID and no token', async () => {
