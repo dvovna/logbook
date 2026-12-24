@@ -81,10 +81,11 @@ export class ProjectsController {
       user,
       features,
       current: WebPage.Projects,
-      body: projectsPage(
-        projects.sort((a, b) => a.name.localeCompare(b.name)),
-        mayChange(user),
-      ),
+      action: mayChange(user) && {
+        path: '/app/projects/new',
+        label: 'Create a project',
+      },
+      body: projectsPage(projects.sort((a, b) => a.name.localeCompare(b.name))),
     });
   }
 

@@ -9,6 +9,7 @@ import {
   ITimeEntryListData,
   ITimeEntryListItem,
 } from 'src/time-entries/types/time-entries-list.types';
+import { avatar } from 'src/web/pages/avatar';
 import { html } from 'src/web/pages/html';
 
 interface IApprovals {
@@ -30,7 +31,9 @@ const decide = (path: string, what: string, seen?: string) => {
   return html`<div class="actions">
     <form method="post" action="${path}/approve">
       ${seenField}
-      <button class="button" aria-label="Approve ${what}">Approve</button>
+      <button class="button button--approve" aria-label="Approve ${what}">
+        Approve
+      </button>
     </form>
     <details class="reject">
       <summary aria-label="Reject ${what}">Reject</summary>
@@ -63,45 +66,51 @@ const timeOffItem = ({
   const balance = snapshot.context?.balance_after;
   const alsoOff = snapshot.context?.also_off ?? [];
 
-  return html`<li>
-    <h3>${name}</h3>
-    <p>
-      ${vacationTypeLabel(snapshot.type)}, ${dates},
-      ${pluralize('working day', snapshot.working_days, true)}
-    </p>
-    ${snapshot.comment && html`<p class="quote">${snapshot.comment}</p>`}
-    ${
-      balance &&
-      html`<p class="note">
-        Left after it: ${formatDays(balance.available)} of
-        ${formatDays(balance.total)}
-        ${balance.unit === 'bonus' ? 'bonus days' : 'days'}
-      </p>`
-    }
-    ${
-      alsoOff.length > 0 &&
-      html`<p class="note">
-        Also away then:
-        ${alsoOff
-          .map(
-            (each) =>
-              `${each.name} (${formatDateRange(each.start_date, each.end_date)})`,
-          )
-          .join(', ')}
-      </p>`
-    }
+  return html`<li class="panel">
+    ${avatar(name)}
+    <div>
+      <h3>${name}</h3>
+      <p>
+        ${vacationTypeLabel(snapshot.type)}, ${dates},
+        ${pluralize('working day', snapshot.working_days, true)}
+      </p>
+      ${snapshot.comment && html`<p class="quote">${snapshot.comment}</p>`}
+      ${
+        balance &&
+        html`<p class="note">
+          Left after it: ${formatDays(balance.available)} of
+          ${formatDays(balance.total)}
+          ${balance.unit === 'bonus' ? 'bonus days' : 'days'}
+        </p>`
+      }
+      ${
+        alsoOff.length > 0 &&
+        html`<p class="note">
+          Also away then:
+          ${alsoOff
+            .map(
+              (each) =>
+                `${each.name} (${formatDateRange(each.start_date, each.end_date)})`,
+            )
+            .join(', ')}
+        </p>`
+      }
+    </div>
     ${decide(`${PATH}/time-off/${id}`, `${name}, ${dates}`)}
   </li>`;
 };
 
 const timeItem = (entry: ITimeEntryListItem) =>
-  html`<li>
-    <h3>${entry.user_name}</h3>
-    <p>
-      ${formatDay(entry.work_date)}, ${getDisplayTime(entry.minutes)},
-      ${entry.project_name}${entry.client_name && ` (${entry.client_name})`}
-    </p>
-    ${entry.description && html`<p class="quote">${entry.description}</p>`}
+  html`<li class="panel">
+    ${avatar(entry.user_name)}
+    <div>
+      <h3>${entry.user_name}</h3>
+      <p>
+        ${formatDay(entry.work_date)}, ${getDisplayTime(entry.minutes)},
+        ${entry.project_name}${entry.client_name && ` (${entry.client_name})`}
+      </p>
+      ${entry.description && html`<p class="quote">${entry.description}</p>`}
+    </div>
     ${decide(
       `${PATH}/time/${entry.id}`,
       `${entry.user_name}, ${formatDay(entry.work_date)}, ${entry.project_name}`,

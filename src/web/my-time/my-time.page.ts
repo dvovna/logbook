@@ -13,6 +13,7 @@ import {
   ITimesheetWeekWithEntries,
 } from 'src/time-entries/types/timesheet.types';
 import { html } from 'src/web/pages/html';
+import { periodNav } from 'src/web/pages/period';
 import { status } from 'src/web/pages/status';
 
 const SATURDAY = 5;
@@ -119,26 +120,23 @@ export const myTimePage = ({
         a.created_at.localeCompare(b.created_at),
     );
 
-  return html`<p class="lead">Week of ${weekLabelWithYear(week.weekStart)}</p>
-    <div class="actions">
-      <a class="button" href="/app/my-time/edit?week=${week.weekStart}"
-        >Fill in the week</a
-      >
-      <a
-        class="button button--quiet"
-        href="/app/my-time?week=${shiftWeek(week.weekStart, -1)}"
-        >Previous week</a
-      >
-      <a class="button button--quiet" href="/app/my-time">This week</a>
-      <a
-        class="button button--quiet"
-        href="/app/my-time?week=${shiftWeek(week.weekStart, 1)}"
-        >Next week</a
-      >
+  return html`<div class="toolbar">
+      ${periodNav({
+        shown: `Week of ${weekLabelWithYear(week.weekStart)}`,
+        before: {
+          href: `/app/my-time?week=${shiftWeek(week.weekStart, -1)}`,
+          label: 'Previous week',
+        },
+        after: {
+          href: `/app/my-time?week=${shiftWeek(week.weekStart, 1)}`,
+          label: 'Next week',
+        },
+        now: { href: '/app/my-time', label: 'This week' },
+      })}
     </div>
     ${
       shown.length
-        ? html`<div class="block">${weekTable(week)}</div>
+        ? html`${weekTable(week)}
             <h2>Entries</h2>
             <div class="scroll" tabindex="0" role="region" aria-label="Entries">
               <table class="list">
@@ -157,6 +155,6 @@ export const myTimePage = ({
                 </tbody>
               </table>
             </div>`
-        : html`<p class="block">No time logged this week.</p>`
+        : html`<p>No time logged this week.</p>`
     }`;
 };

@@ -83,17 +83,15 @@ describe('One’s own records on the web', () => {
       const page = await open('/app/time-off');
 
       expect(rows(page)).toEqual([
-        'Left Used',
-        'Annual leave, calendar days 19 5',
-        'Annual leave, working days 15 5',
-        'Bonus days 2 0',
-        'Sick leave 0',
-        'Unpaid leave 0',
         'Dates Type Days Working days Status',
         '6 Jul 2026 Bonus day 1 1 Rejected Release &lt;week&gt;',
         '1–5 Jun 2026 Annual leave 5 5 Approved',
       ]);
-      expect(page).toContain('1 Jan – 31 Dec 2026');
+      expect(textOf(page)).toContain(
+        'Annual leave 19 days left 5 used In working days: 15 left, 5 used ' +
+          'Bonus days 2 days left 0 used ' +
+          'Your vacation year: 1 Jan – 31 Dec 2026.',
+      );
       expect(page).not.toMatch(/Bob/);
     });
 

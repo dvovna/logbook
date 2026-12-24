@@ -83,6 +83,7 @@ export class TimeOffController {
         user,
         features,
         current: WebPage.TimeOff,
+        action: { path: `${PATH}/request`, label: 'Request time off' },
         notice: noticeOf(done),
         body: timeOffPage(usage, requests),
       }),
@@ -214,7 +215,10 @@ export class TimeOffController {
     error: string | null,
     res: Response,
   ) {
-    const features = await this.frame.read(user);
+    const [features, usage] = await Promise.all([
+      this.frame.read(user),
+      this.usageService.getCurrentVacationPeriodUsage(user),
+    ]);
 
     if (!features.timeOff) {
       res.redirect(303, '/app');
@@ -231,7 +235,7 @@ export class TimeOffController {
           user,
           features,
           current: WebPage.TimeOff,
-          body: requestPage(form, error),
+          body: requestPage(form, usage, error),
         }),
       );
   }

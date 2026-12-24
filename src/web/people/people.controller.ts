@@ -86,6 +86,10 @@ export class PeopleController {
       user,
       features,
       current: WebPage.People,
+      action: features.withoutSlack && {
+        path: '/app/people/new',
+        label: 'Add someone',
+      },
       body: peoplePage(
         people,
         new Map(teams.map(({ id, name }) => [id, name])),

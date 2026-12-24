@@ -48,52 +48,44 @@ export const teamsPage = (
     people.map((person) => [person.slack_id, personLabel(person)]),
   );
 
-  return html`<p>
-      <a class="button" href="/app/teams/new">Create a team</a>
-    </p>
-    ${
-      teams.length
-        ? html`<div
-            class="scroll"
-            tabindex="0"
-            role="region"
-            aria-label="Teams"
-          >
-            <table class="list">
-              <thead>
-                <tr>
-                  <th scope="col">Team</th>
-                  <th scope="col" class="number">People</th>
-                  <th scope="col">Approvers</th>
-                  ${policyOf && html`<th scope="col">Policy</th>`}
-                </tr>
-              </thead>
-              <tbody>
-                ${teams.map(
-                  (team) =>
-                    html`<tr>
-                      <th scope="row">
-                        <a href="/app/teams/${team.id}">${team.name}</a>
-                      </th>
-                      <td class="number">
-                        ${people.filter(({ team_id }) => team_id === team.id).length}
-                      </td>
-                      <td>
-                        ${
-                          (team.manager_approvers ?? [])
-                            .map((id) => names.get(id))
-                            .filter(Boolean)
-                            .join(', ') || 'Nobody yet'
-                        }
-                      </td>
-                      ${policyOf && html`<td>${policyOf(team)}</td>`}
-                    </tr>`,
-                )}
-              </tbody>
-            </table>
-          </div>`
-        : html`<p>No teams yet.</p>`
-    }`;
+  return html`${
+    teams.length
+      ? html`<div class="scroll" tabindex="0" role="region" aria-label="Teams">
+          <table class="list">
+            <thead>
+              <tr>
+                <th scope="col">Team</th>
+                <th scope="col" class="number">People</th>
+                <th scope="col">Approvers</th>
+                ${policyOf && html`<th scope="col">Policy</th>`}
+              </tr>
+            </thead>
+            <tbody>
+              ${teams.map(
+                (team) =>
+                  html`<tr>
+                    <th scope="row">
+                      <a href="/app/teams/${team.id}">${team.name}</a>
+                    </th>
+                    <td class="number">
+                      ${people.filter(({ team_id }) => team_id === team.id).length}
+                    </td>
+                    <td>
+                      ${
+                        (team.manager_approvers ?? [])
+                          .map((id) => names.get(id))
+                          .filter(Boolean)
+                          .join(', ') || 'Nobody yet'
+                      }
+                    </td>
+                    ${policyOf && html`<td>${policyOf(team)}</td>`}
+                  </tr>`,
+              )}
+            </tbody>
+          </table>
+        </div>`
+      : html`<p>No teams yet.</p>`
+  }`;
 };
 
 const policySelect = ({ form, policies, companyPolicy }: ITeamPage) =>

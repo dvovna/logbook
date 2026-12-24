@@ -1,4 +1,5 @@
 import { weekdayOf, weekLabelWithYear } from '@common/utils/date.utils';
+import { getDisplayTime } from '@common/utils/time.utils';
 import { timesheetCellLockLabel } from 'src/labels/labels';
 import { MAX_TIMESHEET_ROWS } from 'src/time-entries/constants/timesheet';
 import { IUserProject } from 'src/projects/queries/get-user-projects.query';
@@ -9,6 +10,8 @@ import {
 import { cellKey } from 'src/time-entries/utils/timesheet-cell-key';
 import { formError } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
+
+const SATURDAY = 5;
 
 const hoursOf = (minutes: number | null) =>
   minutes ? String(Number((minutes / 60).toFixed(2))) : '';
@@ -64,7 +67,7 @@ const cell = (
 };
 
 export const weekFormPage = (
-  { weekStart, days, rows }: ITimesheetWeek,
+  { weekStart, days, rows, dayTotals, total }: ITimesheetWeek,
   projects: IUserProject[],
   state: IWeekFormState,
 ) => {
@@ -93,8 +96,11 @@ export const weekFormPage = (
                   <tr>
                     <th scope="col">Project</th>
                     ${days.map(
-                      (day) =>
-                        html`<th scope="col" class="number">
+                      (day, i) =>
+                        html`<th
+                          scope="col"
+                          class="number ${i >= SATURDAY && 'weekend'}"
+                        >
                           ${weekdayOf(day)} ${Number(day.slice(8))}
                         </th>`,
                     )}
@@ -114,6 +120,19 @@ export const weekFormPage = (
                       </tr>`,
                   )}
                 </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">
+                      Saved so far <small>${getDisplayTime(total)}</small>
+                    </th>
+                    ${dayTotals.map(
+                      (minutes) =>
+                        html`<td class="number">
+                          ${minutes ? getDisplayTime(minutes) : '–'}
+                        </td>`,
+                    )}
+                  </tr>
+                </tfoot>
               </table>
             </div>`
           : html`<p>

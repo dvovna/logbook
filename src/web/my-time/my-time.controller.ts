@@ -60,6 +60,10 @@ export class MyTimeController {
         user,
         features,
         current: WebPage.MyTime,
+        action: {
+          path: `/app/my-time/edit?week=${shown.week.weekStart}`,
+          label: 'Fill in the week',
+        },
         notice: noticeOf(done),
         body: myTimePage(shown),
       }),

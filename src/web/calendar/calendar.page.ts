@@ -12,6 +12,7 @@ import {
   ICalendarTeam,
 } from 'src/web/calendar/calendar.service';
 import { Html, html } from 'src/web/pages/html';
+import { periodNav } from 'src/web/pages/period';
 
 const DAYS_A_WEEK = 5;
 
@@ -66,11 +67,13 @@ const absenceCell = (
   absence: ICalendarAbsence,
   length: number,
 ) => {
-  const { label, pending } = absence;
+  const { label, type, pending } = absence;
   const what = describe(absence);
 
   return html`<td colspan="${length}">
-    <span class="bar${pending && ' bar--pending'}" title="${name}: ${what}"
+    <span
+      class="bar bar--${type ?? 'away'}${pending && ' bar--pending'}"
+      title="${name}: ${what}"
       >${length > 1 && html`<span class="label" aria-hidden="true">${label}</span>`}<span
         class="unseen"
         >${what}</span
@@ -81,18 +84,29 @@ const absenceCell = (
 
 // The same in words: a bar of a day or two has no room for them, and a phone
 // shows no title.
-const absenceList = (people: ICalendarPerson[]) => {
-  const items = people.flatMap(({ name, absences }) =>
-    absences.map((absence) => html`<li>${name}: ${describe(absence)}</li>`),
-  );
+const absenceList = (teams: ICalendarTeam[]) => {
+  const lists = teams
+    .map(({ name, people }) => ({
+      name,
+      items: people.flatMap((person) =>
+        person.absences.map(
+          (absence) => html`<li>${person.name}: ${describe(absence)}</li>`,
+        ),
+      ),
+    }))
+    .filter(({ items }) => items.length);
 
   return (
-    items.length > 0 &&
+    lists.length > 0 &&
     html`<details class="absences">
       <summary>As a list</summary>
-      <ul>
-        ${items}
-      </ul>
+      ${lists.map(
+        ({ name, items }) =>
+          html`<h2>${name}</h2>
+            <ul>
+              ${items}
+            </ul>`,
+      )}
     </details>`
   );
 };
@@ -109,10 +123,38 @@ const dayClass = (day: string, index: number, holiday: boolean) =>
     .filter(Boolean)
     .join(' ');
 
-const teamTable = ({ name, people, holidays }: ICalendarTeam, days: string[]) =>
-  html`<section>
-    <h2>${name}</h2>
-    <div class="scroll" tabindex="0" role="region" aria-label="${name}">
+const teamRows = ({ name, people, holidays }: ICalendarTeam, days: string[]) =>
+  html`<tbody>
+    <tr>
+      <th scope="rowgroup" class="team">${name}</th>
+      ${days.map(
+        (day, i) =>
+          html`<td class="team ${dayClass(day, i, holidays.includes(day))}">
+            ${
+              holidays.includes(day) &&
+              html`<span class="unseen">Holiday, ${formatDayMonth(day)}</span>`
+            }
+          </td>`,
+      )}
+    </tr>
+    ${people.map(
+      (person) =>
+        html`<tr>
+          <th scope="row">${person.name}${person.isViewer && ' (you)'}</th>
+          ${cellsOf(person, days, holidays)}
+        </tr>`,
+    )}
+  </tbody>`;
+
+// One table for all teams: the days stay above them while it scrolls.
+const calendarTable = (teams: ICalendarTeam[], days: string[]) =>
+  html`<div
+    class="scroll scroll--calendar"
+    tabindex="0"
+    role="region"
+    aria-label="Who is away"
+  >
+    <div class="sheet">
       <table class="calendar">
         <thead>
           <tr>
@@ -129,37 +171,22 @@ const teamTable = ({ name, people, holidays }: ICalendarTeam, days: string[]) =>
             <th scope="col"><span class="unseen">Person</span></th>
             ${days.map(
               (day, i) =>
-                html`<th
-                  scope="col"
-                  class="${dayClass(day, i, holidays.includes(day))}"
-                >
+                html`<th scope="col" class="${dayClass(day, i, false)}">
                   <span class="letter" aria-hidden="true"
                     >${weekdayOf(day)[0]}</span
                   >
-                  ${Number(day.slice(8))}<span class="unseen"
-                    >${holidays.includes(day) && ', Holiday'}${
-                      day === todayIso() && ', today'
-                    }</span
-                  >
+                  ${Number(day.slice(8))}${
+                    day === todayIso() &&
+                    html`<span class="unseen">, today</span>`
+                  }
                 </th>`,
             )}
           </tr>
         </thead>
-        <tbody>
-          ${people.map(
-            (person) =>
-              html`<tr>
-                <th scope="row">
-                  ${person.name}${person.isViewer && ' (you)'}
-                </th>
-                ${cellsOf(person, days, holidays)}
-              </tr>`,
-          )}
-        </tbody>
+        ${teams.map((team) => teamRows(team, days))}
       </table>
     </div>
-    ${absenceList(people)}
-  </section>`;
+  </div>`;
 
 // Only what is on the page: a teammate isn't told that there are requests
 // they don't see.
@@ -167,13 +194,23 @@ const legend = ({ teams }: ICalendar) => {
   const absences = teams.flatMap(({ people }) =>
     people.flatMap((person) => person.absences),
   );
+  const labels = new Map(
+    absences.map(({ type, label }) => [type ?? 'away', label]),
+  );
   const entries = [
-    absences.some(({ pending }) => !pending) &&
-      html`<span><span class="bar" aria-hidden="true"></span> Approved</span>`,
+    ...[...labels]
+      .sort(([, a], [, b]) => a.localeCompare(b))
+      .map(
+        ([type, label]) =>
+          html`<span
+            ><span class="bar bar--${type}" aria-hidden="true"></span>
+            ${label}</span
+          >`,
+      ),
     absences.some(({ pending }) => pending) &&
       html`<span
-        ><span class="bar bar--pending" aria-hidden="true"></span> Waiting for
-        approval</span
+        ><span class="bar bar--away bar--pending" aria-hidden="true"></span>
+        Waiting for approval</span
       >`,
     teams.some(({ holidays }) => holidays.length) &&
       html`<span
@@ -188,23 +225,19 @@ const legend = ({ teams }: ICalendar) => {
 export const calendarPage = (calendar: ICalendar): Html => {
   const { from, days, teams, teamId, choices } = calendar;
 
-  return html`<p class="lead">
-      ${formatDateRange(days[0], days[days.length - 1])}
-    </p>
-    <div class="actions">
-      <a
-        class="button button--quiet"
-        href="${linkTo(shiftWeek(from, -CALENDAR_WEEKS), teamId)}"
-        >Earlier</a
-      >
-      <a class="button button--quiet" href="${linkTo(null, teamId)}"
-        >This week</a
-      >
-      <a
-        class="button button--quiet"
-        href="${linkTo(shiftWeek(from, CALENDAR_WEEKS), teamId)}"
-        >Later</a
-      >
+  return html`<div class="toolbar">
+      ${periodNav({
+        shown: formatDateRange(days[0], days[days.length - 1]),
+        before: {
+          href: linkTo(shiftWeek(from, -CALENDAR_WEEKS), teamId),
+          label: 'Earlier',
+        },
+        after: {
+          href: linkTo(shiftWeek(from, CALENDAR_WEEKS), teamId),
+          label: 'Later',
+        },
+        now: { href: linkTo(null, teamId), label: 'This week' },
+      })}
       ${
         choices.length > 1 &&
         html`<form method="get" action="/app/calendar" class="filter">
@@ -223,5 +256,6 @@ export const calendarPage = (calendar: ICalendar): Html => {
         </form>`
       }
     </div>
-    ${teams.map((team) => teamTable(team, days))} ${legend(calendar)}`;
+    ${teams.length > 0 && calendarTable(teams, days)} ${legend(calendar)}
+    ${absenceList(teams)}`;
 };

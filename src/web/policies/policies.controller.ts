@@ -90,6 +90,7 @@ export class PoliciesController {
       user,
       features,
       current: WebPage.Policies,
+      action: { path: '/app/policies/new', label: 'Create a policy' },
       notice: noticeOf(done),
       body: policiesPage(
         policies.sort((a, b) => a.name.localeCompare(b.name)),
