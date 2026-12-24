@@ -1,41 +1,129 @@
 name: CLA
 
-# A first pull request from a new contributor waits until they sign CLA.md
-# with a comment. Signatures are kept in signatures/cla.json on the
-# cla-signatures branch, apart from the code.
+# A pull request from a fork needs CLA.md signed by its author and by whoever
+# wrote its commits. They sign with a comment. Signatures are kept in
+# signatures/cla.json on the cla-signatures branch, apart from the code.
 #
-# issue_comment runs the workflow of the default branch (main), so the
-# signing comment works once this file is released there.
+# Two jobs, so that nothing with write access runs for a fork's pull request:
+# GitHub blocks pull_request_target in public repositories, which could. The
+# check only reads. Signing runs on the comment, with the workflow of the
+# default branch (main), so a change to it works once it is released there.
+# Neither checks out the pull request's code.
 
 on:
+  pull_request:
+    types: [opened, synchronize, reopened]
   issue_comment:
     types: [created]
-  pull_request_target:
-    types: [opened, synchronize, closed]
 
-permissions:
-  actions: write
-  contents: write
-  pull-requests: write
-  statuses: write
+permissions: {}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+  SENTENCE: I have read the CLA Document and I hereby sign the CLA
 
 jobs:
-  cla:
+  signed:
+    # A branch of this repository is a maintainer's or Dependabot's.
     if: >-
-      github.event_name == 'pull_request_target' ||
-      (github.event.issue.pull_request &&
-       (github.event.comment.body == 'recheck' ||
-        github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'))
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
     steps:
-      # A third-party action with write access: pinned to the commit of v2.6.1.
-      # It checks out no code of the pull request.
-      - uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          path-to-document: https://github.com/dvovna/logbook/blob/development/CLA.md
-          path-to-signatures: signatures/cla.json
-          branch: cla-signatures
-          allowlist: dvovna,dependabot[bot],github-actions[bot]
-          lock-pullrequest-aftermerge: false
+      - name: Look for the signatures
+        run: |
+          signed=$(gh api "repos/$REPO/contents/signatures/cla.json?ref=cla-signatures" \
+            -H 'Accept: application/vnd.github.raw' --jq '.signedContributors[].name' 2>/dev/null || true)
+          # A commit whose email belongs to no GitHub account has no login.
+          people=$(gh api --paginate "repos/$REPO/pulls/$PR/commits" \
+            --jq '.[] | .author.login // ("(no GitHub account) " + .commit.author.name)')
+          missing=$(printf '%s\n%s\n' "$AUTHOR" "$people" | sort -fu \
+            | grep -vixF -e dvovna -e 'dependabot[bot]' -e 'github-actions[bot]' \
+            | { [ -n "$signed" ] && grep -vixF -- "$signed" || cat; } || true)
+
+          if [ -z "$missing" ]; then
+            echo 'Everyone has signed the CLA.' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          {
+            echo "Not signed yet:"
+            echo
+            echo '```'
+            printf '%s\n' "$missing"
+            echo '```'
+            echo
+            echo "Read [CLA.md](https://github.com/$REPO/blob/main/CLA.md), then comment on the pull request with exactly:"
+            echo
+            echo "> $SENTENCE"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=CLA not signed::Read CLA.md, then comment on the pull request: $SENTENCE"
+          exit 1
+
+  sign:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    # One at a time: each writes the whole file.
+    concurrency:
+      group: cla-signatures
+    env:
+      PR: ${{ github.event.issue.number }}
+      SIGNATURE: >-
+        ${{ toJSON(github.event.comment.user.login) }}
+      USER_ID: ${{ github.event.comment.user.id }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+      CREATED_AT: ${{ github.event.comment.created_at }}
+      REPO_ID: ${{ github.event.repository.id }}
+    steps:
+      - name: Keep the signature
+        run: |
+          file="repos/$REPO/contents/signatures/cla.json"
+          old=$(gh api "$file?ref=cla-signatures" 2>/dev/null || true)
+          sha=$(jq -r '.sha // empty' <<< "$old" 2>/dev/null || true)
+
+          if [ -n "$sha" ]; then
+            list=$(jq -r '.content' <<< "$old" | base64 -d)
+          else
+            list='{"signedContributors":[]}'
+          fi
+
+          if jq -e --argjson id "$USER_ID" 'any(.signedContributors[]; .id == $id)' <<< "$list" > /dev/null; then
+            echo 'Signed already.'
+            exit 0
+          fi
+
+          new=$(jq --argjson name "$SIGNATURE" --argjson id "$USER_ID" \
+            --argjson comment "$COMMENT_ID" --arg at "$CREATED_AT" \
+            --argjson repo "$REPO_ID" --argjson pr "$PR" \
+            '.signedContributors += [{name: $name, id: $id, comment_id: $comment, created_at: $at, repoId: $repo, pullRequestNo: $pr}]' <<< "$list")
+
+          jq -n --arg content "$(base64 -w0 <<< "$new")" --arg sha "$sha" \
+            --arg message "Sign the CLA in #$PR" \
+            '{message: $message, content: $content, branch: "cla-signatures"} + (if $sha == "" then {} else {sha: $sha} end)' \
+            | gh api -X PUT "$file" --input - > /dev/null
+
+      - name: Say thanks and check again
+        run: |
+          gh api "repos/$REPO/issues/$PR/comments" \
+            -f body='Thank you, your signature is recorded. The CLA check runs again now.' > /dev/null
+          head=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+          run=$(gh api "repos/$REPO/actions/workflows/cla.yml/runs?event=pull_request&head_sha=$head&per_page=1" \
+            --jq '.workflow_runs[0] | select(.conclusion == "failure") | .id')
+
+          if [ -n "$run" ]; then
+            gh api -X POST "repos/$REPO/actions/runs/$run/rerun" > /dev/null
+          fi
