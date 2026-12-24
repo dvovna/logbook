@@ -33,6 +33,8 @@ Only admins see the button: the export holds rates, receipts and everyone's time
 | `billing-snapshots.csv`, `billing-snapshot-entries.csv` | Billing snapshots and their entries, at the rates they froze. |
 | `reimbursements.csv`, `receipts.csv` | Receipts, each with the path of its file in the receipt ZIPs. |
 
+Projects, policies and reimbursements also have an ID in every file that names them: an archived one and a new one may share a name.
+
 Left out: deleted time entries, receipts that never got their details, receipt files past their retention period, the history of imported files, and what only runs the app, such as Slack tokens.
 
 The export is for reading and keeping. Logbook can't load it back.

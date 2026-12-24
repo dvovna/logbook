@@ -119,6 +119,7 @@ export interface ITimeReportCsvRow {
   // The project's client, else the entry's.
   client: string | null;
   project: string;
+  project_id: string | null;
   description: string | null;
   minutes: number;
   billable: boolean;

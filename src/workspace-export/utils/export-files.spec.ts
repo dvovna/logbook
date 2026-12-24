@@ -89,6 +89,7 @@ describe('export files', () => {
         ApprovalRule.All,
         '',
         '',
+        '',
       ],
       [
         'Product',
@@ -96,6 +97,7 @@ describe('export files', () => {
         'yes',
         'Tom Becker <tom@example.test>',
         ApprovalRule.Any,
+        '',
         '',
         '',
         '',

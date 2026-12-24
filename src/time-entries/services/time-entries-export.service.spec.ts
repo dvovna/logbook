@@ -38,6 +38,7 @@ const line = (fields: Partial<ITimeReportCsvRow>): ITimeReportCsvRow => ({
   team: 'Backend',
   client: 'Acme, Inc.',
   project: 'Website',
+  project_id: 'p1',
   description: 'API review',
   rejection_reason: null,
   vacation_request_id: null,

@@ -134,6 +134,7 @@ export const teamsFile = (
     'Second approvers rule',
     'Told of decisions',
     'Vacation policy',
+    'Vacation policy ID',
   ],
   rows: [
     [
@@ -146,6 +147,7 @@ export const teamsFile = (
       companyRules.hr_approvers_rule,
       names.everyoneOf(companyRules.approval_notification_recipients),
       names.policy(companyRules.vacation_policy_id),
+      companyRules.vacation_policy_id ?? '',
     ],
     ...sortedBy(
       teams.map((rules) => [
@@ -155,12 +157,13 @@ export const teamsFile = (
         names.everyoneOf(rules.managerApprovers),
         rules.managerApproversRule,
         ...(rules.followsCompanyRules
-          ? ['', '', '', '']
+          ? ['', '', '', '', '']
           : [
               names.everyoneOf(rules.hrApprovers),
               rules.hrApproversRule,
               names.everyoneOf(rules.notificationRecipients),
               names.policy(rules.vacationPolicyId),
+              rules.vacationPolicyId ?? '',
             ]),
       ]),
       [0],
@@ -174,6 +177,7 @@ export const policiesFile = (
   name: 'policies.csv',
   holds: 'vacation policies',
   header: [
+    'ID',
     'Name',
     'Vacation days',
     'Working days',
@@ -184,6 +188,7 @@ export const policiesFile = (
   rows: [...policies]
     .sort(byName)
     .map((policy) => [
+      policy.id,
       csvText(policy.name),
       String(policy.vacation_days),
       String(policy.working_days),
@@ -201,6 +206,7 @@ export const holidaysFile = (
   holds: 'the holidays of each policy',
   header: [
     'Policy',
+    'Policy ID',
     'Date',
     'Name',
     'Country',
@@ -210,13 +216,14 @@ export const holidaysFile = (
   rows: sortedBy(
     holidays.map((holiday) => [
       names.policy(holiday.vacation_policy_id),
+      holiday.vacation_policy_id,
       day(holiday.date),
       csvText(holiday.name),
       csvText(holiday.country_code),
       yesNo(holiday.is_company_custom),
       yesNo(!holiday.is_disabled),
     ]),
-    [0, 1],
+    [0, 1, 2],
   ),
 });
 
@@ -424,6 +431,7 @@ export const projectsFile = (
   name: 'projects.csv',
   holds: 'projects with their rates, archived ones too',
   header: [
+    'ID',
     'Name',
     'Client',
     'Description',
@@ -435,6 +443,7 @@ export const projectsFile = (
     'Time off logged here',
   ],
   rows: [...projects].sort(byName).map((project) => [
+    project.id,
     csvText(project.name),
     names.client(project.client_id),
     csvText(project.description),
@@ -465,11 +474,12 @@ export const projectPeopleFile = (
 ): ExportFile => ({
   name: 'project-people.csv',
   holds: "the teams and people of each project, and people's own rates",
-  header: ['Project', 'Kind', 'Team', 'Person', 'Email', 'Rate'],
+  header: ['Project', 'Project ID', 'Kind', 'Team', 'Person', 'Email', 'Rate'],
   rows: sortedBy(
     [
       ...teams.map((link) => [
         names.project(link.project_id),
+        link.project_id,
         'team',
         names.team(link.team_id),
         '',
@@ -478,6 +488,7 @@ export const projectPeopleFile = (
       ]),
       ...users.map((link) => [
         names.project(link.project_id),
+        link.project_id,
         'person',
         '',
         ...names.person(link.user_id),
@@ -485,13 +496,14 @@ export const projectPeopleFile = (
       ]),
       ...rates.map((rate) => [
         names.project(rate.project_id),
+        rate.project_id,
         'rate',
         '',
         ...names.person(rate.user_id),
         money(rate.hourly_rate),
       ]),
     ],
-    [0, 1, 2, 3],
+    [0, 1, 2, 3, 4],
   ),
 });
 
@@ -508,6 +520,7 @@ export const TIME_ENTRIES_FILE: PagedFile = {
     'Team',
     'Client',
     'Project',
+    'Project ID',
     'Description',
     'Hours',
     'Billable',
@@ -531,6 +544,7 @@ export const timeEntryLine = (
   csvText(entry.team),
   csvText(entry.client),
   csvText(entry.project),
+  entry.project_id ?? '',
   csvText(entry.description),
   hours(entry.minutes),
   yesNo(entry.billable),
@@ -629,6 +643,7 @@ export const reimbursementsFile = (
   name: 'reimbursements.csv',
   holds: 'what people send receipts for',
   header: [
+    'ID',
     'Name',
     'Due day',
     'Limit per month',
@@ -637,6 +652,7 @@ export const reimbursementsFile = (
     "People who don't use it",
   ],
   rows: [...reimbursements].sort(byName).map((reimbursement) => [
+    reimbursement.id,
     csvText(reimbursement.name),
     String(reimbursement.due_day),
     cents(reimbursement.limit_cents),
@@ -668,6 +684,7 @@ export const receiptsFile = (
       'Person',
       'Email',
       'Reimbursement',
+      'Reimbursement ID',
       'Month',
       'Amount',
       'Currency',
@@ -688,6 +705,7 @@ export const receiptsFile = (
           receipt.id,
           ...names.person(receipt.user_id),
           csvText(reimbursementNames.get(receipt.reimbursement_id ?? '')),
+          receipt.reimbursement_id ?? '',
           receipt.month?.slice(0, 7) ?? '',
           cents(receipt.amount_cents),
           currency,
@@ -704,7 +722,8 @@ export const receiptsFile = (
                 person_name: names.rawName(receipt.user_id),
               }),
         ]),
-      [4, 1, 0],
+      // By month, person and ID.
+      [5, 1, 0],
     ),
   };
 };

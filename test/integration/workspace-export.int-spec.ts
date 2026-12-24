@@ -182,13 +182,13 @@ describe('Workspace export', () => {
 
     expect(linesOf(files, 'people.csv')).toHaveLength(3);
     expect(linesOf(files, 'teams.csv')[1]).toBe(
-      'Product,,no,Tom Becker <tom@example.test>,ANY,,ANY,,Standard',
+      `Product,,no,Tom Becker <tom@example.test>,ANY,,ANY,,Standard,${policy.id}`,
     );
     expect(linesOf(files, 'policies.csv')).toEqual([
-      'Standard,24,24,2,5,yearly',
+      `${policy.id},Standard,24,24,2,5,yearly`,
     ]);
     expect(linesOf(files, 'holidays.csv')).toEqual([
-      'Standard,2026-08-03,"Founders, day",,yes,yes',
+      `Standard,${policy.id},2026-08-03,"Founders, day",,yes,yes`,
     ]);
     expect(linesOf(files, 'leave-balances.csv')).toEqual([
       expect.stringMatching(/^Ada Admin,ada@example\.test,.*,0,,,,,,,$/),
@@ -203,12 +203,12 @@ describe('Workspace export', () => {
     ]);
     expect(linesOf(files, 'clients.csv')).toEqual(['Acme,,']);
     expect(linesOf(files, 'projects.csv')).toEqual([
-      'Mobile app,Acme,,active,yes,90.00,USD,2026-06-02,',
+      `${project.id},Mobile app,Acme,,active,yes,90.00,USD,2026-06-02,`,
     ]);
     expect(linesOf(files, 'project-people.csv')).toEqual([
-      'Mobile app,person,,Anna Kowalska,anna@example.test,',
-      'Mobile app,rate,,Anna Kowalska,anna@example.test,95.50',
-      'Mobile app,team,Product,,,',
+      `Mobile app,${project.id},person,,Anna Kowalska,anna@example.test,`,
+      `Mobile app,${project.id},rate,,Anna Kowalska,anna@example.test,95.50`,
+      `Mobile app,${project.id},team,Product,,,`,
     ]);
   });
 
@@ -234,6 +234,31 @@ describe('Workspace export', () => {
     expect(linesOf(await exported(), 'leave-balances.csv')[1]).toBe(
       'Zoe Left,zoe@example.test,,,,,,,2026-03-31,12.5,,1',
     );
+  });
+
+  it('tells projects of one name apart', async () => {
+    const [old, current] = [
+      await workspace.addProject({
+        name: 'Website',
+        archived_at: '2025-01-01T00:00:00.000Z',
+      }),
+      await workspace.addProject({ name: 'Website' }),
+    ];
+
+    await workspace.addPersonRate(old, admin, 50);
+    await workspace.addPersonRate(current, admin, 80);
+
+    const files = await exported();
+    const rateOf = (id: string) =>
+      linesOf(files, 'project-people.csv').filter((line) => line.includes(id));
+
+    expect(
+      linesOf(files, 'projects.csv')
+        .map((line) => line.split(',')[0])
+        .sort(),
+    ).toEqual([old.id, current.id].sort());
+    expect(rateOf(old.id)).toEqual([expect.stringMatching(/,50\.00$/)]);
+    expect(rateOf(current.id)).toEqual([expect.stringMatching(/,80\.00$/)]);
   });
 
   it('writes time entries but deleted ones', async () => {
@@ -284,9 +309,9 @@ describe('Workspace export', () => {
     });
 
     expect(linesOf(await exported(), 'time-entries.csv')).toEqual([
-      `${approved.id},2024-02-01,Anna,anna@example.test,Product,Acme,App,"Login, again",0.75,yes,approved,,100.01,75.01,USD,`,
-      `${rejected.id},2026-06-02,Anna,anna@example.test,Product,Acme,App,,1.00,yes,rejected,'=wrong,100.01,100.01,USD,`,
-      `${draft.id},2026-06-03,Anna,anna@example.test,Product,,Hiring,,1.00,no,draft,,,,USD,${request.id}`,
+      `${approved.id},2024-02-01,Anna,anna@example.test,Product,Acme,App,${project.id},"Login, again",0.75,yes,approved,,100.01,75.01,USD,`,
+      `${rejected.id},2026-06-02,Anna,anna@example.test,Product,Acme,App,${project.id},,1.00,yes,rejected,'=wrong,100.01,100.01,USD,`,
+      `${draft.id},2026-06-03,Anna,anna@example.test,Product,,Hiring,${hiring.id},,1.00,no,draft,,,,USD,${request.id}`,
     ]);
   });
 
@@ -413,12 +438,12 @@ describe('Workspace export', () => {
       const files = await exported();
 
       expect(linesOf(files, 'reimbursements.csv')).toEqual([
-        'Lunch,5,50.00,USD,,Ada Admin <ada@example.test>',
+        `${lunch.id},Lunch,5,50.00,USD,,Ada Admin <ada@example.test>`,
       ]);
       expect(linesOf(files, 'receipts.csv').sort()).toEqual(
         [
-          `${accepted.id},Anna / Kowalska,anna@example.test,Lunch,2026-05,12.50,USD,accepted,Team lunch,,2026-06-17,2026-06-10,Ada Admin <ada@example.test>,${path}`,
-          `${old.id},Anna / Kowalska,anna@example.test,Lunch,2026-05,12.50,USD,rejected,,,2026-06-17,,,`,
+          `${accepted.id},Anna / Kowalska,anna@example.test,Lunch,${lunch.id},2026-05,12.50,USD,accepted,Team lunch,,2026-06-17,2026-06-10,Ada Admin <ada@example.test>,${path}`,
+          `${old.id},Anna / Kowalska,anna@example.test,Lunch,${lunch.id},2026-05,12.50,USD,rejected,,,2026-06-17,,,`,
         ].sort(),
       );
 

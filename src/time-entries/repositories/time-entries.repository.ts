@@ -667,6 +667,7 @@ export class TimeEntriesRepository extends BaseRepository<
           'client',
         ),
         project.as('project'),
+        'time_entries.project_id',
         'time_entries.description',
         'time_entries.minutes',
         'time_entries.billable',
