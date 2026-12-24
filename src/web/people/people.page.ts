@@ -3,7 +3,7 @@ import ITeamViewModel from '@modules/teams/types/team.interface';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { canChangeUser } from '@modules/users/utils/admin-role.utils';
 import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
-import { formError } from 'src/web/pages/form';
+import { formError, shownValue } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
 
 // As typed.
@@ -20,10 +20,13 @@ interface IPersonPage {
   // Null: someone new.
   person: IUserViewModel | null;
   form: IPersonForm;
+  shown: IPersonForm;
   teams: ITeamViewModel[];
   viewer: IUserViewModel;
   withoutSlack: boolean;
   timeOff: boolean;
+  // A Google account is connected to them.
+  hasGoogle: boolean;
   error: string | null;
 }
 
@@ -77,6 +80,7 @@ export const peoplePage = (
 const personForm = ({
   person,
   form,
+  shown,
   teams,
   viewer,
   withoutSlack,
@@ -95,6 +99,12 @@ const personForm = ({
       action="/app/people/${person?.id ?? 'new'}"
       class="stack"
     >
+      ${
+        person &&
+        Object.entries(shown).map(([field, value]) =>
+          shownValue(field, value as string),
+        )
+      }
       ${
         withoutSlack &&
         html`<label for="name">Name</label>
@@ -192,5 +202,17 @@ export const personPage = (shown: IPersonPage) => {
           ${person.is_active ? 'Deactivate' : 'Make active'}
         </button>
       </form>`
+    }
+    ${
+      shown.hasGoogle &&
+      viewer.role === UserRole.Admin &&
+      html`<h2>Google account</h2>
+        <p>
+          They sign in with the Google account they came with first. If theirs
+          is a new one, or it was somebody else's, disconnect it.
+        </p>
+        <form method="post" action="/app/people/${person.id}/disconnect-google">
+          <button class="button button--quiet">Disconnect</button>
+        </form>`
     }`;
 };

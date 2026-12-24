@@ -13,25 +13,25 @@ export const policyFields = {
       `Policy name must be at most ${MAX_POLICY_NAME_LENGTH} characters`,
     ),
   vacation_days: z.coerce
-    .number()
+    .number('Calendar days must be a number')
     .int('Calendar days must be a whole number')
     .min(0, 'Calendar days cannot be negative')
     .max(MAX_POLICY_DAYS, `Calendar days cannot exceed ${MAX_POLICY_DAYS}`)
     .default(0),
   working_days: z.coerce
-    .number()
+    .number('Working days must be a number')
     .int('Working days must be a whole number')
     .min(1, 'Working days must be at least 1')
     .max(MAX_POLICY_DAYS, `Working days cannot exceed ${MAX_POLICY_DAYS}`)
     .default(0),
   carryover_days: z.coerce
-    .number()
+    .number('Carryover days must be a number')
     .int('Carryover days must be a whole number')
     .min(0, 'Carryover days cannot be negative')
     .max(MAX_POLICY_DAYS, `Carryover days cannot exceed ${MAX_POLICY_DAYS}`)
     .default(0),
   bonus_days: z.coerce
-    .number()
+    .number('Bonus days must be a number')
     .int('Bonus days must be a whole number')
     .min(0, 'Bonus days cannot be negative')
     .max(MAX_POLICY_DAYS, `Bonus days cannot exceed ${MAX_POLICY_DAYS}`)

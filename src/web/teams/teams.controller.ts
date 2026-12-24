@@ -26,6 +26,9 @@ import {
   changedChoice,
   choiceIn,
   FormBody,
+  isJustMade,
+  isUnchanged,
+  OneAtATime,
   parsed,
   refusalOf,
   textIn,
@@ -56,6 +59,8 @@ const formSchema = z.object(teamFields);
 
 @Pages('app/teams', PeopleAdminGuard)
 export class TeamsController {
+  private readonly oneAtATime = new OneAtATime();
+
   public constructor(
     private readonly teamsService: TeamsService,
     private readonly teamSetup: TeamSetupService,
@@ -102,6 +107,7 @@ export class TeamsController {
         name: '',
         description: '',
         policy: COMPANY_POLICY,
+        shownPolicy: COMPANY_POLICY,
         approvers: nobody,
         members: nobody,
       },
@@ -119,15 +125,17 @@ export class TeamsController {
     const team = await this.find(user, id);
     const members = (await this.membersOf(team)).map((person) => person.id);
     const approvers = team.manager_approvers ?? [];
+    const policy = team.rule_set_id
+      ? COMPANY_POLICY
+      : (team.vacation_policy_id ?? NO_POLICY);
 
     await this.send(res, user, team, {
       notice: noticeOf(done),
       form: {
         name: team.name,
         description: team.description ?? '',
-        policy: team.rule_set_id
-          ? COMPANY_POLICY
-          : (team.vacation_policy_id ?? NO_POLICY),
+        policy,
+        shownPolicy: policy,
         approvers: { checked: approvers, shown: approvers },
         members: { checked: members, shown: members },
       },
@@ -149,12 +157,19 @@ export class TeamsController {
       description: textIn(body, 'description').trim(),
       policy: textIn(body, 'policy'),
       approvers: choiceIn(body, 'approvers'),
+      shownPolicy: textIn(body, 'was_policy'),
       members:
         body?.was_members === undefined ? null : choiceIn(body, 'members'),
     };
 
     try {
-      const saved = await this.write(user, team, form);
+      const saved = await this.oneAtATime.run(user.id, async () => {
+        const made = team ? null : await this.findJustMade(user, form.name);
+
+        return this.write(user, team ?? made, form, {
+          keepsPolicy: isUnchanged(body, 'policy'),
+        });
+      });
 
       res.redirect(
         303,
@@ -165,14 +180,25 @@ export class TeamsController {
     }
   }
 
+  private async findJustMade(user: IUserViewModel, name: string) {
+    const same = await this.teamsService.findOne({
+      name,
+      slackTeamId: user.slack_team_id,
+    });
+
+    return same && isJustMade(same, user) ? same : null;
+  }
+
   private async write(
     user: IUserViewModel,
     team: ITeamViewModel | null,
     form: ITeamForm,
+    { keepsPolicy }: { keepsPolicy: boolean },
   ): Promise<ITeamViewModel> {
     const { name, description } = parsed(formSchema, form);
     const [rules, people, members] = await Promise.all([
-      this.rulesOf(user, team, form.policy),
+      // Unchanged here, it is what somebody may have made it meanwhile.
+      team && keepsPolicy ? {} : this.rulesOf(user, team, form.policy),
       this.usersService.findMany({ slackTeamId: user.slack_team_id }),
       form.members && team ? this.membersOf(team) : [],
     ]);

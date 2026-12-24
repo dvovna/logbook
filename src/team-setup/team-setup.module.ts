@@ -10,6 +10,8 @@ import { MemberSyncScheduleService } from '@modules/team-setup/member-sync-sched
 
 import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstall.service';
 
+import { SlackIdentityRepository } from '@modules/team-setup/slack-identity.repository';
+import { SlackIdentityService } from '@modules/team-setup/slack-identity.service';
 import { ApiClientsModule } from 'src/api-clients/api-clients.module';
 
 @Module({
@@ -22,11 +24,17 @@ import { ApiClientsModule } from 'src/api-clients/api-clients.module';
     ApiClientsModule,
   ],
   providers: [
+    SlackIdentityRepository,
+    SlackIdentityService,
     SlackAppUninstallService,
     TeamSetupWorkflowService,
     TeamUsersSyncService,
     MemberSyncScheduleService,
   ],
-  exports: [SlackAppUninstallService, TeamSetupWorkflowService],
+  exports: [
+    SlackIdentityService,
+    SlackAppUninstallService,
+    TeamSetupWorkflowService,
+  ],
 })
 export class TeamSetupModule {}

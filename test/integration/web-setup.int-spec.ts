@@ -352,6 +352,25 @@ describe('Setting up on the web', () => {
         expect(await teamOf(late)).toBe(team.id);
       });
 
+      it('are made once however often the form is sent, and keep a policy changed meanwhile', async () => {
+        const answers = await Promise.all([save('new', {}), save('new', {})]);
+        const [team, ...more] = await teams();
+
+        expect(answers.map(({ status }) => status)).toEqual([303, 303]);
+        expect(more).toEqual([]);
+
+        await t.db
+          .updateTable('teams')
+          .set({ rule_set_id: null })
+          .where('id', '=', team.id)
+          .execute();
+        await save(team.id, { name: 'Renamed', was_policy: 'company' });
+        expect((await teams())[0]).toMatchObject({
+          name: 'Renamed',
+          rule_set_id: null,
+        });
+      });
+
       it('take a policy of their own, and keep the company’s other rules', async () => {
         const policy = await workspace.addVacationPolicy({ name: 'Ours' });
 
@@ -444,6 +463,12 @@ describe('Setting up on the web', () => {
           accrual: 'monthly',
         });
 
+        // Back, corrected, and sent again.
+        await save('new', { bonus_days: '3' });
+        expect(await policies()).toEqual([
+          expect.objectContaining({ id: policy.id, bonus_days: 3 }),
+        ]);
+
         await save(policy.id, { vacation_days: '30' });
         expect((await policies())[0].vacation_days).toBe(30);
 
@@ -499,6 +524,12 @@ describe('Setting up on the web', () => {
         ).toEqual(['Diada', 'New Year']);
         expect((await client.get(`${path}?year=2026`)).text).toContain('Diada');
 
+        const import_ = () =>
+          client.post(path, { year: '2026', country: 'ES' });
+
+        await Promise.all([import_(), import_(), import_()]);
+        expect(await workspace.rows('holidays')).toHaveLength(1);
+
         t.nager.failFor('PL');
 
         const down = await client.get(`${path}?year=2026&country=PL`);
@@ -506,6 +537,13 @@ describe('Setting up on the web', () => {
         expect(down.status).toBe(400);
         expect(down.text).toContain('Try again later');
       });
+    });
+
+    it('leads to the policy to choose when there are some', async () => {
+      await workspace.addVacationPolicy();
+      expect((await client.get('/app/setup')).text).toContain(
+        'Choose the company’s policy',
+      );
     });
 
     describe('projects', () => {
@@ -525,9 +563,29 @@ describe('Setting up on the web', () => {
         expect(response.headers.location).toBe(`${url}?done=created`);
         expect(project).toMatchObject({ name: 'App', billable: true });
 
-        const again = await admin.post('/app/projects/new', { name: 'App' });
+        const others = await as(UserRole.Admin);
 
-        expect(again.status).toBe(400);
+        expect(
+          (await others.post('/app/projects/new', { name: 'App' })).status,
+        ).toBe(400);
+        // Someone who left stays on it, and is in nobody's way.
+        const gone = await workspace.addUser({ is_active: false });
+
+        await workspace.assignToProject(project, { users: [gone] });
+        await Promise.all(
+          [1, 2, 3].map(() =>
+            client.post(`${url}/people`, { people: ann.id, was_people: '' }),
+          ),
+        );
+        expect(
+          (await workspace.rows('project_users'))
+            .map(({ user_id }) => user_id)
+            .sort(),
+        ).toEqual([ann.id, gone.id].sort());
+        await t.db
+          .deleteFrom('project_users')
+          .where('project_id', '=', project.id)
+          .execute();
 
         // HR says who is on it.
         await client.post(`${url}/people`, {

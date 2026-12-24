@@ -72,13 +72,20 @@ export class LeavingSlackService {
       await this.transactions.lock(leavingSlackLock(admin.slack_team_id));
 
       const domains = await this.googleAccounts.domainsOf(admin.slack_team_id);
-      const { keep_without_slack: keep } =
+      const { keep_without_slack: keep, uninstalled_at: uninstalledAt } =
         await this.slackTeamsService.findOneWithValidation({
           id: admin.slack_team_id,
         });
 
       if (keep && domains.every((each) => each === domain)) {
         throw new ValidationError(STILL_NEEDED);
+      }
+
+      // They would be out themselves, and nobody could add it back.
+      if (uninstalledAt && admin.email.toLowerCase().endsWith(`@${domain}`)) {
+        throw new ValidationError(
+          'You sign in with this domain yourself. Someone with an account of another one has to remove it.',
+        );
       }
 
       await this.googleAccounts.removeDomain(admin.slack_team_id, domain);
@@ -124,7 +131,8 @@ export class LeavingSlackService {
   }
 
   // Removes the app from the workspace's Slack, as someone there could.
-  public async disconnectSlack(admin: IUserViewModel) {
+  // False when Slack didn't confirm it: the app may still be there.
+  public async disconnectSlack(admin: IUserViewModel): Promise<boolean> {
     this.assertAdmin(admin);
 
     const workspace = await this.slackTeamsService.findOneWithValidation({
@@ -137,9 +145,10 @@ export class LeavingSlackService {
       );
     }
 
-    if (!workspace.uninstalled_at) {
-      await this.uninstallService.disconnect(workspace.id);
-    }
+    return (
+      !!workspace.uninstalled_at ||
+      this.uninstallService.disconnect(workspace.id)
+    );
   }
 
   // `name`: typed by the admin, who means this workspace.

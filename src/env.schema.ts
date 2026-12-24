@@ -61,7 +61,10 @@ export const envSchema = z.object({
 
   // Optional: what the bot would tell people of a workspace without Slack goes
   // by email, e.g. smtps://user:password@smtp.example.com, from this address.
-  SMTP_URL: z.string().optional(),
+  SMTP_URL: z
+    .string()
+    .regex(/^(smtps?:\/\/.+)?$/, 'has to begin with smtp:// or smtps://')
+    .optional(),
   MAIL_FROM: z.string().optional(),
 
   // Encrypts the bot tokens stored in slack_teams: 32 random bytes, base64

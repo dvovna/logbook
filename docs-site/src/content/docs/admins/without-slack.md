@@ -34,7 +34,7 @@ Without step 3, removing Logbook from Slack deletes the data after a while (30 d
 | Home, `/vacations`, `/log` | The pages of the web. |
 | Reports, billing, rates, clients, receipts, imports from files, the company rules | Not on the web yet. What you had of them is in the [export](/logbook/docs/admins/take-your-data/). |
 
-Installing Logbook in the same Slack workspace again brings Slack back, with all data. People added on the web meanwhile keep signing in with Google and get emails; Logbook doesn't join them with their Slack account.
+Installing Logbook in the same Slack workspace again brings Slack back, with all data. Someone added on the web meanwhile is matched with the Slack member who has the same email.
 
 ## Start without Slack
 
@@ -51,7 +51,7 @@ A company starts once. Someone else of it who tries is told to ask you.
 
 Under **People**, **Add someone** takes their name, the email of their Google account, role, team and contract start. The email has to be at one of the domains in **Settings**.
 
-Only an admin can correct an email later: whoever has the address signs in as that person. Someone who left is deactivated, which signs them out everywhere; their records stay.
+Only an admin can correct an email later: whoever has the address signs in as that person. A correction signs out the account used so far. If someone got a new Google account with the same email, an admin clicks **Disconnect** on their page, and the next one they sign in with is theirs. Someone who left is deactivated, which signs them out everywhere; their records stay.
 
 ## How long it stays
 

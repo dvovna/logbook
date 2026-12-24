@@ -17,6 +17,8 @@ const RANK = {
   timesheet: 30,
   receipt: 35,
   clients: 40,
+  projectAssignments: 42,
+  holidays: 44,
   billingSnapshots: 50,
   leavingSlack: 55,
   signUp: 56,
@@ -88,6 +90,18 @@ export const reimbursementsLock = (slackTeamId: string): IAdvisoryLock => ({
 export const clientsLock = (slackTeamId: string): IAdvisoryLock => ({
   key: `clients:${slackTeamId}`,
   rank: RANK.clients,
+});
+
+// Who works on a project is written whole. Taken alone.
+export const projectAssignmentsLock = (projectId: string): IAdvisoryLock => ({
+  key: `project-assignments:${projectId}`,
+  rank: RANK.projectAssignments,
+});
+
+// A policy's holidays of a year, replaced by an import. Taken alone.
+export const holidaysLock = (policyId: string): IAdvisoryLock => ({
+  key: `holidays:${policyId}`,
+  rank: RANK.holidays,
 });
 
 export const billingSnapshotsLock = (slackTeamId: string): IAdvisoryLock => ({

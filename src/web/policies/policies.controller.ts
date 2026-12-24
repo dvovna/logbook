@@ -29,6 +29,7 @@ import {
 } from '@modules/vacation-policies/utils/policy-fields.schema';
 import {
   FormBody,
+  isJustMade,
   OneAtATime,
   parsed,
   refusalOf,
@@ -50,10 +51,6 @@ import { PeopleAdminGuard, SameOriginGuard } from 'src/web/web.guards';
 import { RuleInputsValidationService } from 'src/workspace-setup/services/rule-inputs-validation.service';
 
 const PATH = '/app/policies';
-// Names of policies may repeat, but one made this recently is the same form
-// sent again (a double click, a reload).
-const SAME_FORM_MS = 2 * 60_000;
-
 const formSchema = z
   .object({
     ...policyFields,
@@ -309,17 +306,17 @@ export class PoliciesController {
     return this.oneAtATime.run(user.id, async () => {
       const policies = await this.policiesService.findMany({ slackTeamId });
       const same = policies.find(
-        ({ name, created_by: createdBy, created_at: createdAt }) =>
-          name === params.name &&
-          createdBy === user.id &&
-          Date.now() - Date.parse(createdAt) < SAME_FORM_MS,
+        (each) => each.name === params.name && isJustMade(each, user),
       );
 
-      return (
-        same ??
-        (await this.policiesService.create({ ...params, slackTeamId }, user))
-          .policy
-      );
+      return same
+        ? this.policiesService.update(
+            { id: same.id, slackTeamId },
+            params,
+            user,
+          )
+        : (await this.policiesService.create({ ...params, slackTeamId }, user))
+            .policy;
     });
   }
 

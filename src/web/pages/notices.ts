@@ -17,6 +17,10 @@ const NOTICES = {
     'Someone else decided it first, or it was changed or canceled meanwhile.',
   'decided-later': 'Not decided yet: it is tried again in a few minutes.',
   disconnected: 'Slack is disconnected. Everything stays here.',
+  'disconnected-here':
+    'Slack is disconnected here, and everything stays. Slack didn’t confirm it, though: if Logbook is still in your Slack, remove it there.',
+  'google-disconnected':
+    'Their Google account is disconnected and they are signed out. The next one they sign in with, with this email, is theirs.',
   deactivated: 'Deactivated. They are signed out everywhere.',
   activated: 'Active again.',
   saved: 'Saved.',

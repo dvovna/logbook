@@ -145,6 +145,8 @@ When the only admin of a workspace without Slack is gone, nobody in it can make 
 pnpm workspace:manage make-admin --team T0123ABCD --email ann@example.com
 ```
 
+This also disconnects the Google account used so far, so whoever has that email signs in.
+
 To delete a workspace that asks you to, with its name to be sure:
 
 ```bash

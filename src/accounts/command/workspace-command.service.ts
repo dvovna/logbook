@@ -15,7 +15,11 @@ export class WorkspaceCommandService {
   public async makeAdmin(slackId: string, email: string): Promise<void> {
     const { id } = await this.find(slackId);
 
-    if (!(await this.repository.makeAdmin(id, email))) {
+    const made = await this.transactions.transaction(() =>
+      this.repository.makeAdmin(id, email),
+    );
+
+    if (!made) {
       throw new Error(`Nobody in this workspace has the email ${email}.`);
     }
   }

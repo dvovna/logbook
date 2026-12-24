@@ -16,6 +16,8 @@ interface IApprovals {
   steps: IRequestWorkflowStepViewModel[] | null;
   entries: ITimeEntryListData;
   waiting: { count: number; changedAt: string | null };
+  page: number;
+  pageSize: number;
 }
 
 const PATH = '/app/approvals';
@@ -107,7 +109,13 @@ const timeItem = (entry: ITimeEntryListItem) =>
     )}
   </li>`;
 
-export const approvalsPage = ({ steps, entries, waiting }: IApprovals) =>
+export const approvalsPage = ({
+  steps,
+  entries,
+  waiting,
+  page,
+  pageSize,
+}: IApprovals) =>
   html`${
       steps &&
       html`<h2>Time off</h2>
@@ -123,23 +131,51 @@ export const approvalsPage = ({ steps, entries, waiting }: IApprovals) =>
     ${
       entries.items.length
         ? html`${
-              entries.totalCount > entries.items.length &&
-              html`<p class="note">
-                The first ${entries.items.length} of ${entries.totalCount}.
-              </p>`
-            }
-            ${
               waiting.count > 1 &&
               waiting.changedAt &&
-              html`<form method="post" action="${PATH}/time" class="above-list">
-                <input type="hidden" name="seen" value="${waiting.changedAt}" />
-                <button class="button button--quiet">
-                  Approve all ${waiting.count}
-                </button>
-              </form>`
+              html`<details class="reject above-list">
+                <summary>Approve all ${waiting.count}</summary>
+                <form method="post" action="${PATH}/time">
+                  <input
+                    type="hidden"
+                    name="seen"
+                    value="${waiting.changedAt}"
+                  />
+                  <p>
+                    ${
+                      entries.totalCount > pageSize
+                        ? 'Those on the other pages too.'
+                        : 'Everything below.'
+                    }
+                  </p>
+                  <button class="button">
+                    Approve ${waiting.count} entries
+                  </button>
+                </form>
+              </details>`
             }
             <ul class="cards">
               ${entries.items.map(timeItem)}
-            </ul>`
-        : html`<p>No time waits for you.</p>`
+            </ul>
+            ${pager(page, page * pageSize < entries.totalCount)}`
+        : html`<p>
+            ${page > 1 ? 'Nothing more waits for you.' : 'No time waits for you.'}
+          </p>`
     }`;
+
+const pager = (page: number, more: boolean) =>
+  (page > 1 || more) &&
+  html`<p class="actions pager">
+    ${
+      page > 1 &&
+      html`<a class="button button--quiet" href="${PATH}?page=${page - 1}"
+        >Previous page</a
+      >`
+    }
+    ${
+      more &&
+      html`<a class="button button--quiet" href="${PATH}?page=${page + 1}"
+        >Next page</a
+      >`
+    }
+  </p>`;

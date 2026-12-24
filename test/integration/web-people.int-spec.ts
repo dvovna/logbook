@@ -123,6 +123,40 @@ describe('People on the web', () => {
     expect((await save(bob, { role: 'king' })).status).toBe(400);
   });
 
+  it('leaves alone what the person at the form did not change', async () => {
+    const open = {
+      was_role: UserRole.Manager,
+      was_team: '',
+      was_start: '',
+      was_carryover: '0',
+    };
+
+    // Meanwhile somebody made him a Member with a contract start.
+    await t.db
+      .updateTable('users')
+      .set({ role: UserRole.Member, contract_start_date: '2024-03-01' })
+      .where('id', '=', bob.id)
+      .execute();
+    await save(bob, { ...open, role: UserRole.Manager, carryover: '2' });
+
+    expect(await now(bob)).toMatchObject({
+      role: UserRole.Member,
+      carryover_days: 2,
+      contract_start_date: expect.stringMatching(/^2024-03-01/),
+    });
+
+    // A form from when time off was turned off has no such fields.
+    await client.post(`/app/people/${bob.id}`, {
+      role: UserRole.HR,
+      team: '',
+    });
+    expect(await now(bob)).toMatchObject({
+      role: UserRole.HR,
+      carryover_days: 2,
+      contract_start_date: expect.stringMatching(/^2024-03-01/),
+    });
+  });
+
   describe('without Slack', () => {
     const domain = 'work.example';
     const ADDED = { name: 'Cleo', email: `cleo@${domain}` };
@@ -184,13 +218,63 @@ describe('People on the web', () => {
       expect(await people()).toHaveLength(2);
     });
 
+    it('adds one person however often the form is sent', async () => {
+      const answers = await Promise.all([add(), add()]);
+
+      expect(answers.map(({ status }) => status)).toEqual([303, 303]);
+      expect(await people()).toHaveLength(3);
+    });
+
     it('adds nobody twice, whatever the case', async () => {
-      await add();
+      await workspace.addUser({ name: 'Cleo', email: ADDED.email });
 
       expect((await add({ ...ADDED, email: `CLEO@${domain}` })).text).toContain(
         'Cleo has this email already.',
       );
       expect(await people()).toHaveLength(3);
+    });
+
+    it('lets a corrected email take the wrong account out and the right one in', async () => {
+      const DORA = { name: 'Dora', email: `dora@${domain}` };
+      await add({ ...DORA, email: `wrong.dora@${domain}` });
+
+      const dora = (await workspace.rows('users')).find(
+        ({ name }) => name === 'Dora',
+      )!;
+      const wrong = new WebClient(t);
+      const isIn = async (who: WebClient) =>
+        (await who.get('/app/account')).status === 200;
+
+      await wrong.google({
+        sub: `wrong-${workspace.id}`,
+        email: `wrong.dora@${domain}`,
+      });
+      expect(await isIn(wrong)).toBe(true);
+
+      await save(dora, DORA);
+      expect(await isIn(wrong)).toBe(false);
+
+      const again = new WebClient(t);
+      const right = new WebClient(t);
+
+      await again.google({
+        sub: `wrong-${workspace.id}`,
+        email: `wrong.dora@${domain}`,
+      });
+      await right.google({ sub: `right-${workspace.id}`, email: DORA.email });
+      expect([await isIn(again), await isIn(right)]).toEqual([false, true]);
+
+      // Her Google account was made anew.
+      expect(
+        (await client.post(`/app/people/${dora.id}/disconnect-google`)).headers
+          .location,
+      ).toContain('done=google-disconnected');
+      expect(await isIn(right)).toBe(false);
+
+      const anew = new WebClient(t);
+
+      await anew.google({ sub: `anew-${workspace.id}`, email: DORA.email });
+      expect(await isIn(anew)).toBe(true);
     });
 
     it('corrects a name and an email, the email only for an admin', async () => {

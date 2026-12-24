@@ -10,6 +10,12 @@ import { UsersService } from '@modules/users/services/users.service';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
 import { JobsService } from '@common/jobs/jobs.service';
 import { ReceiptStatus } from '@modules/receipts/enums/receipt-status.enum';
+import { TeamSetupWorkflowService } from '@modules/team-setup/team-setup-workflow.service';
+import { TeamUsersSyncService } from '@modules/team-setup/team-users-sync.service';
+import { VacationRequestsService } from '@modules/vacation-requests/services/vacation-requests.service';
+import { madeUpPersonId } from '@common/utils/made-up-ids';
+import VacationRequestStatus from '@common/enums/vacation-status.enum';
+import VacationType from '@common/enums/vacation-type.enum';
 import { createTestApp, ITestApp } from './support/test-app';
 import { TestWorkspace } from './support/test-workspace';
 import { seedReceipt, seedReimbursement } from './support/receipts';
@@ -212,5 +218,174 @@ describe('Leaving Slack', () => {
 
     expect(await isActive(second)).toBe(false);
     expect(await isActive(admin)).toBe(true);
+  });
+
+  it('refreshes an expired token to remove the app, and says whether Slack did', async () => {
+    const token = `xoxe.xoxb-${workspace.slackId}`;
+    const refreshToken = `xoxe-1-${workspace.slackId}`;
+
+    t.slackApi.addOauthGrant(`rotating-${workspace.slackId}`, {
+      teamId: workspace.slackId,
+      teamName: 'Acme',
+      botToken: token,
+      installerId: admin.slack_id,
+      refreshToken,
+      expiresIn: 43200,
+    });
+    await t.app.get(SlackTeamsService).saveTokens(workspace.id, {
+      token,
+      refreshToken,
+      expiresAt: new Date(Date.now() - 60 * 60_000),
+    });
+
+    const since = t.slackApi.mark();
+    const disconnect = () =>
+      t.app.get(SlackAppUninstallService).disconnect(workspace.id);
+
+    expect(await disconnect()).toBe(true);
+    expect(
+      t.slackApi.callsWith(`${token}-r`, 'apps.uninstall', { since }),
+    ).toHaveLength(1);
+    // No token is left to do it with.
+    expect(await disconnect()).toBe(false);
+  });
+
+  it('deactivates nobody for a Slack account closed afterwards', async () => {
+    const ann = await workspace.addUser({ name: 'Ann' });
+
+    await workspace.leaveSlack();
+    await t.slack
+      .event(workspace, {
+        type: 'user_change',
+        user: {
+          id: ann.slack_id,
+          team_id: workspace.slackId,
+          deleted: true,
+          real_name: 'Gone',
+          profile: { email: 'gone@else.test' },
+        },
+      })
+      .expect(201);
+    await t.idle();
+
+    expect(await workspace.row('users', ann.id)).toMatchObject({
+      name: 'Ann',
+      is_active: true,
+    });
+  });
+
+  describe('back in Slack', () => {
+    const EMAIL = 'cleo@back.test';
+    let cleo: Tables<'users'>;
+    let slackId: string;
+
+    beforeEach(async () => {
+      cleo = await workspace.addUser({
+        name: 'Cleo',
+        slack_id: madeUpPersonId(),
+        email: 'Cleo@back.test',
+        role: UserRole.Manager,
+      });
+      slackId = `U${cleo.slack_id.slice(1, 11)}`;
+      t.slackApi.addUser({
+        id: slackId,
+        teamId: workspace.slackId,
+        name: 'Cleo',
+        email: EMAIL,
+      });
+      // Whose token the member list is asked with.
+      t.slackApi.addOauthGrant(`back-${workspace.slackId}`, {
+        teamId: workspace.slackId,
+        teamName: 'Acme',
+        botToken: workspace.token,
+        installerId: slackId,
+      });
+
+      const team = await workspace.addTeam({
+        manager_approvers: [cleo.slack_id],
+      });
+      const ann = await workspace.addUser({ team_id: team.id });
+
+      await workspace.setCompanyRules({
+        approval_notification_recipients: [cleo.slack_id],
+      });
+      await t.app.get(VacationRequestsService).create(
+        {
+          userId: ann.id,
+          teamId: team.id,
+          startDate: new Date('2026-07-06'),
+          endDate: new Date('2026-07-07'),
+          type: VacationType.AnnualLeave,
+          status: VacationRequestStatus.Pending,
+          userComment: null,
+        },
+        (await t.app.get(UsersService).findOne({
+          id: ann.id,
+          slackTeamId: workspace.id,
+        }))!,
+      );
+      await t.idle();
+    });
+
+    const isWholeAgain = async () => {
+      const people = (await workspace.rows('users')).filter(
+        ({ email }) => email.toLowerCase() === EMAIL,
+      );
+      const everything = JSON.stringify([
+        people,
+        await workspace.rows('teams'),
+        await workspace.rows('rule_sets'),
+        await workspace.rows('request_workflow_steps'),
+      ]);
+
+      expect(people).toEqual([
+        expect.objectContaining({ id: cleo.id, slack_id: slackId }),
+      ]);
+      expect(everything).not.toContain(cleo.slack_id);
+      expect((await workspace.rows('teams'))[0].manager_approvers).toEqual([
+        slackId,
+      ]);
+      expect(await workspace.rows('request_workflow_steps')).toEqual([
+        expect.objectContaining({ slack_user_id: slackId }),
+      ]);
+    };
+
+    it('knows someone added on the web by the member import', async () => {
+      await t.app
+        .get(TeamUsersSyncService)
+        .syncUsers({ slackTeamId: workspace.id });
+      await isWholeAgain();
+    });
+
+    it('knows them when they join', async () => {
+      await t.slack
+        .event(workspace, {
+          type: 'team_join',
+          user: {
+            id: slackId,
+            team_id: workspace.slackId,
+            real_name: 'Cleo',
+            profile: { email: EMAIL },
+          },
+        })
+        .expect(201);
+      await t.idle();
+      await isWholeAgain();
+    });
+
+    it('knows them when they install the app again', async () => {
+      await workspace.leaveSlack();
+      await t.app.get(TeamSetupWorkflowService).execute({
+        slackTeamId: workspace.slackId,
+        slackTeamName: 'Acme',
+        slackUserId: slackId,
+        tokens: {
+          token: workspace.token,
+          refreshToken: null,
+          expiresAt: null,
+        },
+      });
+      await isWholeAgain();
+    });
   });
 });

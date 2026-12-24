@@ -9,6 +9,8 @@
   --muted: #6f685b;
   --rule: #ddd3bf;
   --rule-strong: #cfc6b4;
+  /* The edge of a field: 3:1 on the paper. */
+  --field: #8c8371;
   --accent: #a8432a;
   --approve: #2f6b4a;
   --serif: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
@@ -258,7 +260,7 @@ main {
 select {
   min-height: 2.75rem;
   padding: 0 0.6rem;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--field);
   border-radius: 2px;
   background: var(--sheet);
   color: inherit;
@@ -575,7 +577,7 @@ textarea {
   width: 100%;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--field);
   border-radius: 2px;
   background: #fff;
   color: inherit;
@@ -723,7 +725,7 @@ p.error {
   max-height: 20rem;
   padding: 0 0.75rem;
   overflow-y: auto;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--field);
   border-radius: 2px;
   background: var(--sheet);
 }

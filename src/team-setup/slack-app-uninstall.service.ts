@@ -73,33 +73,40 @@ export class SlackAppUninstallService {
 
   // From Logbook's side, for a workspace that keeps its data. Slack may refuse:
   // the whole Slack workspace may be gone, and Logbook lets go all the same.
-  public async disconnect(slackTeamId: string): Promise<void> {
-    const token = await this.slackTeamService.findAccessToken(slackTeamId);
-
-    if (token) {
-      await this.slackApiClient
-        .makeCall(
-          'apps.uninstall',
-          {
-            client_id: this.config.getOrThrow<string>(
-              EnvironmentVariable.SlackClientId,
-            ),
-            client_secret: this.config.getOrThrow<string>(
-              EnvironmentVariable.SlackClientSecret,
-            ),
-          },
-          token,
-        )
-        .catch((error: Error) =>
-          this.logger.warn(
-            `Slack did not uninstall the app from workspace ${slackTeamId}: ${error.message}`,
-          ),
+  // Whether Slack confirmed it.
+  public async disconnect(slackTeamId: string): Promise<boolean> {
+    const removed = await this.removeFromSlack(slackTeamId).then(
+      () => true,
+      (error: Error) => {
+        this.logger.warn(
+          `Slack did not uninstall the app from workspace ${slackTeamId}: ${error.message}`,
         );
-    }
+
+        return false;
+      },
+    );
 
     await this.slackTeamService.markUninstalled(slackTeamId);
     await this.accessTokenService.forget(slackTeamId);
     this.logger.log(`Workspace ${slackTeamId} was disconnected from Slack.`);
+
+    return removed;
+  }
+
+  private async removeFromSlack(slackTeamId: string) {
+    await this.slackApiClient.makeCall(
+      'apps.uninstall',
+      {
+        client_id: this.config.getOrThrow<string>(
+          EnvironmentVariable.SlackClientId,
+        ),
+        client_secret: this.config.getOrThrow<string>(
+          EnvironmentVariable.SlackClientSecret,
+        ),
+      },
+      // Refreshed first when it expired.
+      await this.accessTokenService.getAccessToken(slackTeamId),
+    );
   }
 
   // An uninstall revokes the tokens there are, so one Slack gave after it is

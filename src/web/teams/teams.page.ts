@@ -3,7 +3,7 @@ import { MAX_TEAM_LEADS } from '@modules/teams/constants/team-limits';
 import ITeamViewModel from '@modules/teams/types/team.interface';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
-import { checkList, formError, IChoice } from 'src/web/pages/form';
+import { checkList, formError, IChoice, shownValue } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
 
 export const COMPANY_POLICY = 'company';
@@ -13,6 +13,8 @@ export interface ITeamForm {
   name: string;
   description: string;
   policy: string;
+  // As the form first showed it.
+  shownPolicy: string;
   // Slack IDs.
   approvers: IChoice;
   // Null: a team too big to list; people are moved on their own pages.
@@ -95,7 +97,8 @@ export const teamsPage = (
 };
 
 const policySelect = ({ form, policies, companyPolicy }: ITeamPage) =>
-  html`<label for="policy">Vacation policy</label>
+  html`${shownValue('policy', form.shownPolicy)}
+    <label for="policy">Vacation policy</label>
     <select id="policy" name="policy">
       <option value="${COMPANY_POLICY}">
         The company's (${companyPolicy ?? 'none yet'})

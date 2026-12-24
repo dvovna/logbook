@@ -5,6 +5,7 @@ import EnvironmentVariable from '@common/enums/environment-variable.enum';
 
 const ALGORITHM = 'aes-256-gcm';
 const VERSION = 'v1';
+const TAG_BYTES = 16;
 
 // Bot tokens are stored encrypted (AES-256-GCM with SLACK_TOKEN_ENCRYPTION_KEY)
 // as `v1:<iv>:<auth tag>:<ciphertext>`, base64. A leaked database or backup
@@ -49,7 +50,10 @@ export class TokenCipherService {
     const [, iv, tag, ciphertext] = stored
       .split(':')
       .map((part) => Buffer.from(part, 'base64'));
-    const decipher = createDecipheriv(ALGORITHM, this.key, iv);
+    const decipher = createDecipheriv(ALGORITHM, this.key, iv, {
+      // A shorter one, which Node would take, is easier to guess.
+      authTagLength: TAG_BYTES,
+    });
     decipher.setAuthTag(tag);
 
     return Buffer.concat([

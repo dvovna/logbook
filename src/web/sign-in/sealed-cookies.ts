@@ -30,12 +30,23 @@ export class SealedCookies {
   }
 
   public read<T>(req: Request, name: string): T | null {
+    const stored = Buffer.from(
+      readCookie(req, name) ?? '',
+      'base64url',
+    ).toString();
+
+    // The cipher gives back what isn't encrypted as it is, for old tokens:
+    // here that is what somebody wrote themselves.
+    if (!this.cipher.isEncrypted(stored)) {
+      return null;
+    }
+
     try {
-      const sealed = JSON.parse(
-        this.cipher.decrypt(
-          Buffer.from(readCookie(req, name) ?? '', 'base64url').toString(),
-        ),
-      ) as { name: string; value: T; until: number };
+      const sealed = JSON.parse(this.cipher.decrypt(stored)) as {
+        name: string;
+        value: T;
+        until: number;
+      };
 
       return sealed.name === name && sealed.until > Date.now()
         ? sealed.value

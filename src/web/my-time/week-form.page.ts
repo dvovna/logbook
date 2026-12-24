@@ -1,5 +1,6 @@
 import { weekdayOf, weekLabel } from '@common/utils/date.utils';
 import { timesheetCellLockLabel } from 'src/labels/labels';
+import { MAX_TIMESHEET_ROWS } from 'src/time-entries/constants/timesheet';
 import { IUserProject } from 'src/projects/queries/get-user-projects.query';
 import {
   ITimesheetCell,
@@ -130,6 +131,7 @@ export const weekFormPage = (
             </button>`
         }
         ${
+          rows.length < MAX_TIMESHEET_ROWS &&
           others.length > 0 &&
           html`<label for="project">Project</label>
             <select id="project" name="project">
@@ -143,6 +145,13 @@ export const weekFormPage = (
             <button class="button button--quiet" name="do" value="add">
               Add
             </button>`
+        }
+        ${
+          rows.length >= MAX_TIMESHEET_ROWS &&
+          others.length > 0 &&
+          html`<p class="note">
+            The form holds ${MAX_TIMESHEET_ROWS} projects at once.
+          </p>`
         }
         <a href="/app/my-time?week=${weekStart}">Back</a>
       </div>

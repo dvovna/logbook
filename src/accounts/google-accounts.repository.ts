@@ -123,12 +123,23 @@ export class GoogleAccountsRepository {
     return rows.map(({ domain }) => domain);
   }
 
-  // By any workspace of the server.
+  // By any workspace of the server but those that wait for their deletion.
   public async isDomainTaken(domain: string): Promise<boolean> {
     const row = await this.database.db
       .selectFrom('google_domains')
-      .select('domain')
-      .where('domain', '=', domain)
+      .innerJoin(
+        'slack_teams',
+        'slack_teams.id',
+        'google_domains.slack_team_id',
+      )
+      .select('google_domains.domain')
+      .where('google_domains.domain', '=', domain)
+      .where((eb) =>
+        eb.or([
+          eb('slack_teams.uninstalled_at', 'is', null),
+          eb('slack_teams.keep_without_slack', '=', true),
+        ]),
+      )
       .limit(1)
       .executeTakeFirst();
 

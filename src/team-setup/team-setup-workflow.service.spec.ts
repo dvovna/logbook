@@ -1,3 +1,4 @@
+import { SlackIdentityService } from '@modules/team-setup/slack-identity.service';
 import {
   DEFAULT_JOBS_OPTIONS,
   JobQueue,
@@ -81,6 +82,9 @@ describe('TeamSetupWorkflowService', () => {
       {
         transaction: <T>(work: () => Promise<T>) => work(),
       } as unknown as TransactionService,
+      {
+        adopt: jest.fn().mockResolvedValue(false),
+      } as unknown as SlackIdentityService,
     );
     service.onModuleInit();
   });

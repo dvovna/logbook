@@ -142,7 +142,18 @@ describe('Working on the web', () => {
       expect(await requests()).toHaveLength(1);
     });
 
+    it('is refused, not swallowed, when it came with another comment', async () => {
+      await ask();
+
+      const again = await ask({ ...REQUEST, comment: 'Another' });
+
+      expect(again.status).toBe(400);
+      expect(again.text).toContain('Another');
+      expect(await requests()).toHaveLength(1);
+    });
+
     it.each([
+      ['a year there wasn’t', { from: '0000-01-01', to: '0000-01-02' }],
       ['the last day before the first', { to: '2026-07-01' }],
       ['no days', { from: '', to: '' }],
       ['a type there isn’t', { type: 'party' }],
@@ -176,7 +187,8 @@ describe('Working on the web', () => {
         '/app/time-off?done=canceled',
       );
       expect((await requests())[0].status).toBe('canceled');
-      expect((await cancel(anns)).status).toBe(400);
+      // The same button again.
+      expect((await cancel(anns)).status).toBe(303);
     });
 
     it('is decided by those it waits for', async () => {
@@ -213,7 +225,10 @@ describe('Working on the web', () => {
     it('goes on by email', async () => {
       const since = t.slackApi.mark();
 
-      await ask();
+      expect((await ask()).status).toBe(303);
+      expect(await workspace.rows('request_workflow_steps')).toEqual([
+        expect.objectContaining({ slack_channel_id: 'mail' }),
+      ]);
 
       const [asked, ...more] = mailTo(lead);
 
@@ -446,6 +461,45 @@ describe('Working on the web', () => {
       ).toEqual([expect.stringContaining('Wrong day')]);
     });
 
+    it('is decided once by a button clicked twice', async () => {
+      const { id } = await workspace.addTimeEntry(ann, app, {
+        work_date: MONDAY,
+        status: 'submitted',
+      });
+      const answers = await Promise.all(
+        ['approve', 'approve'].map((decision) =>
+          leads.post(`/app/approvals/time/${id}/${decision}`),
+        ),
+      );
+
+      expect(answers.map(({ headers }) => headers.location)).toEqual(
+        Array(2).fill('/app/approvals?done=approved'),
+      );
+      expect(
+        (await leads.post(`/app/approvals/time/${id}/reject`)).headers.location,
+      ).toBe('/app/approvals?done=decided-already');
+      expect(
+        (await leads.post('/app/approvals/time', { seen: 'x' })).status,
+      ).toBe(400);
+    });
+
+    it('offers no more projects than the form holds', async () => {
+      for (let i = 0; i < 9; i++) {
+        const project = await workspace.addProject();
+
+        await workspace.assignToProject(project, { users: [ann] });
+        await workspace.addTimeEntry(ann, project, { work_date: MONDAY });
+      }
+
+      const form = async () =>
+        (await anns.get(`/app/my-time/edit?week=${MONDAY}`)).text;
+
+      expect(await form()).toContain('value="add"');
+      await workspace.addTimeEntry(ann, app, { work_date: MONDAY });
+      expect(await form()).not.toContain('value="add"');
+      expect(await form()).toContain('holds 10 projects');
+    });
+
     it('is not decided on as it no longer is', async () => {
       const entry = await workspace.addTimeEntry(ann, app, {
         work_date: MONDAY,
@@ -459,6 +513,24 @@ describe('Working on the web', () => {
 
       expect(response.status).toBe(400);
       expect((await entries())[0].status).toBe('submitted');
+    });
+
+    it('is shown page by page', async () => {
+      await workspace.addTimeEntries(
+        ann,
+        app,
+        Array.from({ length: 53 }, (_, i) => ({
+          work_date: `2026-0${1 + (i % 5)}-${String(1 + (i % 28)).padStart(2, '0')}`,
+          minutes: 15,
+          status: 'submitted',
+        })),
+      );
+
+      const shown = async (page: number) =>
+        (await leads.get(`/app/approvals?page=${page}`)).text.split('/reject"')
+          .length - 1;
+
+      expect([await shown(1), await shown(2)]).toEqual([50, 3]);
     });
 
     it('is approved all at once, as the page showed it', async () => {

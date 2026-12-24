@@ -138,10 +138,22 @@ export class TimeOffController {
 
     const user = req.user!;
 
-    await this.timeOffChanges.cancel(
-      { id, slackTeamId: user.slack_team_id },
-      user,
-    );
+    await this.oneAtATime.run(user.id, async () => {
+      const request = await this.vacationRequestsService.findOne({
+        id,
+        slackTeamId: user.slack_team_id,
+      });
+      const isDone =
+        request?.user_id === user.id &&
+        request.status === VacationRequestStatus.Canceled;
+
+      if (!isDone) {
+        await this.timeOffChanges.cancel(
+          { id, slackTeamId: user.slack_team_id },
+          user,
+        );
+      }
+    });
     res.redirect(303, withNotice(PATH, 'canceled'));
   }
 
@@ -157,7 +169,7 @@ export class TimeOffController {
       throw new ValidationError('The last day is before the first.');
     }
 
-    if (await this.isSentAgain({ from, to, type }, user)) {
+    if (await this.isSentAgain({ from, to, type, comment }, user)) {
       return;
     }
 
@@ -176,7 +188,7 @@ export class TimeOffController {
   }
 
   private async isSentAgain(
-    { from, to, type }: Pick<ITimeOffForm, 'from' | 'to' | 'type'>,
+    { from, to, type, comment }: ITimeOffForm,
     user: IUserViewModel,
   ) {
     const requests = await this.vacationRequestsService.findMany({
@@ -191,6 +203,7 @@ export class TimeOffController {
         request.start_date.slice(0, 10) === from &&
         request.end_date.slice(0, 10) === to &&
         (request.type as string) === type &&
+        (request.user_comment ?? '') === comment &&
         Date.now() - Date.parse(request.created_at ?? '') < SAME_FORM_MS,
     );
   }

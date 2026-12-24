@@ -10,7 +10,8 @@ export type FormBody = Record<string, unknown> | undefined;
 export const textIn = (form: FormBody, field: string): string => {
   const value = form?.[field];
 
-  return typeof value === 'string' ? value : '';
+  // Postgres takes no NUL in text.
+  return typeof value === 'string' ? value.replaceAll('\0', '') : '';
 };
 
 // Why a form came back, above it; what was typed is still in it.
@@ -25,6 +26,26 @@ export const refusalOf = (error: unknown): string => {
 
   return error.message;
 };
+
+// A form made something just now, by the same person: it is that form sent
+// again (a double click, or Back and a correction), and changes what it made.
+const SENT_AGAIN_MS = 2 * 60_000;
+
+export const isJustMade = (
+  made: { created_at: string | null; created_by?: string | null },
+  user: { id: string },
+) =>
+  made.created_by === user.id &&
+  Date.now() - Date.parse(made.created_at ?? '') < SENT_AGAIN_MS;
+
+// What the form shows of a value besides its field, to tell what the person
+// changed: the rest is left as it is by now.
+export const shownValue = (field: string, value: string) =>
+  html`<input type="hidden" name="was_${field}" value="${value}" />`;
+
+export const isUnchanged = (form: FormBody, field: string): boolean =>
+  form?.[`was_${field}`] !== undefined &&
+  textIn(form, `was_${field}`) === textIn(form, field);
 
 // One form of a person at a time: a double click sends two at once, and the
 // second must see what the first did.

@@ -59,7 +59,7 @@ A week of your hours by project and day, and its entries with their status. **Pr
 For managers, HR and admins. The number in the navigation says how much waits for you.
 
 - Time off shows who asks, the dates, what they have left afterwards and who else is away. **Approve** decides at once. **Reject** opens a field for the reason, which they read.
-- Time shows each entry. **Approve all** takes everything the page showed, not what came since.
+- Time shows each entry, 50 on a page. **Approve all** takes everything that waited when you opened the page, those on the other pages too, and nothing that came or changed since.
 
 If somebody decided first, in Slack or in another browser, the page says so and nothing changes.
 

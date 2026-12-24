@@ -77,9 +77,11 @@ export class PeopleSetupService {
 
   public async change(
     id: string,
-    { name, email, ...profile }: IPersonParams,
+    // What is left out stays as it is.
+    changes: Partial<IPersonParams>,
     actor: IUserViewModel,
   ): Promise<IUserViewModel> {
+    const { name, email, ...profile } = changes;
     const [person, withoutSlack] = await Promise.all([
       this.usersService.findOneWithValidation({
         id,
@@ -94,6 +96,7 @@ export class PeopleSetupService {
     }
 
     const changesEmail =
+      email !== undefined &&
       email.trim().toLowerCase() !== person.email.toLowerCase();
 
     // Whoever has the address signs in as the person.
@@ -104,13 +107,19 @@ export class PeopleSetupService {
     }
 
     const checked = changesEmail
-      ? await this.checkedProfile({ name, email }, actor)
-      : {
-          name: parse(profileSchema.shape.name, name),
-          email: person.email,
-        };
+      ? await this.checkedProfile({ name: name ?? person.name, email }, actor)
+      : name === undefined
+        ? {}
+        : { name: parse(profileSchema.shape.name, name) };
 
-    return this.write(person, { ...checked, ...profile }, actor);
+    return this.transactions.transaction(async () => {
+      // The account signed in with so far may be the wrong person's.
+      if (changesEmail) {
+        await this.googleAccounts.disconnect(person);
+      }
+
+      return this.write(person, { ...checked, ...profile }, actor);
+    });
   }
 
   private async write(

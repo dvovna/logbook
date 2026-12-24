@@ -238,6 +238,66 @@ describe('Signing in with Google', () => {
     });
   });
 
+  describe('what the browser keeps between two steps', () => {
+    const until = () => Date.now() + 60_000;
+    const seal = (value: unknown) =>
+      Buffer.from(
+        typeof value === 'string' ? value : JSON.stringify(value),
+      ).toString('base64url');
+
+    it('is nobody’s to write: a cookie the app didn’t seal is refused', async () => {
+      const client = new WebClient(t);
+      const name = '__Host-logbook_choice';
+      const person = { userId: ann.id, slackTeamId: workspace.id };
+
+      client.cookies.set(
+        name,
+        seal({
+          name,
+          value: { subject: 'forged', people: [person] },
+          until: until(),
+        }),
+      );
+
+      expect(
+        (
+          await client.post('/app/sign-in/google/choose', {
+            workspace: workspace.id,
+          })
+        ).status,
+      ).toBe(400);
+      expect(await whoAmI(client)).toBeNull();
+      expect(await workspace.rows('user_identities')).toEqual([]);
+    });
+
+    it('starts no company in somebody’s name either', async () => {
+      const client = new WebClient(t);
+      const name = '__Host-logbook_start';
+      const company = `${randomUUID().slice(0, 8)}.example`;
+
+      client.cookies.set(
+        name,
+        seal({
+          name,
+          value: { subject: 'x', email: `a@${company}`, domain: company },
+          until: until(),
+        }),
+      );
+
+      expect(
+        (await client.post('/app/start/company', { company: 'X', name: 'Y' }))
+          .status,
+      ).toBe(400);
+      expect(
+        await t.db
+          .selectFrom('google_domains')
+          .selectAll()
+          .where('domain', '=', company)
+          .execute(),
+      ).toEqual([]);
+    });
+  });
+
   it('is nowhere on a server without a Google client', async () => {
     jest
       .spyOn(t.app.get(WebAddressService), 'googleOn', 'get')

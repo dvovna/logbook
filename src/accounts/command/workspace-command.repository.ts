@@ -44,6 +44,17 @@ export class WorkspaceCommandRepository {
       .where('slack_team_id', '=', slackTeamId)
       .where('id', '=', people[0].id)
       .execute();
+    // Whoever has the email signs in, and nobody whose account it was.
+    await this.database.db
+      .deleteFrom('user_identities')
+      .where('slack_team_id', '=', slackTeamId)
+      .where('user_id', '=', people[0].id)
+      .execute();
+    await this.database.db
+      .deleteFrom('web_sessions')
+      .where('slack_team_id', '=', slackTeamId)
+      .where('user_id', '=', people[0].id)
+      .execute();
 
     return true;
   }

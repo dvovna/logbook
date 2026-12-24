@@ -29,6 +29,8 @@ import {
   choiceIn,
   FormBody,
   IChoice,
+  isJustMade,
+  OneAtATime,
   parsed,
   refusalOf,
   textIn,
@@ -56,6 +58,8 @@ const asShown = (ids: string[]): IChoice => ({ checked: ids, shown: ids });
 // project, which carries the rates; admins, HR and managers say who is on it.
 @Pages('app/projects', ProjectsGuard)
 export class ProjectsController {
+  private readonly oneAtATime = new OneAtATime();
+
   public constructor(
     private readonly projectsService: ProjectsService,
     private readonly assignmentsService: ProjectAssignmentsService,
@@ -108,14 +112,8 @@ export class ProjectsController {
     assertMayChange(user);
 
     try {
-      const { id } = await this.projectsService.create(
-        {
-          ...parsed(formSchema, form),
-          billable: form.billable,
-          status: ProjectStatus.Active,
-          slackTeamId: user.slack_team_id,
-        },
-        user,
+      const { id } = await this.oneAtATime.run(user.id, () =>
+        this.make(user, form),
       );
 
       this.done(res, id, 'created');
@@ -215,6 +213,25 @@ export class ProjectsController {
   ) {
     await this.setArchived(req.user!, id, false);
     this.done(res, id, 'restored');
+  }
+
+  private async make(
+    user: IUserViewModel,
+    form: IProjectForm,
+  ): Promise<IProjectViewModel> {
+    const slackTeamId = user.slack_team_id;
+    const values = { ...parsed(formSchema, form), billable: form.billable };
+    const same = await this.projectsService.findOne({
+      name: values.name,
+      slackTeamId,
+    });
+
+    return same && isJustMade(same, user)
+      ? this.projectsService.update({ id: same.id, slackTeamId }, values, user)
+      : this.projectsService.create(
+          { ...values, status: ProjectStatus.Active, slackTeamId },
+          user,
+        );
   }
 
   private async setArchived(

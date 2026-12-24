@@ -1,3 +1,4 @@
+import { SlackIdentityService } from '@modules/team-setup/slack-identity.service';
 import { TimeReminder } from '@modules/users/enums/time-reminder.enum';
 import { Logger } from '@nestjs/common';
 import {
@@ -107,6 +108,9 @@ describe('SlackEventsService', () => {
           void startInBackground(work),
       } as unknown as TransactionService),
       { takeOnce } as unknown as SlackEventReceiptsService,
+      {
+        adopt: jest.fn().mockResolvedValue(false),
+      } as unknown as SlackIdentityService,
     );
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     service.onModuleInit();

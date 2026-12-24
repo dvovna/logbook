@@ -107,8 +107,12 @@ export class SettingsController {
   @Post('disconnect')
   @UseGuards(SameOriginGuard)
   public async disconnect(@Req() req: Request, @Res() res: Response) {
-    await this.leaving.disconnectSlack(req.user!);
-    res.redirect(303, withNotice(PATH, 'disconnected'));
+    const removed = await this.leaving.disconnectSlack(req.user!);
+
+    res.redirect(
+      303,
+      withNotice(PATH, removed ? 'disconnected' : 'disconnected-here'),
+    );
   }
 
   @Post('delete')

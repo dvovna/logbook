@@ -18,6 +18,9 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { ValidationError } from '@common/errors/validation.error';
 import { MAX_REJECTION_REASON_LENGTH } from '@common/constants/text-limits';
 import { TimeEntryApprovalsService } from 'src/time-entries/services/time-entry-approvals.service';
+import { TimeEntriesService } from 'src/time-entries/services/time-entries.service';
+import { TimeEntryStatus } from 'src/time-entries/enums/time-entry-status.enum';
+import { isRefusal } from '@common/errors/refusals';
 import { TimeEntryRejectionService } from 'src/time-entries/services/time-entry-rejection.service';
 import { approvalsPage } from 'src/web/approvals/approvals.page';
 import { FormBody, OneAtATime, textIn } from 'src/web/pages/form';
@@ -41,19 +44,25 @@ export class ApprovalsController {
     private readonly decisions: WorkflowDecisionsService,
     private readonly timeApprovals: TimeEntryApprovalsService,
     private readonly timeRejection: TimeEntryRejectionService,
+    private readonly timeEntries: TimeEntriesService,
     private readonly frame: FrameService,
   ) {}
 
   @Get()
   public async show(
     @Query('done') done: unknown,
+    @Query('page') pageNumber: unknown,
     @Req() req: Request,
   ): Promise<string> {
     const user = req.user!;
+    const current = pageIn(pageNumber);
     const [frame, steps, entries, waiting] = await Promise.all([
       this.frame.read(user),
       this.stepsService.findWaitingFor(user),
-      this.timeApprovals.listPending(user, { pageSize: ENTRIES_SHOWN }),
+      this.timeApprovals.listPending(user, {
+        page: current,
+        pageSize: ENTRIES_SHOWN,
+      }),
       this.timeApprovals.summarizePending(user),
     ]);
 
@@ -67,6 +76,8 @@ export class ApprovalsController {
         steps: frame.timeOff ? steps : null,
         entries,
         waiting,
+        page: current,
+        pageSize: ENTRIES_SHOWN,
       }),
     });
   }
@@ -114,17 +125,41 @@ export class ApprovalsController {
     @Res() res: Response,
   ) {
     const user = req.user!;
-    const seen = textIn(body, 'seen') || undefined;
+    const seen = seenIn(body);
+    const approves = this.approves(decision, id);
+    const reason = this.reasonIn(body);
 
-    if (this.approves(decision, id)) {
-      await this.timeApprovals.approve(user, id, seen);
+    return this.oneAtATime.run(user.id, async () => {
+      try {
+        await (approves
+          ? this.timeApprovals.approve(user, id, seen)
+          : this.timeRejection.reject(user, id, reason, seen));
+      } catch (error) {
+        // Decided already, by this very form sent twice or by someone else.
+        const entry =
+          isRefusal(error) &&
+          (await this.timeEntries.findOne({
+            id,
+            slackTeamId: user.slack_team_id,
+          }));
 
-      return this.back(res, 'approved');
-    }
+        if (!entry || entry.status === TimeEntryStatus.Submitted) {
+          throw error;
+        }
 
-    await this.timeRejection.reject(user, id, this.reasonIn(body), seen);
+        return this.back(
+          res,
+          entry.status ===
+            (approves ? TimeEntryStatus.Approved : TimeEntryStatus.Rejected)
+            ? approves
+              ? 'approved'
+              : 'rejected'
+            : 'decided-already',
+        );
+      }
 
-    return this.back(res, 'rejected');
+      return this.back(res, approves ? 'approved' : 'rejected');
+    });
   }
 
   // Everything that waits for them, as the page showed it: `seen` is the
@@ -136,7 +171,7 @@ export class ApprovalsController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const seen = textIn(body, 'seen');
+    const seen = seenIn(body);
 
     if (!seen) {
       throw new ValidationError('Open Approvals again and try once more.');
@@ -200,3 +235,16 @@ export class ApprovalsController {
     res.redirect(303, withNotice(PATH, notice));
   }
 }
+
+const seenIn = (body: FormBody): string | undefined => {
+  const seen = textIn(body, 'seen');
+
+  if (seen && Number.isNaN(Date.parse(seen))) {
+    throw new ValidationError('Open Approvals again and try once more.');
+  }
+
+  return seen || undefined;
+};
+
+const pageIn = (value: unknown): number =>
+  typeof value === 'string' && /^[1-9]\d{0,3}$/.test(value) ? Number(value) : 1;

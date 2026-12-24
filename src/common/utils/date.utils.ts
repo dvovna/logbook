@@ -7,7 +7,12 @@ export const getDateOnly = (input: string | Date) => {
 
 // "2026-11-03", and a day that exists (not "2026-02-30").
 export const isIsoDate = (date: unknown): date is string => {
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  // Postgres has no year 0.
+  if (
+    typeof date !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    date.startsWith('0000')
+  ) {
     return false;
   }
 

@@ -8,18 +8,24 @@ interface IStep {
   done: boolean;
 }
 
-const requiredSteps = ({
-  timeOff,
-  policyApplies,
-  hasTeamWithApprovers,
-  hasProjects,
-  peopleWithoutTeam,
-}: ISetupProgress): IStep[] => [
+const requiredSteps = (
+  {
+    timeOff,
+    policyApplies,
+    hasTeamWithApprovers,
+    hasProjects,
+    peopleWithoutTeam,
+  }: ISetupProgress,
+  hasPolicies = false,
+): IStep[] => [
   timeOff
     ? {
         title: 'Say how much time off people have',
         text: 'A policy: the days a year, what carries over, and your public holidays.',
-        link: { path: '/app/policies/new', label: 'Create a policy' },
+        // One nobody follows yet.
+        link: hasPolicies
+          ? { path: '/app/policies', label: 'Choose the company’s policy' }
+          : { path: '/app/policies/new', label: 'Create a policy' },
         done: policyApplies,
       }
     : {
@@ -48,8 +54,12 @@ const requiredSteps = ({
 export const stepsLeft = (progress: ISetupProgress | null): number =>
   progress ? requiredSteps(progress).filter(({ done }) => !done).length : 0;
 
-export const setupPage = (progress: ISetupProgress | null, signIn: string) => {
-  const steps = progress ? requiredSteps(progress) : [];
+export const setupPage = (
+  progress: ISetupProgress | null,
+  signIn: string,
+  hasPolicies: boolean,
+) => {
+  const steps = progress ? requiredSteps(progress, hasPolicies) : [];
   const next = steps.find(({ done }) => !done);
 
   return html`${
