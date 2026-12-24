@@ -23,6 +23,11 @@ export const appDomainOf = (env: EnvVars): string | null => {
   return url && url.pathname === REDIRECT_PATH ? url.host : null;
 };
 
+// Whether WEB_ENABLED turns the web pages on; one the schema refuses is
+// checkEnv's to name.
+export const webEnabledIn = (env: EnvVars): boolean =>
+  envSchema.shape.WEB_ENABLED.safeParse(env.WEB_ENABLED).data === true;
+
 // The variables, by the schema the app itself starts with. A problem names
 // the variable and what is wrong with it, never its value.
 export const checkEnv = (env: EnvVars): ICheckResult[] => {

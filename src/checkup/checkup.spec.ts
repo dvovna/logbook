@@ -1,4 +1,4 @@
-import { checkApp } from 'src/checkup/app.check';
+import { checkApp, checkWeb } from 'src/checkup/app.check';
 import { ICheckResult } from 'src/checkup/check.types';
 import { failed, groupsOf, report, runCheckup } from 'src/checkup/checkup';
 import { checkDatabase, Query } from 'src/checkup/database.check';
@@ -227,6 +227,29 @@ describe('checkApp', () => {
   });
 });
 
+describe('checkWeb', () => {
+  const env = { ...ENV, WEB_ENABLED: 'true' };
+
+  it.each([
+    [200, 'ok'],
+    [404, 'fail'],
+    [new Error('timeout'), 'fail'],
+  ])('reads the sign-in page answering %s as %s', async (answer, status) => {
+    const [result] = await checkWeb(env, DOMAIN, answering(answer));
+
+    expect(result.status).toBe(status);
+    expect(result.detail).toContain(`https://${DOMAIN}/app/sign-in`);
+  });
+
+  it('says nothing while the web is off', async () => {
+    for (const value of [undefined, '', 'false']) {
+      expect(
+        await checkWeb({ ...ENV, WEB_ENABLED: value }, DOMAIN, answering(404)),
+      ).toEqual([]);
+    }
+  });
+});
+
 describe('checkSlackApp', () => {
   const env = {
     ...ENV,
@@ -294,6 +317,31 @@ describe('checkSlackApp', () => {
     expect(result.status).toBe('fail');
     expect(result.detail).toContain('the app configuration token has expired');
     expect(JSON.stringify(result)).not.toContain('xoxe');
+  });
+
+  it('names the redirect URL that signing in on the web needs', async () => {
+    const web = { ...env, WEB_ENABLED: 'true' };
+    const callback = `https://${DOMAIN}/app/sign-in/slack/callback`;
+    const [without] = await checkSlackApp(
+      web,
+      DOMAIN,
+      exporting(manifestOn(DOMAIN)),
+    );
+    const [withIt] = await checkSlackApp(
+      web,
+      DOMAIN,
+      exporting({
+        ...manifestOn(DOMAIN),
+        oauth_config: { redirect_urls: [callback] },
+      }),
+    );
+
+    expect(without).toMatchObject({
+      status: 'fail',
+      detail: `A0APP doesn't list ${callback}, so nobody can sign in on the web`,
+      fix: `Bring it to the manifest: pnpm slack:app update --domain ${DOMAIN}`,
+    });
+    expect(withIt.status).toBe('ok');
   });
 
   it('skips without the app ID or the token', async () => {

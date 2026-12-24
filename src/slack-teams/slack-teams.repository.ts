@@ -61,6 +61,7 @@ export class SlackTeamsRepository extends BaseRepository<
           .selectFrom('slack_teams')
           .select((eb) => [
             'time_off_enabled',
+            'slack_id',
             eb
               .exists(
                 eb
@@ -76,6 +77,7 @@ export class SlackTeamsRepository extends BaseRepository<
 
     return {
       hasProjects: !!row.has_projects,
+      slackId: row.slack_id,
       timeOff: row.time_off_enabled,
     };
   }

@@ -43,6 +43,8 @@ interface IGetViewParams extends IBaseTabViewParams {
   setup: ISetupProgress | null;
   // What the workspace collects receipts for, null when nothing.
   receipts: IReceiptsHomeSummary | null;
+  // Where the web pages are, null while they are off.
+  webUrl: string | null;
 }
 
 // The setup checklist's blocks: `setup`, `setup_done`, `setup_<step>`.
@@ -101,6 +103,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
     pendingApprovals,
     setup,
     receipts,
+    webUrl,
     userRole,
   }: IGetViewParams) {
     const hasTime =
@@ -136,6 +139,16 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
                   text: { type: 'plain_text', text: '🌴 Request time off' },
                   action_id: HomeTabActionId.OpenVacationModal,
                 },
+              ],
+            } as AnyBlock,
+          ]
+        : []),
+      ...(webUrl
+        ? [
+            {
+              type: 'context',
+              elements: [
+                { type: 'mrkdwn', text: `🌐 <${webUrl}|Open on the web>` },
               ],
             } as AnyBlock,
           ]

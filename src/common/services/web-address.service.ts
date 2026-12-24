@@ -18,8 +18,9 @@ export class WebAddressService {
     ).origin;
   }
 
-  // Where a person of the workspace (its Slack ID) signs in.
-  public signInUrl(workspaceSlackId: string): string {
-    return `${this.origin}/app/sign-in?${new URLSearchParams({ team: workspaceSlackId }).toString()}`;
+  // Where people sign in, to the workspace with that Slack ID when it is
+  // known: Slack then doesn't ask which.
+  public signInUrl(workspaceSlackId?: string): string {
+    return `${this.origin}/app/sign-in${workspaceSlackId ? `?team=${workspaceSlackId}` : ''}`;
   }
 }

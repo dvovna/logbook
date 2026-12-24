@@ -1,4 +1,4 @@
-import { checkApp } from 'src/checkup/app.check';
+import { checkApp, checkWeb } from 'src/checkup/app.check';
 import {
   CHECK_GROUPS,
   CheckGroup,
@@ -57,7 +57,10 @@ export async function runCheckup(
               detail: 'DATABASE_URL is not set',
             },
           ]),
-    app: () => checkApp(domain, fetchImpl),
+    app: async () => [
+      ...(await checkApp(domain, fetchImpl)),
+      ...(await checkWeb(env, domain, fetchImpl)),
+    ],
     slack: () => checkSlackApp(env, domain, fetchImpl),
   };
   const results: ICheckResult[] = [];
