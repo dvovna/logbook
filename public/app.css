@@ -1128,8 +1128,16 @@ main details:not(.reject) > summary {
     text-align: left;
   }
 
-  .list--stacked tr > :nth-child(even),
-  .list--entries .number {
+  .list--stacked tr > :nth-child(even) {
+    text-align: right;
+  }
+
+  .list--entries tr > th:nth-child(even),
+  .list--people tr > td:nth-child(even) {
+    text-align: left;
+  }
+
+  .list--entries tr > .number {
     text-align: right;
   }
 
@@ -1171,7 +1179,6 @@ main details:not(.reject) > summary {
   .list--people .person + td {
     grid-column: 1 / -1;
     overflow-wrap: anywhere;
-    text-align: left;
   }
 }
 
