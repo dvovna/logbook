@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { readCookie } from '@common/utils/cookies';
-import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
+import { FrameService } from 'src/web/pages/frame.service';
 import TeamsService from '@modules/teams/services/teams.service';
 import { ROLE_DISPLAY_NAME } from 'src/labels/labels';
 import { WebAddressService } from '@common/services/web-address.service';
@@ -55,7 +55,7 @@ export class AccountController {
   public constructor(
     private readonly sessions: WebSessionsService,
     private readonly teamsService: TeamsService,
-    private readonly featuresService: WorkspaceFeaturesService,
+    private readonly frame: FrameService,
     private readonly googleAccounts: GoogleAccountsService,
     private readonly address: WebAddressService,
   ) {}
@@ -70,7 +70,7 @@ export class AccountController {
             slackTeamId: user.slack_team_id,
           })
         : null,
-      this.featuresService.read(user.slack_team_id),
+      this.frame.read(user),
       this.address.googleOn
         ? this.googleAccounts.domainsOf(user.slack_team_id)
         : [],
@@ -119,9 +119,7 @@ export class AccountController {
   @UseGuards(SameOriginGuard)
   public async disconnectGoogle(@Req() req: Request, @Res() res: Response) {
     const user = req.user!;
-    const { withoutSlack } = await this.featuresService.read(
-      user.slack_team_id,
-    );
+    const { withoutSlack } = await this.frame.read(user);
 
     if (withoutSlack) {
       throw new BadRequestException(

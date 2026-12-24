@@ -4,7 +4,7 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { RequestWorkflowService } from '@modules/request-workflows/services/request-workflow.service';
-import { decisionNotice } from '@modules/slack/approvals/utils/decision-notice';
+import { decisionNotice } from '@modules/request-workflows/utils/decision-notice';
 import { WorkflowStepStatus } from '@modules/request-workflows/types/request-workflow-step.interface';
 import { RequestWorkflowStepsService } from '@modules/request-workflows/services/request-workflow-steps.service';
 import { RejectStepModalView } from '@modules/slack/approvals/views/reject-step-modal.view';

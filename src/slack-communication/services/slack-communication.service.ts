@@ -4,7 +4,13 @@ import SlackApiClient, {
   IUploadFileParams,
   slackErrorOf,
 } from 'src/api-clients/third-party/slack-api.client';
-import AccessTokenService from '@modules/slack-communication/services/slack-access-token.service';
+import AccessTokenService, {
+  SlackNotConnectedError,
+} from '@modules/slack-communication/services/slack-access-token.service';
+import {
+  MAIL_CHANNEL,
+  MailDeliveryService,
+} from 'src/mail/mail-delivery.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { SlackMessagePayloadInterface } from '@modules/slack-communication/types/slack-message-payload.interface';
 import { WebAPICallResult } from '@slack/web-api';
@@ -18,6 +24,7 @@ export default class SlackCommunicationService {
   public constructor(
     private readonly slackApiClient: SlackApiClient,
     private readonly accessTokenService: AccessTokenService,
+    private readonly mailDelivery: MailDeliveryService,
   ) {}
 
   public async postEphemeral(
@@ -36,18 +43,32 @@ export default class SlackCommunicationService {
     );
   }
 
+  // To someone whose workspace goes on without Slack, by email.
   public async postMessage(
     channel: string,
     payload: SlackMessagePayloadInterface,
     teamId: string,
-  ) {
-    return this.withToken(teamId, (accessToken) =>
-      this.slackApiClient.postMessage({
-        channel,
-        accessToken,
-        ...payload,
-      }),
-    );
+  ): Promise<{ ok: boolean; channel?: string; ts?: string }> {
+    try {
+      return await this.withToken(teamId, (accessToken) =>
+        this.slackApiClient.postMessage({
+          channel,
+          accessToken,
+          ...payload,
+        }),
+      );
+    } catch (error) {
+      const delivered =
+        error instanceof SlackNotConnectedError
+          ? await this.mailDelivery.deliver(channel, payload, teamId)
+          : null;
+
+      if (!delivered) {
+        throw error;
+      }
+
+      return delivered;
+    }
   }
 
   public async updateMessage(
@@ -56,7 +77,12 @@ export default class SlackCommunicationService {
     payload: SlackMessagePayloadInterface,
     teamId: string,
   ) {
-    return this.withToken(teamId, (accessToken) =>
+    // An email stays as it was sent.
+    if (channel === MAIL_CHANNEL) {
+      return;
+    }
+
+    await this.withToken(teamId, (accessToken) =>
       this.slackApiClient.updateMessage({
         channel,
         ts,
@@ -67,6 +93,10 @@ export default class SlackCommunicationService {
   }
 
   public async deleteMessage(channel: string, ts: string, teamId: string) {
+    if (channel === MAIL_CHANNEL) {
+      return;
+    }
+
     await this.withToken(teamId, (accessToken) =>
       this.slackApiClient.deleteMessage({ channel, ts, accessToken }),
     );

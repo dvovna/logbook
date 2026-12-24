@@ -10,18 +10,17 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import UserRole from '@common/enums/user-role.enum';
-import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
+import { FrameService } from 'src/web/pages/frame.service';
 import TeamsService from '@modules/teams/services/teams.service';
 import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
+import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { NoticeName, noticeOf, withNotice } from 'src/web/pages/notices';
 import { peoplePage, personPage } from 'src/web/people/people.page';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { Pages } from 'src/web/web-controller.decorator';
 import { AdminGuard, SameOriginGuard } from 'src/web/web.guards';
-
-const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
 // Who may come in: what Slack told Logbook while it was connected, admins say
 // here once it isn't.
@@ -31,7 +30,7 @@ export class PeopleController {
     private readonly usersService: UsersService,
     private readonly teamsService: TeamsService,
     private readonly sessions: WebSessionsService,
-    private readonly featuresService: WorkspaceFeaturesService,
+    private readonly frame: FrameService,
   ) {}
 
   @Get()
@@ -41,7 +40,7 @@ export class PeopleController {
     const [people, teams, features] = await Promise.all([
       this.usersService.findMany({ slackTeamId, includeInactive: true }),
       this.teamsService.findMany({ slackTeamId }),
-      this.featuresService.read(slackTeamId),
+      this.frame.read(user),
     ]);
 
     return page({
@@ -71,7 +70,7 @@ export class PeopleController {
             slackTeamId: user.slack_team_id,
           })
         : null,
-      this.featuresService.read(user.slack_team_id),
+      this.frame.read(user),
     ]);
 
     return page({
@@ -154,7 +153,7 @@ export class PeopleController {
   }
 
   private async find(admin: IUserViewModel, id: string) {
-    const person = UUID.test(id)
+    const person = isUuid(id)
       ? await this.usersService.findOne({
           id,
           slackTeamId: admin.slack_team_id,

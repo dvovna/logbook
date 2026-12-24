@@ -8,7 +8,10 @@ import {
   TimeEntryNotificationsService,
 } from 'src/slack/tabs/approvals/services/time-entry-notifications.service';
 import { AbsenceDayCheckedEvent } from 'src/request-workflows/events/absence.events';
-import { TimeEntriesSubmittedEvent } from 'src/time-entries/events/time-entries.events';
+import {
+  TimeEntriesSubmittedEvent,
+  TimeEntryRejectedEvent,
+} from 'src/time-entries/events/time-entries.events';
 import { TimeEntriesService } from 'src/time-entries/services/time-entries.service';
 import { TimeEntryApprovalsService } from 'src/time-entries/services/time-entry-approvals.service';
 import { ITimeEntryViewModel } from 'src/time-entries/types/time-entry';
@@ -75,10 +78,13 @@ describe('TimeEntryNotificationsService', () => {
   });
 
   it("saves the owner's DM about a rejection in the caller's transaction", async () => {
-    await service.notifyRejected(
-      entryOf('e1', 'mia'),
-      { id: 'manager', slack_team_id: SLACK_TEAM_ID } as IUserViewModel,
-      'Wrong project',
+    await service.handleRejected(
+      new TimeEntryRejectedEvent(
+        entryOf('e1', 'mia'),
+        SLACK_TEAM_ID,
+        'manager',
+        'Wrong project',
+      ),
     );
 
     expect(jobs.enqueue).toHaveBeenCalledWith(NOTIFY_REJECTED_JOB, {

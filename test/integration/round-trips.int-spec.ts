@@ -14,7 +14,7 @@ import { LOG_TIME_OFF_ACTION_ID } from '@modules/slack/tabs/vacation-requests/co
 import { UsersService } from '@modules/users/services/users.service';
 import { TimeOffLoggingService } from 'src/time-off-logging/services/time-off-logging.service';
 import { TimeEntryStatus } from 'src/time-entries/enums/time-entry-status.enum';
-import { cellKey } from '@modules/slack/tabs/time-tracking/utils/timesheet-cell-key';
+import { cellKey } from 'src/time-entries/utils/timesheet-cell-key';
 import { createTestApp, ITestApp } from './support/test-app';
 import { TestWorkspace } from './support/test-workspace';
 import { navigate, openAppHomeTab, openModalFrom } from './support/app-home';

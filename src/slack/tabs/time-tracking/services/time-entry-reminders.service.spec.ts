@@ -19,7 +19,7 @@ const DUE = new Date('2026-06-15T09:05:00Z');
 describe('TimeEntryRemindersService', () => {
   let service: TimeEntryRemindersService;
   let slackTeamsService: {
-    findInstalledIds: jest.Mock;
+    findLivingIds: jest.Mock;
     claimReminderWeek: jest.Mock;
     claimReminderDay: jest.Mock;
   };
@@ -32,7 +32,7 @@ describe('TimeEntryRemindersService', () => {
     error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
     report = jest.spyOn(errorReporter, 'reportError').mockImplementation();
     slackTeamsService = {
-      findInstalledIds: jest.fn().mockResolvedValue(['w1']),
+      findLivingIds: jest.fn().mockResolvedValue(['w1']),
       claimReminderWeek: jest.fn().mockResolvedValue(true),
       // The day's reminder went out already, unless a test says otherwise.
       claimReminderDay: jest.fn().mockResolvedValue(false),
@@ -155,7 +155,7 @@ describe('TimeEntryRemindersService', () => {
 
   it('goes on with the other workspaces when one fails, and reports it', async () => {
     const timeout = new Error('canceling statement due to statement timeout');
-    slackTeamsService.findInstalledIds.mockResolvedValue(['w1', 'w2']);
+    slackTeamsService.findLivingIds.mockResolvedValue(['w1', 'w2']);
     timeEntriesService.findUserIdsWithOpenUpTo.mockImplementation(
       ({ slackTeamId }: { slackTeamId: string }) =>
         slackTeamId === 'w1'

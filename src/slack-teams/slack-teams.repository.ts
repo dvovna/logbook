@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { sql } from 'kysely';
+import { ExpressionBuilder, sql } from 'kysely';
 import { BaseRepository } from '@common/repositories/base.repository';
-import { SqlRow } from '@common/types/sql-database.types';
+import { SqlDatabase, SqlRow } from '@common/types/sql-database.types';
 import UserRole from '@common/enums/user-role.enum';
 import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
 import ISlackTeamViewModel from '@modules/slack-teams/types/slack-team.interface';
@@ -25,6 +25,14 @@ export interface ICreateWorkspaceRow {
   tokens: IStoredTokens;
   admin: { slackId: string; email: string; name: string };
 }
+
+// People go on working in it: in Slack, or on the web without it. (Not:
+// uninstalled, and waiting for its deletion.)
+const goesOn = (eb: ExpressionBuilder<SqlDatabase, 'slack_teams'>) =>
+  eb.or([
+    eb('uninstalled_at', 'is', null),
+    eb('keep_without_slack', '=', true),
+  ]);
 
 @Injectable()
 export class SlackTeamsRepository extends BaseRepository<
@@ -318,7 +326,7 @@ export class SlackTeamsRepository extends BaseRepository<
       this.db
         .selectFrom('slack_teams')
         .select(['id', 'approver_reminder_week', 'approver_reminder_day'])
-        .where('uninstalled_at', 'is', null)
+        .where(goesOn)
         .execute(),
     );
   }
@@ -360,7 +368,7 @@ export class SlackTeamsRepository extends BaseRepository<
         .updateTable('slack_teams')
         .set({ [column]: date })
         .where('id', '=', id)
-        .where('uninstalled_at', 'is', null)
+        .where(goesOn)
         .where((eb) => eb.or([eb(column, 'is', null), eb(column, '<', date)]))
         .returning('id')
         .execute(),
@@ -378,7 +386,7 @@ export class SlackTeamsRepository extends BaseRepository<
         this.db
           .selectFrom('slack_teams')
           .select('id')
-          .where('uninstalled_at', 'is', null)
+          .where(goesOn)
           .where((eb) =>
             eb.or([
               eb('absence_check_date', 'is', null),
@@ -401,7 +409,7 @@ export class SlackTeamsRepository extends BaseRepository<
           .updateTable('slack_teams')
           .set({ absence_check_date: date })
           .where('id', '=', id)
-          .where('uninstalled_at', 'is', null)
+          .where(goesOn)
           .where((eb) =>
             eb.or([
               eb('absence_check_date', 'is', null),

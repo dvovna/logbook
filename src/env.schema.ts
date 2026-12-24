@@ -52,6 +52,18 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
 
+  // Optional: whoever has a Google Workspace account may start a workspace
+  // without Slack on this server.
+  WEB_SIGN_UP: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.stringbool().default(false),
+  ),
+
+  // Optional: what the bot would tell people of a workspace without Slack goes
+  // by email, e.g. smtps://user:password@smtp.example.com, from this address.
+  SMTP_URL: z.string().optional(),
+  MAIL_FROM: z.string().optional(),
+
   // Encrypts the bot tokens stored in slack_teams: 32 random bytes, base64
   // (`openssl rand -base64 32`). Losing it means reinstalling the app in
   // every workspace.

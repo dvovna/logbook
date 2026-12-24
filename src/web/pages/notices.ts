@@ -6,6 +6,16 @@ const NOTICES = {
     'Removing Logbook from Slack now keeps everything. Every admin gets a message about it.',
   'deletes-data':
     'Removing Logbook from Slack now deletes the data after a while. Every admin gets a message about it.',
+  requested:
+    'Your request is sent. You hear of the decision; it shows here too.',
+  canceled: 'Your request is canceled.',
+  'week-saved': 'Your week is saved.',
+  'week-submitted': 'Your week is saved and sent for approval.',
+  approved: 'Approved.',
+  rejected: 'Rejected. They get a message about it.',
+  'decided-already':
+    'Someone else decided it first, or it was changed or canceled meanwhile.',
+  'decided-later': 'Not decided yet: it is tried again in a few minutes.',
   disconnected: 'Slack is disconnected. Everything stays here.',
   deactivated: 'Deactivated. They are signed out everywhere.',
   activated: 'Active again.',

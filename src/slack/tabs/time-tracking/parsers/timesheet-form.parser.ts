@@ -10,13 +10,13 @@ import {
   IViewParseResult,
 } from '@modules/slack/common/types/form-parser.types';
 import { TimesheetFormActionId } from '@modules/slack/tabs/time-tracking/enums/timesheet-form-action-id.enum';
-import { hoursSchema } from '@modules/slack/tabs/time-tracking/parsers/user-time-entry-modal-view-values.parser';
+import { parseCellHours } from 'src/time-entries/utils/hours';
 import {
   COMMENT_BLOCK_ID,
   SUBMIT_WEEK_BLOCK_ID,
 } from '@modules/slack/tabs/time-tracking/views/timesheet-form-modal.view';
 import { MAX_TIME_ENTRY_DESCRIPTION_LENGTH } from '@common/constants/text-limits';
-import { parseCellKey } from '@modules/slack/tabs/time-tracking/utils/timesheet-cell-key';
+import { parseCellKey } from 'src/time-entries/utils/timesheet-cell-key';
 import { ITimesheetCellChange } from 'src/time-entries/types/timesheet.types';
 
 export interface ITimesheetFormData {
@@ -29,24 +29,6 @@ export interface ITimesheetFormData {
   // The day form's comment; undefined when empty or not in the form.
   comment?: string;
 }
-
-// A cell's hours as minutes. Empty or 0 is no time (null); anything else
-// takes Log Time's rules and messages.
-export const parseCellHours = (
-  value: string | null | undefined,
-): { minutes: number | null } | { error: string } => {
-  const hours = (value ?? '').trim().replace(',', '.');
-
-  if (!hours || Number(hours) === 0) {
-    return { minutes: null };
-  }
-
-  const parsed = hoursSchema.safeParse(value);
-
-  return parsed.success
-    ? { minutes: Math.round(parsed.data * 60) }
-    : { error: parsed.error.issues[0].message };
-};
 
 const inputBlocks = (view: ISlackView) =>
   (view.blocks ?? []).filter(

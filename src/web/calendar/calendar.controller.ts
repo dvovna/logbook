@@ -1,6 +1,6 @@
 import { Get, Query, Req, Res } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
+import { FrameService } from 'src/web/pages/frame.service';
 import { calendarPage } from 'src/web/calendar/calendar.page';
 import { CalendarService } from 'src/web/calendar/calendar.service';
 import { page, WEB_PAGES, WebPage } from 'src/web/pages/layout';
@@ -10,15 +10,13 @@ import { Pages } from 'src/web/web-controller.decorator';
 export class CalendarController {
   public constructor(
     private readonly calendarService: CalendarService,
-    private readonly featuresService: WorkspaceFeaturesService,
+    private readonly frame: FrameService,
   ) {}
 
   // Where the web begins: a workspace that only logs hours has no calendar.
   @Get()
   public async home(@Req() req: Request, @Res() res: Response) {
-    const { timeOff } = await this.featuresService.read(
-      req.user!.slack_team_id,
-    );
+    const { timeOff } = await this.frame.read(req.user!);
 
     res.redirect(
       303,
@@ -34,7 +32,7 @@ export class CalendarController {
     @Res() res: Response,
   ) {
     const user = req.user!;
-    const features = await this.featuresService.read(user.slack_team_id);
+    const features = await this.frame.read(user);
 
     if (!features.timeOff) {
       return res.redirect(303, '/app');

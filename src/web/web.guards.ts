@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { MANAGER_ROLES } from '@common/constants/role-groups';
 import UserRole from '@common/enums/user-role.enum';
 import { WebAddressService } from '@common/services/web-address.service';
 
@@ -55,6 +56,21 @@ export class SameOriginGuard implements CanActivate {
 
     if (headers.origin !== this.address.origin) {
       throw new ForbiddenException('This form came from another site.');
+    }
+
+    return true;
+  }
+}
+
+// Whom requests and time can wait for; what each may decide is checked with
+// the decision.
+@Injectable()
+export class ApproverGuard implements CanActivate {
+  public canActivate(context: ExecutionContext): boolean {
+    const { user } = context.switchToHttp().getRequest<Request>();
+
+    if (!user || !MANAGER_ROLES.includes(user.role)) {
+      throw new ForbiddenException('Only approvers may open this page.');
     }
 
     return true;

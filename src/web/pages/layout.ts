@@ -1,4 +1,6 @@
 import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
+import { MANAGER_ROLES } from '@common/constants/role-groups';
+import { IFrame } from 'src/web/pages/frame.service';
 import { showsTime } from '@modules/slack-teams/workspace-features.service';
 import UserRole from '@common/enums/user-role.enum';
 import { IUserViewModel } from '@modules/users/types/user.interface';
@@ -9,6 +11,7 @@ export enum WebPage {
   Calendar = 'calendar',
   TimeOff = 'time-off',
   MyTime = 'my-time',
+  Approvals = 'approvals',
   Export = 'export',
   People = 'people',
   Settings = 'settings',
@@ -36,6 +39,11 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
     title: 'My time',
     path: '/app/my-time',
     shown: (_user, features) => showsTime(features),
+  },
+  [WebPage.Approvals]: {
+    title: 'Approvals',
+    path: '/app/approvals',
+    shown: ({ role }) => MANAGER_ROLES.includes(role),
   },
   [WebPage.Export]: {
     title: 'Export',
@@ -86,7 +94,7 @@ export const page = ({
 }: {
   title: string;
   user: IUserViewModel;
-  features: IWorkspaceFeatures;
+  features: IFrame;
   current: WebPage;
   // What was just done, after a form.
   notice?: string | null;
@@ -108,7 +116,11 @@ export const page = ({
                       <a
                         href="${WEB_PAGES[id].path}"
                         ${id === current && html`aria-current="page"`}
-                        >${WEB_PAGES[id].title}</a
+                        >${WEB_PAGES[id].title}${
+                          id === WebPage.Approvals &&
+                          features.waiting > 0 &&
+                          html` <span class="count">${features.waiting}</span>`
+                        }</a
                       >
                     </li>`,
                 )}

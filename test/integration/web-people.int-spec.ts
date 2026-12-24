@@ -49,7 +49,9 @@ describe('People on the web', () => {
     expect((await now(bob)).is_active).toBe(false);
     expect(await isIn()).toBe(false);
 
-    await act(bob, 'activate');
+    const back = await act(bob, 'activate');
+
+    expect([back.status, back.text]).toEqual([303, expect.any(String)]);
     expect((await now(bob)).is_active).toBe(true);
     expect(await isIn()).toBe(false);
   });

@@ -13,7 +13,7 @@ import { Request, Response } from 'express';
 import { ConcurrencyLimit } from '@common/utils/concurrency-limit';
 import { getDateOnly } from '@common/utils/date.utils';
 import { ZipSink } from '@common/utils/zip-archive';
-import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
+import { FrameService } from 'src/web/pages/frame.service';
 import { ReceiptFilesExportService } from 'src/workspace-export/services/receipt-files-export.service';
 import { WorkspaceExportService } from 'src/workspace-export/services/workspace-export.service';
 import { sendZip } from 'src/web/export/download';
@@ -31,7 +31,7 @@ export class ExportController {
   public constructor(
     private readonly exportService: WorkspaceExportService,
     private readonly receiptFiles: ReceiptFilesExportService,
-    private readonly featuresService: WorkspaceFeaturesService,
+    private readonly frame: FrameService,
   ) {}
 
   @Get()
@@ -41,7 +41,7 @@ export class ExportController {
   ): Promise<string> {
     const user = req.user!;
     const [features, parts] = await Promise.all([
-      this.featuresService.read(user.slack_team_id),
+      this.frame.read(user),
       receipts === 'yes' ? this.receiptFiles.plan(user.slack_team_id) : null,
     ]);
 

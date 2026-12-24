@@ -12,3 +12,15 @@ export class TimeEntriesSubmittedEvent {
     public readonly submittedById: string,
   ) {}
 }
+
+export const TIME_ENTRY_REJECTED = 'time_entries.rejected';
+
+// Published in the rejection's transaction.
+export class TimeEntryRejectedEvent {
+  public constructor(
+    public readonly entry: ITimeEntryViewModel,
+    public readonly slackTeamId: string,
+    public readonly reviewerId: string,
+    public readonly reason?: string,
+  ) {}
+}

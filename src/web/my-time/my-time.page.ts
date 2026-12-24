@@ -117,6 +117,9 @@ export const myTimePage = ({
 
   return html`<p class="lead">Week of ${weekLabel(week.weekStart)}</p>
     <div class="actions">
+      <a class="button" href="/app/my-time/edit?week=${week.weekStart}"
+        >Fill in the week</a
+      >
       <a
         class="button button--quiet"
         href="/app/my-time?week=${shiftWeek(week.weekStart, -1)}"
@@ -150,8 +153,6 @@ export const myTimePage = ({
                 </tbody>
               </table>
             </div>`
-        : html`<p class="block">
-            No time logged this week. Log it with /log in Slack.
-          </p>`
+        : html`<p class="block">No time logged this week.</p>`
     }`;
 };

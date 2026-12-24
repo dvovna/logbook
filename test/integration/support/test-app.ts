@@ -16,6 +16,8 @@ import {
 } from '@common/jobs/jobs.service';
 import { FakeSlackApiClient } from './fake-slack-api.client';
 import { FakeNagerDateClient } from './fake-nager-date.client';
+import { MailService } from 'src/mail/mail.service';
+import { FakeMailService } from './fake-mail.service';
 import { FakeGoogleOauthClient } from './fake-google-oauth.client';
 import { GoogleOauthClient } from 'src/api-clients/third-party/google-oauth.client';
 import { NagerDateClient } from 'src/holidays/clients/nager-date.client';
@@ -32,6 +34,8 @@ export interface ITestApp {
   nager: FakeNagerDateClient;
   // Answers sign-ins in Google's place.
   google: FakeGoogleOauthClient;
+  // Email of workspaces without Slack; `mail.enabled` turns it on.
+  mail: FakeMailService;
   // Sends signed Slack requests to the app.
   slack: SlackTestClient;
   // The app's pool, outside any transaction of the app.
@@ -61,6 +65,7 @@ export const createTestApp = async ({
   const sqlLog = createSqlLog();
   const nager = new FakeNagerDateClient();
   const google = new FakeGoogleOauthClient();
+  const mail = new FakeMailService();
   // Each app has its own job tables: test files run in parallel, and other
   // checkouts may run their tests against the same database.
   const jobsSchema = `pgboss_test_${randomUUID().slice(0, 8)}`;
@@ -68,6 +73,8 @@ export const createTestApp = async ({
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(SlackApiClient)
     .useValue(slackApi)
+    .overrideProvider(MailService)
+    .useValue(mail)
     .overrideProvider(GoogleOauthClient)
     .useValue(google)
     .overrideProvider(NagerDateClient)
@@ -103,6 +110,7 @@ export const createTestApp = async ({
     slackApi,
     nager,
     google,
+    mail,
     slack: new SlackTestClient(app.getHttpServer()),
     db,
     sql: sqlLog,

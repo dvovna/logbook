@@ -1,4 +1,4 @@
-import { decisionNotice } from 'src/slack/approvals/utils/decision-notice';
+import { decisionNotice } from '@modules/request-workflows/utils/decision-notice';
 import {
   IRequestWorkflowStepViewModel,
   WorkflowStepStatus,

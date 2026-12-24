@@ -5,7 +5,7 @@ import EnvironmentVariable from '@common/enums/environment-variable.enum';
 import { WebAddressService } from '@common/services/web-address.service';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { FORGOTTEN_AFTER_DAYS } from '@modules/slack-teams/workspace-retention.service';
-import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
+import { FrameService } from 'src/web/pages/frame.service';
 import { UsersService } from '@modules/users/services/users.service';
 import { GoogleAccountsService } from 'src/accounts/google-accounts.service';
 import { LeavingSlackService } from 'src/accounts/leaving-slack.service';
@@ -34,7 +34,7 @@ export class SettingsController {
     private readonly googleAccounts: GoogleAccountsService,
     private readonly slackTeamsService: SlackTeamsService,
     private readonly usersService: UsersService,
-    private readonly featuresService: WorkspaceFeaturesService,
+    private readonly frame: FrameService,
     private readonly address: WebAddressService,
     private readonly config: ConfigService,
   ) {}
@@ -47,7 +47,7 @@ export class SettingsController {
     const user = req.user!;
     const slackTeamId = user.slack_team_id;
     const [features, workspace, domains, people] = await Promise.all([
-      this.featuresService.read(slackTeamId),
+      this.frame.read(user),
       this.slackTeamsService.findOneWithValidation({ id: slackTeamId }),
       this.googleAccounts.domainsOf(slackTeamId),
       this.usersService.findMany({ slackTeamId }),

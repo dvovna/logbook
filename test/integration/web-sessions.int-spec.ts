@@ -59,14 +59,18 @@ describe('Web sessions', () => {
     expect(await sessions().find(token)).toBeNull();
   });
 
+  // Years ago: the sweep takes every workspace's, and the other tests' would
+  // be over by a later day of theirs.
   it('is deleted once it expired, in a workspace nobody signs in to', async () => {
+    travelTo('2020-06-17');
+
     const token = await signIn();
 
-    travelTo('2026-06-20');
+    travelTo('2020-06-20');
     await sessions().deleteExpired();
     expect(await sessions().find(token)).not.toBeNull();
 
-    travelTo('2026-06-25');
+    travelTo('2020-06-25');
     await sessions().deleteExpired();
     expect(await workspace.rows('web_sessions')).toEqual([]);
   });

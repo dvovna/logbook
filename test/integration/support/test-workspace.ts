@@ -280,6 +280,16 @@ export class TestWorkspace implements ISlackWorkspace {
       .execute();
   }
 
+  // Logbook is no longer in Slack, and the workspace goes on on the web.
+  public async leaveSlack() {
+    await this.keepWithoutSlack();
+    await this.db
+      .updateTable('slack_teams')
+      .set({ uninstalled_at: new Date().toISOString(), slack_token: null })
+      .where('id', '=', this.id)
+      .execute();
+  }
+
   public async destroy() {
     // One that keeps its data can't be deleted just so.
     await this.keepWithoutSlack(false);

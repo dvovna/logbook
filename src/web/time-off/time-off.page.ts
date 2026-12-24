@@ -9,6 +9,7 @@ import {
   VACATION_TYPE_LABELS,
   vacationTypeLabel,
 } from 'src/labels/labels';
+import { isCancelable } from '@modules/vacation-requests/utils/request-cancel.utils';
 import { html } from 'src/web/pages/html';
 import { status } from 'src/web/pages/status';
 
@@ -106,6 +107,17 @@ const requestRow = (request: IVacationRequestViewModel) =>
         VACATION_STATUS_LABELS[request.status],
         request.rejection_reason,
       )}
+      ${
+        isCancelable(request) &&
+        html`<form method="post" action="/app/time-off/${request.id}/cancel">
+          <button
+            class="link"
+            aria-label="Cancel ${formatDateRange(request.start_date, request.end_date)}"
+          >
+            Cancel
+          </button>
+        </form>`
+      }
     </td>
   </tr>`;
 
@@ -116,9 +128,7 @@ const requestsTable = ({
   pageSize,
 }: ISearchResult<IVacationRequestViewModel>) => {
   if (!totalCount) {
-    return html`<p>
-      You have no requests yet. Request time off from Logbook's Home in Slack.
-    </p>`;
+    return html`<p>You have no requests yet.</p>`;
   }
 
   const more = page * pageSize < totalCount;
@@ -172,5 +182,8 @@ export const timeOffPage = (
   requests: ISearchResult<IVacationRequestViewModel>,
 ) =>
   html`${balance(usage)}
+    <p>
+      <a class="button" href="/app/time-off/request">Request time off</a>
+    </p>
     <h2>Requests</h2>
     ${requestsTable(requests)}`;

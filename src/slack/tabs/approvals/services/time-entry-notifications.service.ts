@@ -5,7 +5,9 @@ import { personLabel } from 'src/labels/labels';
 import { TimeEntryApprovalsService } from 'src/time-entries/services/time-entry-approvals.service';
 import {
   TIME_ENTRIES_SUBMITTED,
+  TIME_ENTRY_REJECTED,
   TimeEntriesSubmittedEvent,
+  TimeEntryRejectedEvent,
 } from 'src/time-entries/events/time-entries.events';
 import {
   ABSENCE_DAY_CHECKED,
@@ -140,19 +142,18 @@ export class TimeEntryNotificationsService implements OnModuleInit {
     );
   }
 
-  // Tells the owner which entry was rejected, by whom and why, and where to
-  // fix it: My time shows a week, so the message names the entry's.
-  // A job: when Slack fails the message is retried, not lost. Call it in the
-  // transaction that rejects the entry, which saves the job.
-  public notifyRejected(
-    entry: ITimeEntryViewModel,
-    reviewer: IUserViewModel,
-    reason?: string,
-  ) {
-    return this.jobs.enqueue<INotifyRejectedJob>(NOTIFY_REJECTED_JOB, {
+  // Runs in the transaction of the rejection (emitAsync).
+  @OnEvent(TIME_ENTRY_REJECTED, { suppressErrors: false })
+  public async handleRejected({
+    entry,
+    slackTeamId,
+    reviewerId,
+    reason,
+  }: TimeEntryRejectedEvent) {
+    await this.jobs.enqueue<INotifyRejectedJob>(NOTIFY_REJECTED_JOB, {
       timeEntryId: entry.id,
-      slackTeamId: reviewer.slack_team_id,
-      reviewerId: reviewer.id,
+      slackTeamId,
+      reviewerId,
       ...(reason ? { reason } : {}),
     });
   }

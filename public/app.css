@@ -590,3 +590,96 @@ textarea {
 .button--danger:hover {
   background: #8c3722;
 }
+
+.error {
+  color: var(--accent);
+}
+
+p.error {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+}
+
+.link {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--accent);
+}
+
+.count {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+.cards {
+  max-width: 44rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--rule-strong);
+}
+
+.cards h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.cards p {
+  margin: 0.25rem 0 0;
+}
+
+.cards .actions {
+  align-items: flex-start;
+  margin-top: 0.75rem;
+}
+
+.quote {
+  color: var(--ink-soft);
+}
+
+.quote::before {
+  content: '“';
+}
+
+.quote::after {
+  content: '”';
+}
+
+.reject summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.reject form {
+  min-width: min(20rem, 80vw);
+  margin-top: 0.5rem;
+}
+
+.week-form td {
+  min-width: 6.25rem;
+  white-space: normal;
+}
+
+.week-form input[type='text'] {
+  text-align: right;
+}

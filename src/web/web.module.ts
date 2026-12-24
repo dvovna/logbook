@@ -19,6 +19,10 @@ import { PeopleController } from 'src/web/people/people.controller';
 import { SettingsController } from 'src/web/settings/settings.controller';
 import { GoogleSignInService } from 'src/web/sign-in/google-sign-in.service';
 import { GoogleController } from 'src/web/sign-in/google.controller';
+import { RequestWorkflowsModule } from '@modules/request-workflows/request-workflows.module';
+import { TimeOffLoggingModule } from 'src/time-off-logging/time-off-logging.module';
+import { ApprovalsController } from 'src/web/approvals/approvals.controller';
+import { FrameService } from 'src/web/pages/frame.service';
 import { WebSessionsRepository } from 'src/web/sessions/web-sessions.repository';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { SignInController } from 'src/web/sign-in/sign-in.controller';
@@ -36,6 +40,8 @@ import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
     UsersModule,
     VacationRequestsModule,
     TimeEntriesModule,
+    TimeOffLoggingModule,
+    RequestWorkflowsModule,
     WorkspaceExportModule,
   ],
   controllers: [
@@ -47,11 +53,13 @@ import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
     CalendarController,
     TimeOffController,
     MyTimeController,
+    ApprovalsController,
     ExportController,
     // Last: it takes every address the others leave.
     WebNotFoundController,
   ],
   providers: [
+    FrameService,
     WebSessionsRepository,
     WebSessionsService,
     SlackSignInService,

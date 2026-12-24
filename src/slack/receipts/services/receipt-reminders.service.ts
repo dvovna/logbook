@@ -104,7 +104,7 @@ export class ReceiptRemindersService implements OnModuleInit, OnModuleDestroy {
   public async remindAll(now = new Date()): Promise<number> {
     let saved = 0;
 
-    for (const slackTeamId of await this.slackTeamsService.findInstalledIds()) {
+    for (const slackTeamId of await this.slackTeamsService.findLivingIds()) {
       // One workspace failing leaves its reminder unclaimed for the next
       // tick, and the others still get theirs.
       try {
@@ -243,7 +243,9 @@ export class ReceiptRemindersService implements OnModuleInit, OnModuleDestroy {
       this.reimbursements.findById(reimbursementId, slackTeamId),
     ]);
 
-    return team && !team.uninstalled_at && reimbursement?.archivedAt === null
+    return team &&
+      (!team.uninstalled_at || team.keep_without_slack) &&
+      reimbursement?.archivedAt === null
       ? reimbursement
       : null;
   }
