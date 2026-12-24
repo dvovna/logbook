@@ -15,6 +15,8 @@ What your company puts into Logbook is yours. An admin can export all of it at a
 
 Logbook sends you `logbook-export-<date>.zip` in your conversation with it. Receipt files follow in ZIPs of about 20 MB each. One export runs at a time for each admin.
 
+If your server has Logbook [on the web](/logbook/docs/everyone/on-the-web/), open **Export** there and click **Download everything**. The file goes straight to your computer, whatever its size. **Prepare receipt files** lists the ZIPs of receipts to download one after another.
+
 Only admins see the button: the export holds rates, receipts and everyone's time off. Keep the files somewhere safe.
 
 ## What is in it
@@ -39,7 +41,7 @@ Left out: deleted time entries, receipts that never got their details, receipt f
 
 The export is for reading and keeping. Logbook can't load it back.
 
-If the spreadsheets themselves are too big for Slack (years of time of hundreds of people), Logbook tells you so. Ask whoever runs your Logbook server for the export.
+If the spreadsheets themselves are too big for Slack (years of time of hundreds of people), Logbook tells you so. Download it on the web, or ask whoever runs your Logbook server for it.
 
 If there are more receipt files than Logbook can send in Slack (about 1 GB), only the spreadsheets come. Download the files by month from **Receipts**, or ask whoever runs your Logbook server for the full export.
 

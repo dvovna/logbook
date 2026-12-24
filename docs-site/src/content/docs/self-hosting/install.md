@@ -125,6 +125,16 @@ What happens next:
 
 Installing again later (for example after an update adds scopes) only replaces the bot token: data and roles stay as they are.
 
+## Turn on the web
+
+People can also see their time off, their hours and who is away [in a browser](/logbook/docs/everyone/on-the-web/). It is off until you turn it on:
+
+1. The Slack app needs the redirect URL `https://<your-domain>/app/sign-in/slack/callback`. A new app made from the manifest has it. For an older one, run `pnpm slack:app update --domain <your-domain>`, or add it under "OAuth & Permissions" → "Redirect URLs". It adds no scope.
+2. Set `WEB_ENABLED=true` and restart Logbook.
+3. Run `pnpm checkup`: "Logbook on the web" should pass.
+
+The pages are public addresses, but show nothing without signing in with Slack, and each person only what their role sees in Slack.
+
 ## An app created from an older manifest
 
 `files:write` came after the first installs: Logbook sends files with it (the CSV exports, a receipt's file and a month's receipts). If your Slack app was created from an older manifest:

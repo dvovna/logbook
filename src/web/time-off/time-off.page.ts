@@ -64,8 +64,13 @@ const balance = ({
         a balance.
       </p>`
     }
-    <div class="scroll" tabindex="0" role="region" aria-label="Balance">
-      <table class="list list--balance">
+    <div
+      class="scroll scroll--narrow"
+      tabindex="0"
+      role="region"
+      aria-label="Balance"
+    >
+      <table class="list">
         <thead>
           <tr>
             <td></td>
@@ -89,7 +94,7 @@ const balance = ({
 
 const requestRow = (request: IVacationRequestViewModel) =>
   html`<tr>
-    <th scope="row">
+    <th scope="row" class="when">
       ${formatDateRange(request.start_date, request.end_date)}
     </th>
     <td>${vacationTypeLabel(request.type)}</td>

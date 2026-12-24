@@ -4,6 +4,10 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### On the web
+- People can see who is away, their time off and their hours in a browser, signed in with Slack: **🌐 Open on the web** on Home. Teammates see each other only as "Away". An admin can download the full export there, whatever its size.
+- Off by default. Update step: one database migration (`20261225100000_web_sessions`). To turn the web on, bring the Slack app to the manifest (`pnpm slack:app update`, a redirect URL, no new scope) and set `WEB_ENABLED=true`.
+
 ### Take your data with you
 - An admin can export everything in the workspace: **📦 Export everything** on People sends a ZIP of spreadsheets (people, teams, time off, time entries, billing, receipts) and, if asked for, the receipt files.
 - Whoever runs the server can make the same export without Slack, also for a workspace that has uninstalled the app and isn't deleted yet: `pnpm export:workspace --team <T…> --out <folder>`, or `node dist/export.js` in the Docker image.

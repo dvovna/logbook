@@ -277,6 +277,17 @@ Domain module `receipts` (`src/receipts`); Slack: `src/slack/receipts` (the bot'
 - Retention (`ReceiptRetentionService`, hourly, the first 15 minutes after the start): drafts older than 30 days (`DRAFT_LIFETIME_DAYS`) go with their files; the file of a decided receipt goes `RECEIPT_FILE_RETENTION_DAYS` after the decision (`file_deleted_at` is set, the receipt stays); the file of a receipt waiting for a decision stays. A workspace that fails is reported and doesn't stop the others.
 - The files are in the database, so it and its backups grow by what people send: a phone photo is 1 to 4 MB, so 400 people with a receipt a month are about 10 GB a year, and with 20 lunch receipts a month about 190 GB a year, which is more than Postgres should hold (`ReceiptFileStore` is where another store would go).
 
+### The web
+
+`src/web` is a second UI beside `src/slack`: server-rendered pages under `/app` with no JavaScript, on with `WEB_ENABLED`. It only shows; its forms are signing out and the export's downloads. It imports nothing from `src/slack`, and nothing but `AppModule` imports it (lint zones); what both use is in `src/labels` or the domain modules.
+- Controllers use `@Pages(path, ...guards)` (signed in, the person in `req.user`) or `@PublicPages(path)`. Extra guards of a class go in `@Pages`, not in a `@UseGuards` of its own, which would run before the session is read. A form also takes `SameOriginGuard`. A new page gets an entry in `WEB_PAGES` (`pages/layout.ts`), from which the navigation is built.
+- Pages are written with `html` (`pages/html.ts`), which escapes every value; the look is `public/app.css`. `WebEnabledGuard` sets the headers, a content security policy without scripts among them. Errors are pages (`WebExceptionsFilter`), logged by the global filter.
+- Sign in with Slack is OpenID Connect (`SlackSignInService`), a flow apart from the install: `state` and `nonce` in a cookie for one try, then the workspace and user IDs find the person. An unknown, an inactive person and an uninstalled workspace get the same answer.
+- `WebSessionsService`: 7 days from the sign-in, the token in the cookie `__Host-logbook`, its hash in `web_sessions`. Every request reads the person as they are now.
+- `CalendarService` leaves out what the viewer may not know (a teammate's type of leave, pending requests, sick leave), so no page can show it. IDs and dates in an address only narrow what the role allows; nonsense is ignored.
+- Export downloads write to the response as the ZIP is made (`sendZip`), one at a time in the process; one that fails or stalls is cut off.
+- Tests sign in through the real flow with `signedIn` (`test/integration/support/web-client.ts`), which answers as Slack through `t.slackApi.addSignIn`.
+
 ### Full export
 
 `src/workspace-export` writes everything a company put into Logbook as a ZIP of CSVs with a README; it knows no Slack and checks no role (its callers do).

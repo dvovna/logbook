@@ -47,6 +47,8 @@ interface IGetViewParams extends IBaseTabViewParams {
   webUrl: string | null;
 }
 
+export const WEB_LINK_BLOCK_ID = 'web_link';
+
 // The setup checklist's blocks: `setup`, `setup_done`, `setup_<step>`.
 export const SETUP_BLOCK_ID = 'setup';
 
@@ -147,6 +149,7 @@ export class HomeTabView extends BaseTabView<IGetViewParams, never> {
         ? [
             {
               type: 'context',
+              block_id: WEB_LINK_BLOCK_ID,
               elements: [
                 { type: 'mrkdwn', text: `🌐 <${webUrl}|Open on the web>` },
               ],

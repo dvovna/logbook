@@ -81,7 +81,7 @@ const entryRow = (
   billed: boolean,
 ) =>
   html`<tr>
-    <td>${formatDay(entry.work_date)}</td>
+    <td class="when">${formatDay(entry.work_date)}</td>
     <th scope="row">
       ${projectName}
       ${entry.description && html`<small>${entry.description}</small>`}

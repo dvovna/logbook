@@ -62,9 +62,10 @@
     <ul>
       <li>Server logs of each request to the app (time, path, status, Slack IDs in it), without cookies, signatures or OAuth codes.</li>
       <li>Error reports (the error and where in the code it happened), without request data or personal details.</li>
+      <li>Web sign-ins: when, and a fingerprint (hash) of the browser's sign-in key, for 7 days.</li>
       <li>Delivery records of Slack events (their ID), deleted after an hour.</li>
     </ul>
-    <p>We use no analytics or advertising trackers. The only cookie is one that keeps the security state of an install for a few minutes.</p>
+    <p>We use no analytics or advertising trackers. The only cookies are one that keeps the security state of an install or a sign-in for a few minutes and, if you sign in on the web, one that keeps you signed in for 7 days.</p>
 
     <h2>Why we use it</h2>
     <ul>

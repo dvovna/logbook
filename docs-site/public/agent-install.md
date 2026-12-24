@@ -164,7 +164,11 @@ If it didn't work, read the logs (`fly logs`, `docker logs logbook`) for what re
 - `GET /api/slack/install` and nothing after it: Slack stopped on its own page. The events URL is not verified (point 1), or the browser is signed in to another workspace.
 - The browser ended on "Logbook was not installed": the page says why. An expired link was opened more than 10 minutes ago, or in another browser: they click **Try again**. "This Logbook server does not accept installs from your Slack workspace": `ALLOWED_SLACK_TEAM_IDS` in `.env` leaves this workspace out. "Slack or Logbook couldn't finish the install": the logs have an `OAuth error` line with the reason.
 
-## 8. Tell the person what you did
+## 8. The web, if the person wants it
+
+Logbook can also show people their time off, their hours and who is away in a browser. Ask whether they want it; it is off otherwise. If yes: set `WEB_ENABLED=true` where the other variables are, restart, and run `pnpm checkup app`: "Logbook on the web" should pass. The Slack app made from the manifest already has the redirect URL.
+
+## 9. Tell the person what you did
 
 Finish with a short report, without any secret in it:
 

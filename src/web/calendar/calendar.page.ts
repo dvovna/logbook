@@ -70,8 +70,10 @@ const absenceCell = (
 
   return html`<td colspan="${length}">
     <span class="bar${pending && ' bar--pending'}" title="${name}: ${what}"
-      ><span aria-hidden="true">${label}</span
-      ><span class="unseen">${what}</span></span
+      >${length > 1 && html`<span class="label" aria-hidden="true">${label}</span>`}<span
+        class="unseen"
+        >${what}</span
+      ></span
     >
   </td>`;
 };
@@ -109,7 +111,9 @@ const teamTable = ({ name, people, holidays }: ICalendarTeam, days: string[]) =>
                   scope="col"
                   class="${dayClass(day, i, holidays.includes(day))}"
                 >
-                  <span aria-hidden="true">${weekdayOf(day)[0]}</span>
+                  <span class="letter" aria-hidden="true"
+                    >${weekdayOf(day)[0]}</span
+                  >
                   ${Number(day.slice(8))}<span class="unseen"
                     >${holidays.includes(day) && ', Holiday'}${
                       day === todayIso() && ', today'

@@ -6,6 +6,7 @@ import { ILeaveBalance } from '@modules/vacation-requests/types/leave-balance.in
 import { toStoredBalance } from '@modules/vacation-requests/utils/leave-balance.utils';
 import { sectionTexts, modalError } from './support/tab-readers';
 import { UsersTabViewActionId } from '@modules/slack/tabs/users/enums/users-tab-view-action-id.enum';
+import { WEB_LINK_BLOCK_ID } from '@modules/slack/tabs/home/views/home-tab.view';
 import { createTestApp, ITestApp } from './support/test-app';
 import { TestWorkspace } from './support/test-workspace';
 import {
@@ -233,7 +234,10 @@ describe('A balance from a file', () => {
 
     const contextTexts = (view: { blocks?: unknown[] }) =>
       (view.blocks as { type: string; elements: { text: string }[] }[])
-        .filter((block) => block.type === 'context')
+        .filter(
+          (block) =>
+            block.type === 'context' && block.block_id !== WEB_LINK_BLOCK_ID,
+        )
         .flatMap((block) => block.elements.map(({ text }) => text));
 
     const addFullBalance = () =>

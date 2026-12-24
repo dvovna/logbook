@@ -100,11 +100,11 @@ a:hover {
 
 .side ul {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   margin: 0.5rem -0.5rem 0;
   padding: 0 0 0.5rem;
   list-style: none;
-  overflow-x: auto;
 }
 
 .side nav a {
@@ -154,6 +154,7 @@ main {
 
   .side ul {
     flex-direction: column;
+    flex-wrap: nowrap;
     margin: 1.25rem 0 0;
   }
 
@@ -264,9 +265,11 @@ select {
   font: inherit;
 }
 
-/* Tables: a wide one scrolls in its own box. */
+/* Tables: a wide one scrolls in its own box, which has to hold the unseen
+   text in it too (absolute), or the page grows as wide as the table. */
 
 .scroll {
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--rule-strong);
   border-radius: 2px;
@@ -287,7 +290,7 @@ th {
 /* Who is away */
 
 .calendar {
-  min-width: 60rem;
+  min-width: 54rem;
   table-layout: fixed;
 }
 
@@ -309,6 +312,15 @@ th {
 .calendar thead tr:last-child th {
   padding: 0 0 0.5rem;
   text-align: center;
+}
+
+.calendar .letter {
+  display: block;
+}
+
+.bar .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .calendar tbody tr > * {
@@ -440,8 +452,12 @@ th {
   font-size: 0.9375rem;
 }
 
-.list--balance {
+.scroll--narrow {
   max-width: 36rem;
+}
+
+.when {
+  white-space: nowrap;
 }
 
 .status--approved {
@@ -456,4 +472,18 @@ th {
   display: block;
   color: var(--ink-soft);
   font-size: 0.9375rem;
+}
+
+main > p {
+  max-width: 44rem;
+}
+
+@media (max-width: 40rem) {
+  .calendar {
+    min-width: 50rem;
+  }
+
+  .calendar thead tr:first-child > td {
+    width: 8rem;
+  }
 }
