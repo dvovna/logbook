@@ -233,7 +233,13 @@ describe('A balance from a file', () => {
       'Set from a file: 12 days, 14 working days, 2 bonus days left on 17 Jun 2026.';
 
     const contextTexts = (view: { blocks?: unknown[] }) =>
-      (view.blocks as { type: string; elements: { text: string }[] }[])
+      (
+        view.blocks as {
+          type: string;
+          block_id?: string;
+          elements: { text: string }[];
+        }[]
+      )
         .filter(
           (block) =>
             block.type === 'context' && block.block_id !== WEB_LINK_BLOCK_ID,
