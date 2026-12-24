@@ -33,17 +33,11 @@ const list = (projects: INamedProject[]) =>
     )}
   </ul>`;
 
-export const projectsPage = (projects: INamedProject[], mayCreate: boolean) => {
+export const projectsPage = (projects: INamedProject[]) => {
   const active = projects.filter(({ archived_at }) => !archived_at);
   const archived = projects.filter(({ archived_at }) => archived_at);
 
   return html`${
-    mayCreate &&
-    html`<p>
-      <a class="button" href="/app/projects/new">Create a project</a>
-    </p>`
-  }
-  ${
     active.length
       ? list(active)
       : html`<p>No projects yet. People log their hours on them.</p>`

@@ -9,6 +9,7 @@ import { showsTime } from '@modules/slack-teams/workspace-features.service';
 import UserRole from '@common/enums/user-role.enum';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { personLabel } from 'src/labels/labels';
+import { avatar } from 'src/web/pages/avatar';
 import { Html, html } from 'src/web/pages/html';
 
 export enum WebPage {
@@ -25,9 +26,14 @@ export enum WebPage {
   Account = 'account',
 }
 
+// 'Mine' is always in sight; on a phone the others are under "More".
+const MORE_GROUPS = ['Manage', 'Settings'] as const;
+
 interface IPageLink {
   title: string;
   path: string;
+  // None: Account, which the person's own name opens.
+  group?: 'Mine' | (typeof MORE_GROUPS)[number];
   shown: (user: IUserViewModel, features: IWorkspaceFeatures) => boolean;
 }
 
@@ -35,52 +41,62 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
   [WebPage.Calendar]: {
     title: 'Who is away',
     path: '/app/calendar',
+    group: 'Mine',
     shown: (_user, { timeOff }) => timeOff,
   },
   [WebPage.TimeOff]: {
     title: 'My time off',
     path: '/app/time-off',
+    group: 'Mine',
     shown: (_user, { timeOff }) => timeOff,
   },
   [WebPage.MyTime]: {
     title: 'My time',
     path: '/app/my-time',
+    group: 'Mine',
     shown: (_user, features) => showsTime(features),
   },
   [WebPage.Approvals]: {
     title: 'Approvals',
     path: '/app/approvals',
+    group: 'Mine',
     shown: ({ role }) => MANAGER_ROLES.includes(role),
   },
   [WebPage.Projects]: {
     title: 'Projects',
     path: '/app/projects',
+    group: 'Manage',
     shown: ({ role }) => PROJECT_ROLES.includes(role),
   },
   [WebPage.People]: {
     title: 'People',
     path: '/app/people',
+    group: 'Manage',
     shown: ({ role }) => ADMIN_AND_HR_ROLES.includes(role),
   },
   [WebPage.Teams]: {
     title: 'Teams',
     path: '/app/teams',
+    group: 'Manage',
     shown: ({ role }) => ADMIN_AND_HR_ROLES.includes(role),
   },
   [WebPage.Policies]: {
     title: 'Policies',
     path: '/app/policies',
+    group: 'Manage',
     shown: ({ role }, { timeOff }) =>
       timeOff && ADMIN_AND_HR_ROLES.includes(role),
   },
   [WebPage.Export]: {
     title: 'Export',
     path: '/app/export',
+    group: 'Settings',
     shown: ({ role }) => role === UserRole.Admin,
   },
   [WebPage.Settings]: {
     title: 'Settings',
     path: '/app/settings',
+    group: 'Settings',
     shown: ({ role }) => role === UserRole.Admin,
   },
   [WebPage.Account]: {
@@ -98,12 +114,80 @@ const document = (title: string, body: Html) =>
       <meta name="robots" content="noindex" />
       <title>${title} · Logbook</title>
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+      <meta name="color-scheme" content="light dark" />
       <link rel="stylesheet" href="/app.css" />
     </head>
     <body>
       ${body}
     </body>
   </html>`.toString()}`;
+
+interface INavigation {
+  user: IUserViewModel;
+  features: IFrame;
+  current?: WebPage;
+}
+
+const pagesOf = (
+  group: IPageLink['group'],
+  { user, features }: INavigation,
+): WebPage[] =>
+  Object.values(WebPage).filter(
+    (id) =>
+      WEB_PAGES[id].group === group && WEB_PAGES[id].shown(user, features),
+  );
+
+const pageLinks = (ids: WebPage[], { features, current }: INavigation) =>
+  html`<ul>
+    ${ids.map(
+      (id) =>
+        html`<li>
+          <a
+            href="${WEB_PAGES[id].path}"
+            ${id === current && html`aria-current="page"`}
+            >${WEB_PAGES[id].title}${
+              id === WebPage.Approvals &&
+              features.waiting > 0 &&
+              html` <span class="count">${features.waiting}</span>`
+            }</a
+          >
+        </li>`,
+    )}
+  </ul>`;
+
+const navigation = (shown: INavigation) => {
+  const { user, current } = shown;
+  const more = MORE_GROUPS.map((group) => ({
+    group,
+    ids: pagesOf(group, shown),
+  })).filter(({ ids }) => ids.length);
+  const isInMore = more.some(({ ids }) => !!current && ids.includes(current));
+
+  return html`<nav aria-label="Main">
+      ${pageLinks(pagesOf('Mine', shown), shown)}
+      ${
+        more.length > 0 &&
+        html`<details class="more">
+          <summary class="${isInMore && 'current'}">More</summary>
+          <div class="more-groups">
+            ${more.map(
+              ({ group, ids }) =>
+                html`<p class="group">${group}</p>
+                  ${pageLinks(ids, shown)}`,
+            )}
+          </div>
+        </details>`
+      }
+    </nav>
+    <a
+      class="me"
+      href="${WEB_PAGES[WebPage.Account].path}"
+      ${current === WebPage.Account && html`aria-current="page"`}
+      >${avatar(personLabel(user))}<span
+        >${personLabel(user)} <small>Account</small></span
+      ></a
+    >`;
+};
 
 // A page of the person signed in, with the navigation for what they and
 // their workspace use.
@@ -112,6 +196,7 @@ export const page = ({
   user,
   features,
   current,
+  action,
   notice,
   body,
 }: {
@@ -120,6 +205,8 @@ export const page = ({
   features: IFrame;
   // None: a page that isn't in the navigation.
   current?: WebPage;
+  // What people mostly come to the page to do, beside its title.
+  action?: { path: string; label: string } | null | false;
   // What was just done, after a form.
   notice?: string | null;
   body: Html;
@@ -130,30 +217,16 @@ export const page = ({
       <div class="frame">
         <header class="side">
           <a class="brand" href="/app">Logbook</a>
-          <nav aria-label="Main">
-            <ul>
-              ${Object.values(WebPage)
-                .filter((id) => WEB_PAGES[id].shown(user, features))
-                .map(
-                  (id) =>
-                    html`<li>
-                      <a
-                        href="${WEB_PAGES[id].path}"
-                        ${id === current && html`aria-current="page"`}
-                        >${WEB_PAGES[id].title}${
-                          id === WebPage.Approvals &&
-                          features.waiting > 0 &&
-                          html` <span class="count">${features.waiting}</span>`
-                        }</a
-                      >
-                    </li>`,
-                )}
-            </ul>
-          </nav>
-          <p class="who">${personLabel(user)}</p>
+          ${navigation({ user, features, current })}
         </header>
         <main id="main">
-          <h1>${title}</h1>
+          <div class="title">
+            <h1>${title}</h1>
+            ${
+              action &&
+              html`<a class="button" href="${action.path}">${action.label}</a>`
+            }
+          </div>
           ${notice && html`<p class="notice" role="status">${notice}</p>`}
           ${body}
         </main>
@@ -165,8 +238,12 @@ export const messagePage = ({ title, body }: { title: string; body: Html }) =>
   document(
     title,
     html`<main class="message">
-      <p class="brand">Logbook</p>
-      <h1>${title}</h1>
-      ${body}
+      <p class="brand">
+        <img src="/favicon.svg" alt="" width="32" height="32" /> Logbook
+      </p>
+      <div class="panel">
+        <h1>${title}</h1>
+        ${body}
+      </div>
     </main>`,
   );

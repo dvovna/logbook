@@ -83,6 +83,7 @@ export class TeamsController {
       user,
       features,
       current: WebPage.Teams,
+      action: { path: '/app/teams/new', label: 'Create a team' },
       body: teamsPage(
         teams,
         people,

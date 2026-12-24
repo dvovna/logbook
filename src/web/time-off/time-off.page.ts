@@ -1,3 +1,4 @@
+import pluralize from 'pluralize';
 import VacationType from '@common/enums/vacation-type.enum';
 import { formatDateRange } from '@common/utils/date.utils';
 import { formatDays } from '@common/utils/format-days';
@@ -13,7 +14,37 @@ import { isCancelable } from '@modules/vacation-requests/utils/request-cancel.ut
 import { html } from 'src/web/pages/html';
 import { status } from 'src/web/pages/status';
 
-const balance = ({
+// `left` is null where nothing limits the days.
+const daysTile = ({
+  title,
+  left,
+  used,
+  note,
+}: {
+  title: string;
+  left: number | null;
+  used: number;
+  note?: string;
+}) =>
+  html`<div class="panel tile">
+    <h2>${title}</h2>
+    <p class="figure">
+      <strong>${formatDays(left ?? used)}</strong>
+      ${pluralize('day', left ?? used)} ${left === null ? 'used' : 'left'}
+    </p>
+    ${
+      left !== null &&
+      html`<progress
+          aria-hidden="true"
+          max="${Math.max(left, 0) + used || 1}"
+          value="${Math.max(left, 0)}"
+        ></progress>
+        <p class="note">${formatDays(used)} used</p>`
+    }
+    ${note && html`<p class="note">${note}</p>`}
+  </div>`;
+
+export const balance = ({
   usage,
   limits,
   periodStart,
@@ -21,43 +52,31 @@ const balance = ({
 }: IVacationPeriodUsageData) => {
   const annual = usage[VacationType.AnnualLeave];
   const bonus = usage[VacationType.BonusDay];
-  const other = usage[VacationType.Other];
   const name = (type: VacationType) => VACATION_TYPE_LABELS[type].balance;
-  // `left` is null where nothing limits the type.
-  const rows: { title: string; left: number | null; used: number }[] = [
-    {
-      title: `${name(VacationType.AnnualLeave)}, calendar days`,
-      left: limits && annual.available,
-      used: annual.used,
-    },
-    {
-      title: `${name(VacationType.AnnualLeave)}, working days`,
-      left: limits && annual.working_days_available,
-      used: annual.working_days_used,
-    },
-    {
-      title: name(VacationType.BonusDay),
-      left: limits && bonus.available,
-      used: bonus.used,
-    },
-    {
-      title: name(VacationType.SickLeave),
-      left: null,
-      used: usage[VacationType.SickLeave].used,
-    },
-    {
-      title: name(VacationType.UnpaidLeave),
-      left: null,
-      used: usage[VacationType.UnpaidLeave].used,
-    },
-    ...(other.used
-      ? [{ title: name(VacationType.Other), left: null, used: other.used }]
-      : []),
-  ];
+  const others = [
+    VacationType.SickLeave,
+    VacationType.UnpaidLeave,
+    VacationType.Other,
+  ].filter((type) => usage[type].used);
 
-  return html`<p class="lead">
-      Your vacation year: ${formatDateRange(periodStart, periodEnd)}
-    </p>
+  return html`<section class="balance" aria-label="Balance">
+      ${daysTile({
+        title: name(VacationType.AnnualLeave),
+        left: limits && annual.available,
+        used: annual.used,
+        note: limits
+          ? `In working days: ${formatDays(annual.working_days_available)} left, ${formatDays(annual.working_days_used)} used`
+          : `In working days: ${formatDays(annual.working_days_used)}`,
+      })}
+      ${
+        (!!bonus.used || !!(limits && bonus.available)) &&
+        daysTile({
+          title: name(VacationType.BonusDay),
+          left: limits && bonus.available,
+          used: bonus.used,
+        })
+      }
+    </section>
     ${
       !limits &&
       html`<p>
@@ -65,32 +84,15 @@ const balance = ({
         a balance.
       </p>`
     }
-    <div
-      class="scroll scroll--narrow"
-      tabindex="0"
-      role="region"
-      aria-label="Balance"
-    >
-      <table class="list">
-        <thead>
-          <tr>
-            <td></td>
-            <th scope="col" class="number">Left</th>
-            <th scope="col" class="number">Used</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows.map(
-            ({ title, left, used }) =>
-              html`<tr>
-                <th scope="row">${title}</th>
-                <td class="number">${left !== null && formatDays(left)}</td>
-                <td class="number">${formatDays(used)}</td>
-              </tr>`,
-          )}
-        </tbody>
-      </table>
-    </div>`;
+    <p class="note">
+      Your vacation year: ${formatDateRange(periodStart, periodEnd)}.
+      ${
+        others.length > 0 &&
+        `Also taken in it: ${others
+          .map((type) => `${name(type)} ${formatDays(usage[type].used)}`)
+          .join(', ')}.`
+      }
+    </p>`;
 };
 
 const requestRow = (request: IVacationRequestViewModel) =>
@@ -107,6 +109,8 @@ const requestRow = (request: IVacationRequestViewModel) =>
         VACATION_STATUS_LABELS[request.status],
         request.rejection_reason,
       )}
+    </td>
+    <td class="number">
       ${
         isCancelable(request) &&
         html`<form method="post" action="/app/time-off/${request.id}/cancel">
@@ -147,6 +151,7 @@ const requestsTable = ({
             <th scope="col" class="number">Days</th>
             <th scope="col" class="number">Working days</th>
             <th scope="col">Status</th>
+            <td></td>
           </tr>
         </thead>
         <tbody>
@@ -182,8 +187,5 @@ export const timeOffPage = (
   requests: ISearchResult<IVacationRequestViewModel>,
 ) =>
   html`${balance(usage)}
-    <p>
-      <a class="button" href="/app/time-off/request">Request time off</a>
-    </p>
     <h2>Requests</h2>
     ${requestsTable(requests)}`;

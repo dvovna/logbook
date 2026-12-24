@@ -50,16 +50,18 @@ export class SignInController {
     const signInPage = messagePage({
       title: 'Sign in',
       body: html`<p>Your time off, your hours and who is away.</p>
-        <div class="actions">
+        <div class="providers">
           <a
-            class="button"
+            class="button button--quiet"
             href="/app/sign-in/slack${known ? `?team=${known}` : ''}"
-            >Sign in with Slack</a
+            ><img src="/slack.svg" alt="" width="20" height="20" />Sign in with
+            Slack</a
           >
           ${
             this.address.googleOn &&
-            html`<a class="button" href="/app/sign-in/google"
-              >Sign in with Google</a
+            html`<a class="button button--quiet" href="/app/sign-in/google"
+              ><img src="/google.svg" alt="" width="20" height="20" />Sign in
+              with Google</a
             >`
           }
         </div>

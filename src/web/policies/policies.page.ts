@@ -22,82 +22,75 @@ export const policiesPage = (
   policies: IVacationPolicyViewModel[],
   companyPolicyId: string | null,
 ) =>
-  html`<p>
-      <a class="button" href="/app/policies/new">Create a policy</a>
-    </p>
-    ${
-      policies.length
-        ? html`<div
-              class="scroll"
-              tabindex="0"
-              role="region"
-              aria-label="Policies"
-            >
-              <table class="list">
-                <thead>
-                  <tr>
-                    <th scope="col">Policy</th>
-                    <th scope="col" class="number">Calendar days</th>
-                    <th scope="col" class="number">Working days</th>
-                    <th scope="col" class="number">Bonus days</th>
-                    <th scope="col" class="number">Carry over</th>
-                    <th scope="col">Holidays</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${policies.map(
-                    (policy) =>
-                      html`<tr>
-                        <th scope="row">
-                          <a href="/app/policies/${policy.id}"
-                            >${policy.name}</a
-                          >
-                        </th>
-                        <td class="number">
-                          ${formatDays(policy.vacation_days)}
-                        </td>
-                        <td class="number">
-                          ${formatDays(policy.working_days)}
-                        </td>
-                        <td class="number">${formatDays(policy.bonus_days)}</td>
-                        <td class="number">
-                          ${formatDays(policy.carryover_days)}
-                        </td>
-                        <td>
-                          <a
-                            href="/app/policies/${policy.id}/holidays"
-                            aria-label="Holidays of ${policy.name}"
-                            >Holidays</a
-                          >
-                        </td>
-                      </tr>`,
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <h2>The company's policy</h2>
-            <form method="post" action="/app/policies/company" class="stack">
-              <label for="policy"
-                >For everyone whose team has none of its own</label
-              >
-              <select id="policy" name="policy">
+  html`${
+    policies.length
+      ? html`<div
+            class="scroll"
+            tabindex="0"
+            role="region"
+            aria-label="Policies"
+          >
+            <table class="list">
+              <thead>
+                <tr>
+                  <th scope="col">Policy</th>
+                  <th scope="col" class="number">Calendar days</th>
+                  <th scope="col" class="number">Working days</th>
+                  <th scope="col" class="number">Bonus days</th>
+                  <th scope="col" class="number">Carry over</th>
+                  <th scope="col">Holidays</th>
+                </tr>
+              </thead>
+              <tbody>
                 ${policies.map(
-                  ({ id, name }) =>
-                    html`<option
-                      value="${id}"
-                      ${id === companyPolicyId && html`selected`}
-                    >
-                      ${name}
-                    </option>`,
+                  (policy) =>
+                    html`<tr>
+                      <th scope="row">
+                        <a href="/app/policies/${policy.id}">${policy.name}</a>
+                      </th>
+                      <td class="number">
+                        ${formatDays(policy.vacation_days)}
+                      </td>
+                      <td class="number">${formatDays(policy.working_days)}</td>
+                      <td class="number">${formatDays(policy.bonus_days)}</td>
+                      <td class="number">
+                        ${formatDays(policy.carryover_days)}
+                      </td>
+                      <td>
+                        <a
+                          href="/app/policies/${policy.id}/holidays"
+                          aria-label="Holidays of ${policy.name}"
+                          >Holidays</a
+                        >
+                      </td>
+                    </tr>`,
                 )}
-                <option value="" ${!companyPolicyId && html`selected`}>
-                  None: nothing limits their days
-                </option>
-              </select>
-              <div><button class="button">Save</button></div>
-            </form>`
-        : html`<p>No policies yet: nothing limits people's days.</p>`
-    }`;
+              </tbody>
+            </table>
+          </div>
+          <h2>The company's policy</h2>
+          <form method="post" action="/app/policies/company" class="stack">
+            <label for="policy"
+              >For everyone whose team has none of its own</label
+            >
+            <select id="policy" name="policy">
+              ${policies.map(
+                ({ id, name }) =>
+                  html`<option
+                    value="${id}"
+                    ${id === companyPolicyId && html`selected`}
+                  >
+                    ${name}
+                  </option>`,
+              )}
+              <option value="" ${!companyPolicyId && html`selected`}>
+                None: nothing limits their days
+              </option>
+            </select>
+            <div><button class="button">Save</button></div>
+          </form>`
+      : html`<p>No policies yet: nothing limits people's days.</p>`
+  }`;
 
 const days = (field: keyof IPolicyForm, label: string, form: IPolicyForm) =>
   html`<label for="${field}">${label}</label>

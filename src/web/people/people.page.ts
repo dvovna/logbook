@@ -4,6 +4,7 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { canChangeUser } from '@modules/users/utils/admin-role.utils';
 import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
 import { formError, shownValue } from 'src/web/pages/form';
+import { avatar } from 'src/web/pages/avatar';
 import { html } from 'src/web/pages/html';
 
 // As typed.
@@ -46,11 +47,8 @@ export const peoplePage = (
   ).length;
 
   return html`${
-      withoutSlack
-        ? html`<p>
-            <a class="button" href="/app/people/new">Add someone</a>
-          </p>`
-        : html`<p class="lead">People come from Slack on their own.</p>`
+      !withoutSlack &&
+      html`<p class="lead">People come from Slack on their own.</p>`
     }
     ${
       withoutTeam > 0 &&
@@ -73,13 +71,16 @@ export const peoplePage = (
           ${sorted.map(
             (person) =>
               html`<tr>
-                <th scope="row">
+                <th scope="row" class="person">
+                  ${avatar(personLabel(person))}
                   <a href="/app/people/${person.id}">${personLabel(person)}</a>
                 </th>
                 <td>${person.email}</td>
                 <td>${person.team_id && teamNames.get(person.team_id)}</td>
                 <td>${ROLE_DISPLAY_NAME[person.role]}</td>
-                <td>${person.is_active ? 'Active' : 'Deactivated'}</td>
+                <td>
+                  ${person.is_active ? 'Active' : html`<span class="status">Deactivated</span>`}
+                </td>
               </tr>`,
           )}
         </tbody>

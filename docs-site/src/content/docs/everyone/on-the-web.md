@@ -16,15 +16,17 @@ Whoever runs your Logbook server turns the web on. While it is off, Home has no 
 1. On Logbook's **Home** in Slack, click **🌐 Open on the web** at the bottom. Without Slack, open the address your admin gave you.
 2. Click **Sign in with Slack**, or **Sign in with Google** if your company has turned that on.
 
-There is no password. You stay signed in for 7 days on that browser. **Account** has **Sign out**, and **Sign out everywhere** for a computer you no longer have.
+There is no password. You stay signed in for 7 days on that browser. Your name in the navigation (on a phone, your initials) opens **Account**, which has **Sign out**, and **Sign out everywhere** for a computer you no longer have.
 
 Google knows you by the email your admin sees under **People**. If yours in Slack is another one, sign in with Slack once and click **Connect Google** on **Account**.
+
+On a phone, HR, admins and managers find **People**, **Teams** and the other pages for managing under **More**. The pages are light or dark, as your device is set.
 
 "Logbook doesn't know this account. Ask your admin." means that you signed in with another account or to another Slack workspace, or that you are deactivated in Logbook.
 
 ## Who is away
 
-Five weeks from this Monday, with a row for each person. **Earlier** and **Later** move by five weeks. Days with stripes are holidays. **As a list** under a team says the same in words.
+Five weeks from this Monday, with a row for each person under their team. The arrows beside the dates move by five weeks, and **This week** comes back. Each type of leave has its colour, named under the table; a dashed one waits for approval, and days with stripes are holidays. **As a list** says the same in words.
 
 What you see depends on your role:
 
@@ -38,14 +40,14 @@ Your own time off you always see in full.
 
 ## My time off
 
-What you have left and used in your vacation year, and all your requests with their status. A rejected one shows the reason.
+What you have left and used in your vacation year, in calendar and in working days, and all your requests with their status. A rejected one shows the reason.
 
-- **Request time off** asks for the first and the last day, the type and a comment. The same rules hold as in [Slack](/logbook/docs/everyone/request-time-off/).
+- **Request time off** asks for the first and the last day, the type and a comment, with what you have left beside it. The same rules hold as in [Slack](/logbook/docs/everyone/request-time-off/).
 - **Cancel** beside a request takes it back: one that waits, or approved time off before its first day.
 
 ## My time
 
-A week of your hours by project and day, and its entries with their status. **Previous week** and **Next week** move by a week.
+A week of your hours by project and day, and its entries with their status. The arrows beside the week move by a week, and **This week** comes back.
 
 **Fill in the week** opens the week as a form, a field for each project and day:
 
@@ -53,6 +55,7 @@ A week of your hours by project and day, and its entries with their status. **Pr
 - A project that isn't there yet: choose it at the bottom and click **Add**.
 - **Save** keeps the hours as drafts. **Save and send for approval** also submits the whole week.
 - A day that can't be changed is text, with the reason under it.
+- **Saved so far** adds up what is saved, not what you have typed since.
 
 ## Approvals
 

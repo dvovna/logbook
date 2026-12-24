@@ -4,6 +4,19 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-24
+
+A new look for the web pages, with a dark theme. Slack is as it was. Update step: none, only the new image.
+
+### On the web
+- The pages have a new look, with their own fonts, and a dark theme that follows the browser's.
+- The calendar is one table for all teams, coloured by type of leave with a legend, and can be read as a list. A teammate's time off still shows only as "Away".
+- The time off balance is shown as tiles, and beside the form while you request time off.
+- Approvals are cards. On a phone, the pages used less often are under **More**.
+
+### Running it
+- Update step: none, only the new image.
+
 ## [0.11.1] - 2026-12-24
 
 Fixes from a security audit of the web pages. Nobody could sign in as somebody else or see another workspace's data. Update step: none, only the new image.
@@ -402,6 +415,7 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.12.0]: https://github.com/dvovna/logbook/releases/tag/v0.12.0
 [0.11.1]: https://github.com/dvovna/logbook/releases/tag/v0.11.1
 [0.11.0]: https://github.com/dvovna/logbook/releases/tag/v0.11.0
 [0.10.0]: https://github.com/dvovna/logbook/releases/tag/v0.10.0

@@ -20,6 +20,8 @@ export interface ICalendarAbsence {
   to: string;
   // The leave's type, or only "Away" for whom it isn't told.
   label: string;
+  // Null for whom it isn't told.
+  type: VacationType | null;
   pending: boolean;
 }
 
@@ -165,6 +167,7 @@ const absencesOf = (
       from: start_date.slice(0, 10),
       to: end_date.slice(0, 10),
       label: inFull ? vacationTypeLabel(type) : 'Away',
+      type: inFull ? type : null,
       pending: status === VacationRequestStatus.Pending,
     }))
     .sort((a, b) => a.from.localeCompare(b.from));
