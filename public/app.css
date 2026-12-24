@@ -232,3 +232,162 @@ main {
 .facts dd {
   margin: 0;
 }
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lead {
+  margin: -0.75rem 0 1.25rem;
+  color: var(--muted);
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+select {
+  min-height: 2.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+}
+
+/* Tables: a wide one scrolls in its own box. */
+
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  background: var(--sheet);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Who is away */
+
+.calendar {
+  min-width: 60rem;
+  table-layout: fixed;
+}
+
+.calendar thead {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.calendar thead tr:first-child > * {
+  width: 11rem;
+  padding: 0.6rem 0.4rem 0;
+}
+
+.calendar thead tr:first-child > th {
+  width: auto;
+  border-left: 1px solid var(--rule);
+}
+
+.calendar thead tr:last-child th {
+  padding: 0 0 0.5rem;
+  text-align: center;
+}
+
+.calendar tbody tr > * {
+  height: 3rem;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.calendar tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 0.25rem 0.75rem;
+  background: var(--sheet);
+}
+
+.calendar .week {
+  border-left: 1px solid var(--rule);
+}
+
+.calendar thead .today {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.calendar tbody .today {
+  background: #f3e3d8;
+}
+
+.holiday {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    var(--rule) 4px 6px
+  );
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  margin: 0 2px;
+  padding: 0 0.35rem;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.bar--pending {
+  border-style: dashed;
+  background: var(--sheet);
+  color: var(--accent);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1rem;
+  color: var(--ink-soft);
+}
+
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.legend .bar,
+.swatch {
+  width: 1.75rem;
+  height: 1rem;
+  margin: 0;
+}
+
+.swatch {
+  border: 1px solid var(--rule-strong);
+}
