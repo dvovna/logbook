@@ -25,6 +25,17 @@ export type ExportedWorkspace = Pick<
 export class WorkspaceExportRepository {
   public constructor(private readonly database: DatabaseService) {}
 
+  // Also an uninstalled workspace, until it is deleted.
+  public async findIdBySlackId(slackId: string): Promise<string | null> {
+    const row = await this.database.db
+      .selectFrom('slack_teams')
+      .select('id')
+      .where('slack_id', '=', slackId)
+      .executeTakeFirst();
+
+    return row?.id ?? null;
+  }
+
   public async findWorkspace(slackTeamId: string): Promise<ExportedWorkspace> {
     return this.database.db
       .selectFrom('slack_teams')
