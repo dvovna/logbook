@@ -3,7 +3,7 @@ import { Request, Response } from 'express';
 import { FrameService } from 'src/web/pages/frame.service';
 import { calendarPage } from 'src/web/calendar/calendar.page';
 import { CalendarService } from 'src/web/calendar/calendar.service';
-import { stepsLeft } from 'src/web/setup/setup.page';
+import { isNew } from 'src/web/setup/setup.page';
 import { SetupProgressService } from 'src/workspace-setup/services/setup-progress.service';
 import { page, WEB_PAGES, WebPage } from 'src/web/pages/layout';
 import { Pages } from 'src/web/web-controller.decorator';
@@ -25,7 +25,7 @@ export class CalendarController {
     // In Slack, Home has the checklist.
     if (
       features.withoutSlack &&
-      stepsLeft(await this.setupProgress.get(user, Promise.resolve(features)))
+      isNew(await this.setupProgress.get(user, Promise.resolve(features)))
     ) {
       return res.redirect(303, '/app/setup');
     }

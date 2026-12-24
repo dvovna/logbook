@@ -75,6 +75,12 @@ export const formatDay = (input: string | Date) =>
 
 export const weekLabel = (weekStart: string) => formatDayMonth(weekStart);
 
+// The same where any week may be on show, with its year unless it is this one.
+export const weekLabelWithYear = (weekStart: string) =>
+  dateParts(weekStart).year === new Date().getUTCFullYear()
+    ? weekLabel(weekStart)
+    : formatDate(weekStart);
+
 const formatRange = (
   start: string | Date,
   end: string | Date,

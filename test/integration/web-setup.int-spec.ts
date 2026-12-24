@@ -143,6 +143,8 @@ describe('Setting up on the web', () => {
         was_members: '',
       });
       expect(await next()).toBe('/app/people');
+      // Somebody without a team is no new company.
+      expect((await ada.get('/app')).headers.location).toBe('/app/calendar');
       await ada.post(`/app/people/${bob.id}`, {
         name: 'Bob',
         email: bob.email,
@@ -422,6 +424,16 @@ describe('Setting up on the web', () => {
 
         await save('new', { members: stranger.id });
         expect((await elsewhere.row('users', stranger.id)).team_id).toBeNull();
+      });
+
+      it('need a name, also where there are teams', async () => {
+        await workspace.addTeam();
+        await workspace.addTeam();
+
+        const response = await save('new', { name: '   ' });
+
+        expect(response.status).toBe(400);
+        expect(response.text).toContain('Team name is required');
       });
 
       it('take a big company', async () => {

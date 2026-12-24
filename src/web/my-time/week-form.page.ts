@@ -1,4 +1,4 @@
-import { weekdayOf, weekLabel } from '@common/utils/date.utils';
+import { weekdayOf, weekLabelWithYear } from '@common/utils/date.utils';
 import { timesheetCellLockLabel } from 'src/labels/labels';
 import { MAX_TIMESHEET_ROWS } from 'src/time-entries/constants/timesheet';
 import { IUserProject } from 'src/projects/queries/get-user-projects.query';
@@ -71,7 +71,9 @@ export const weekFormPage = (
   const inForm = new Set(rows.map(({ projectId }) => projectId));
   const others = projects.filter(({ id }) => !inForm.has(id));
 
-  return html`<p class="lead">Week of ${weekLabel(weekStart)}, hours a day</p>
+  return html`<p class="lead">
+      Week of ${weekLabelWithYear(weekStart)}, hours a day
+    </p>
     ${formError(state.error)}
     <form method="post" action="/app/my-time/edit">
       <input type="hidden" name="week" value="${weekStart}" />

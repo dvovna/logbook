@@ -65,6 +65,8 @@ export interface ITimesheetSaveResult {
   minutes: number;
   // The same for each day of that week (all seven, by date).
   minutesByDate: Record<string, number>;
+  // How many entries went for approval.
+  submitted: number;
 }
 
 export interface ITimesheetProject {

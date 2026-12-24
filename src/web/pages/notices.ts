@@ -11,6 +11,8 @@ const NOTICES = {
   canceled: 'Your request is canceled.',
   'week-saved': 'Your week is saved.',
   'week-submitted': 'Your week is saved and sent for approval.',
+  'nothing-submitted': 'There is no time to send for approval in this week.',
+  'reminders-saved': 'Saved.',
   approved: 'Approved.',
   rejected: 'Rejected. They get a message about it.',
   'decided-already':

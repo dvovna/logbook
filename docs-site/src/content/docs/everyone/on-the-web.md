@@ -63,6 +63,10 @@ For managers, HR and admins. The number in the navigation says how much waits fo
 
 If somebody decided first, in Slack or in another browser, the page says so and nothing changes.
 
+## Reminders
+
+**Account** has how often you are reminded of time you haven't sent and, if you approve, of what waits for you: the same choice as **🔔 Reminders** on Home in Slack.
+
 ## Setting up
 
 HR and admins also have **People**, **Teams** and **Policies**, and managers and Finance have **Projects**, with what [their role](/logbook/docs/reference/roles-and-permissions/) may change.

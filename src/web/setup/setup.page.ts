@@ -50,9 +50,13 @@ const requiredSteps = (
   },
 ];
 
-// Null: Slack's checklist, which asks for more, is done.
-export const stepsLeft = (progress: ISetupProgress | null): number =>
-  progress ? requiredSteps(progress).filter(({ done }) => !done).length : 0;
+// Whether /app begins with it. Not for somebody without a team: that happens
+// in a company at work too, and People says so.
+export const isNew = (progress: ISetupProgress | null): boolean =>
+  !!progress &&
+  requiredSteps(progress)
+    .slice(0, 2)
+    .some(({ done }) => !done);
 
 export const setupPage = (
   progress: ISetupProgress | null,

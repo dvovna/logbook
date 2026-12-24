@@ -67,6 +67,18 @@ describe('Working on the web', () => {
     return response;
   };
 
+  it('lets people choose how often they are reminded', async () => {
+    expect((await anns.get('/app/account')).text).toMatch(
+      /value="weekly"\s+selected/,
+    );
+    await anns.post('/app/account/reminders', { reminder: 'off' });
+    expect((await workspace.row('users', ann.id)).time_reminder).toBe('off');
+    expect(
+      (await anns.post('/app/account/reminders', { reminder: 'hourly' }))
+        .status,
+    ).toBe(400);
+  });
+
   describe('time off, in a workspace with Slack', () => {
     it('is asked for on the web and reaches the approver in Slack', async () => {
       const since = t.slackApi.mark();
@@ -364,6 +376,12 @@ describe('Working on the web', () => {
       ).toContain('submitted');
     });
 
+    it('says so when there is nothing to send', async () => {
+      expect(
+        (await send({ week: MONDAY, do: 'submit' })).headers.location,
+      ).toContain('done=nothing-submitted');
+    });
+
     it('keeps what was typed when a cell is wrong or a project is added', async () => {
       const wrong = await send(
         fields(
@@ -377,6 +395,7 @@ describe('Working on the web', () => {
 
       expect(wrong.status).toBe(400);
       expect(wrong.text).toContain('Use 15-minute steps');
+      expect(wrong.text).toContain('Some hours need another look.');
       expect(wrong.text).toContain('value="7.1"');
       expect(wrong.text).toContain('value="3"');
       expect(await entries()).toEqual([]);

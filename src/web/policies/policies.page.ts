@@ -1,5 +1,5 @@
 import pluralize from 'pluralize';
-import { formatDay, weekdayOf } from '@common/utils/date.utils';
+import { formatDay } from '@common/utils/date.utils';
 import { formatDays } from '@common/utils/format-days';
 import { COUNTRIES } from '@modules/holidays/constants/countries';
 import IHolidayViewModel from '@modules/holidays/types/holiday.interface';
@@ -193,7 +193,7 @@ export const holidaysPage = ({
                 ({ date, name, is_disabled }) =>
                   html`<li>
                     <span
-                      >${weekdayOf(date)}, ${formatDay(date)}: ${name}
+                      >${formatDay(date)}: ${name}
                       ${is_disabled && html`<small>turned off</small>`}</span
                     >
                   </li>`,

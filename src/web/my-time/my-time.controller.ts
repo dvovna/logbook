@@ -6,7 +6,7 @@ import { TimesheetWeekService } from 'src/time-entries/services/timesheet-week.s
 import { myTimePage } from 'src/web/my-time/my-time.page';
 import { FormBody, OneAtATime, refusalOf, textIn } from 'src/web/pages/form';
 import { isUuid } from 'src/web/pages/ids';
-import { noticeOf } from 'src/web/pages/notices';
+import { NoticeName, noticeOf } from 'src/web/pages/notices';
 import {
   EMPTY_STATE,
   IWeekFormState,
@@ -94,7 +94,12 @@ export class MyTimeController {
         user,
         weekStart,
         action === 'add' && isUuid(project)
-          ? { ...state, errors: new Map(), added: [...state.added, project] }
+          ? {
+              ...state,
+              error: null,
+              errors: new Map(),
+              added: [...state.added, project],
+            }
           : state,
         res,
       );
@@ -103,23 +108,27 @@ export class MyTimeController {
     }
 
     const submits = action === 'submit';
+    let submitted: number;
 
     try {
-      await this.oneAtATime.run(user.id, () =>
+      ({ submitted } = await this.oneAtATime.run(user.id, () =>
         this.saveService.saveCells(user, cells, {
           submitWeekStart: submits ? weekStart : undefined,
         }),
-      );
+      ));
     } catch (error) {
       await this.sendForm(user, weekStart, withError(state, error), res);
 
       return;
     }
 
-    res.redirect(
-      303,
-      `/app/my-time?week=${weekStart}&done=${submits ? 'week-submitted' : 'week-saved'}`,
-    );
+    const notice: NoticeName = !submits
+      ? 'week-saved'
+      : submitted
+        ? 'week-submitted'
+        : 'nothing-submitted';
+
+    res.redirect(303, `/app/my-time?week=${weekStart}&done=${notice}`);
   }
 
   private async sendForm(
@@ -179,6 +188,7 @@ const readForm = (body: FormBody, weekStart: string) => {
 
     if ('error' in hours) {
       state.errors.set(name, hours.error);
+      state.error = 'Some hours need another look.';
     } else {
       cells.push({ ...cell, minutes: hours.minutes, expectedMinutes: before });
     }

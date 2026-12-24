@@ -1,4 +1,8 @@
-import { formatDay, weekdayOf, weekLabel } from '@common/utils/date.utils';
+import {
+  formatDay,
+  weekdayOf,
+  weekLabelWithYear,
+} from '@common/utils/date.utils';
 import { shiftWeek } from '@common/utils/period-presets';
 import { getDisplayTime } from '@common/utils/time.utils';
 import { TIME_ENTRY_STATUS_LABELS } from 'src/labels/labels';
@@ -115,7 +119,7 @@ export const myTimePage = ({
         a.created_at.localeCompare(b.created_at),
     );
 
-  return html`<p class="lead">Week of ${weekLabel(week.weekStart)}</p>
+  return html`<p class="lead">Week of ${weekLabelWithYear(week.weekStart)}</p>
     <div class="actions">
       <a class="button" href="/app/my-time/edit?week=${week.weekStart}"
         >Fill in the week</a

@@ -104,7 +104,8 @@ export class ReceiptRemindersService implements OnModuleInit, OnModuleDestroy {
   public async remindAll(now = new Date()): Promise<number> {
     let saved = 0;
 
-    for (const slackTeamId of await this.slackTeamsService.findLivingIds()) {
+    // Receipts are sent and checked in Slack only.
+    for (const slackTeamId of await this.slackTeamsService.findInstalledIds()) {
       // One workspace failing leaves its reminder unclaimed for the next
       // tick, and the others still get theirs.
       try {

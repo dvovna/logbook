@@ -16,6 +16,20 @@ describe('message as email', () => {
     );
   });
 
+  it('has no Slack picture codes, and names places on the web', () => {
+    const text = plainTextOf(
+      {
+        text: ":inbox_tray: *Ann* at 10:30: see 🕒 My time :x:\nHome → 📤 Submit for Approval. Decide them under ✅ Approvals on Logbook's Home. Home → 🔔 Reminders.",
+      },
+      names,
+    );
+
+    expect(text).toBe(
+      'Ann at 10:30: see My time\nMy time → Fill in the week. Decide them under Approvals. Account → Reminders.',
+    );
+    expect(subjectOf(text)).toBe('Ann at 10:30: see My time');
+  });
+
   it('says what the blocks say, not the buttons', () => {
     const payload = {
       blocks: [

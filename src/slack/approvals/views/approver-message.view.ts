@@ -1,3 +1,4 @@
+import pluralize from 'pluralize';
 import { VACATION_TYPE_LABELS, vacationTypeLabel } from 'src/labels/labels';
 import { formatDate, formatDateRange } from '@common/utils/date.utils';
 import {
@@ -258,7 +259,7 @@ ${this.getRequestDetails(step, comments)}`,
 
   private static getBasicRequestLines(step: IRequestWorkflowStepViewModel) {
     return [
-      `📅 Dates: ${formatDateRange(step.step_data.snapshot.start_date, step.step_data.snapshot.end_date)} (${step.step_data.snapshot.days} calendar days, ${step.step_data.snapshot.working_days} working days)`,
+      `📅 Dates: ${formatDateRange(step.step_data.snapshot.start_date, step.step_data.snapshot.end_date)} (${pluralize('calendar day', step.step_data.snapshot.days, true)}, ${pluralize('working day', step.step_data.snapshot.working_days, true)})`,
       `🏖️ Type: ${vacationTypeLabel(step.step_data.snapshot.type)}`,
     ];
   }

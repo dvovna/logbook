@@ -41,12 +41,22 @@ export const peoplePage = (
       personLabel(a).localeCompare(personLabel(b)),
   );
 
+  const withoutTeam = people.filter(
+    ({ is_active, team_id }) => is_active && !team_id,
+  ).length;
+
   return html`${
       withoutSlack
         ? html`<p>
             <a class="button" href="/app/people/new">Add someone</a>
           </p>`
         : html`<p class="lead">People come from Slack on their own.</p>`
+    }
+    ${
+      withoutTeam > 0 &&
+      html`<p class="note">
+        ${withoutTeam} without a team: their requests go to HR or an admin.
+      </p>`
     }
     <div class="scroll" tabindex="0" role="region" aria-label="People">
       <table class="list">

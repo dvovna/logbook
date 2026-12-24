@@ -164,6 +164,9 @@ export class TeamsController {
 
     try {
       const saved = await this.oneAtATime.run(user.id, async () => {
+        // Before it is looked for by its name.
+        parsed(formSchema, form);
+
         const made = team ? null : await this.findJustMade(user, form.name);
 
         return this.write(user, team ?? made, form, {

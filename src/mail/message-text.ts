@@ -45,6 +45,16 @@ export const mentionedIn = (
   ),
 ];
 
+// Where on the web is what a message names by its place in Slack.
+const PLACES: [string, string][] = [
+  ['Home → 🔔 Reminders', 'Account → Reminders'],
+  ['Home → 📤 Submit for Approval', 'My time → Fill in the week'],
+  ['✅ Approvals on Logbook’s Home', 'Approvals'],
+  ["✅ Approvals on Logbook's Home", 'Approvals'],
+  ['✅ Approvals', 'Approvals'],
+  ['🕒 My time', 'My time'],
+];
+
 // A message as plain text: mentions as names (`names` by Slack ID), links with
 // their address, no marks. `<`, `>` and `&` are escaped in Slack's text, so
 // what is left of them after that is what people typed.
@@ -52,7 +62,10 @@ export const plainTextOf = (
   payload: SlackMessagePayloadInterface,
   names: Map<string, string>,
 ): string =>
-  mrkdwnOf(payload)
+  PLACES.reduce(
+    (text, [slack, web]) => text.replaceAll(slack, web),
+    mrkdwnOf(payload),
+  )
     .replace(
       /<@([A-Z0-9]+)(?:\|[^>]*)?>/g,
       (_match, id: string) => names.get(id) ?? 'someone',
@@ -62,6 +75,9 @@ export const plainTextOf = (
     .replace(/(^|[\s(])\*([^*\n]+)\*(?=$|[\s).,:;!?])/gm, '$1$2')
     .replace(/(^|[\s(])_([^_\n]+)_(?=$|[\s).,:;!?])/gm, '$1$2')
     .replace(/`([^`\n]+)`/g, '$1')
+    // :inbox_tray: and the like, which only Slack shows as pictures.
+    .replace(/(^|\s):[a-z][a-z0-9_+-]*:(?=\s|$) ?/gm, '$1')
+    .replace(/ +$/gm, '')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&')

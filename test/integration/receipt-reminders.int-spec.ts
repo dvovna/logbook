@@ -252,6 +252,17 @@ describe('Receipt reminders', () => {
     });
   });
 
+  // Nobody could send a receipt, or turn the reminders off.
+  it('writes no emails to a workspace without Slack', async () => {
+    t.mail.enabled = true;
+    await workspace.leaveSlack();
+    await remind('2026-11-01');
+    await remind('2026-11-05');
+    t.mail.enabled = false;
+
+    expect(t.mail.sent).toEqual([]);
+  });
+
   it('sends nothing for a month before the reimbursement existed', async () => {
     await createdAt('2026-11-20');
 

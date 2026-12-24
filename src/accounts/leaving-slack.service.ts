@@ -78,7 +78,11 @@ export class LeavingSlackService {
         });
 
       if (keep && domains.every((each) => each === domain)) {
-        throw new ValidationError(STILL_NEEDED);
+        throw new ValidationError(
+          uninstalledAt
+            ? 'It is the only way in: add another domain first.'
+            : STILL_NEEDED,
+        );
       }
 
       // They would be out themselves, and nobody could add it back.
