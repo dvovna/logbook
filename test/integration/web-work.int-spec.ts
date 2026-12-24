@@ -203,6 +203,21 @@ describe('Working on the web', () => {
       expect((await cancel(anns)).status).toBe(303);
     });
 
+    // Postgres would find the step, and nothing would follow its decision.
+    it('has its ID in lower case only', async () => {
+      await ask();
+
+      const id = stepIn(await approvals())!;
+      const url = (step: string) => `/app/approvals/time-off/${step}/approve`;
+
+      expect((await leads.post(url(id.toUpperCase()))).status).toBe(404);
+      expect((await requests())[0].status).toBe('pending');
+
+      await leads.post(url(id));
+      await t.idle();
+      expect((await requests())[0].status).toBe('approved');
+    });
+
     it('is decided by those it waits for', async () => {
       await ask();
 

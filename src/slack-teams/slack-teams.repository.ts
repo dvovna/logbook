@@ -229,6 +229,24 @@ export class SlackTeamsRepository extends BaseRepository<
     return this.mapToViewModel(workspace);
   }
 
+  // The web is over for a workspace that doesn't go on without Slack, also
+  // when it installs the app again within days.
+  public async endSessionsUnlessKept(id: string) {
+    await this.db
+      .deleteFrom('web_sessions')
+      .where('slack_team_id', '=', id)
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('slack_teams')
+            .select('slack_teams.id')
+            .where('slack_teams.id', '=', id)
+            .where('slack_teams.keep_without_slack', '=', false),
+        ),
+      )
+      .execute();
+  }
+
   // How many work on the web without Slack.
   public countWithoutSlack(): Promise<number> {
     return this.failingWith('Failed to count the workspaces', async () => {

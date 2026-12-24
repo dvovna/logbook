@@ -11,8 +11,9 @@ export const readCookie = (req: Request, name: string) =>
 export const sameSecret = (
   expected: string | undefined,
   actual: string | undefined,
-) =>
-  !!expected &&
-  !!actual &&
-  expected.length === actual.length &&
-  timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
+): boolean => {
+  const [a, b] = [Buffer.from(expected ?? ''), Buffer.from(actual ?? '')];
+
+  // Of bytes, not characters: what came back may be any text.
+  return a.length > 0 && a.length === b.length && timingSafeEqual(a, b);
+};

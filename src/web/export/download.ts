@@ -4,6 +4,8 @@ import { ZipSink } from '@common/utils/zip-archive';
 // A browser that takes nothing for this long (a laptop put to sleep) is cut
 // off, so that its download doesn't keep the others waiting.
 const STALLED_AFTER_MS = 60_000;
+// And one that takes a little now and then, after this long in all.
+export const DOWNLOAD_MS = 30 * 60_000;
 
 // The person closed the page or lost the connection: nothing to report.
 export class DownloadLeftError extends Error {}
@@ -56,6 +58,8 @@ export const sendZip = async (
   // Nest answers a POST with 201 unless told otherwise.
   res.status(200).type('application/zip').attachment(filename);
 
+  const timer = setTimeout(() => res.destroy(), DOWNLOAD_MS);
+
   try {
     await write(sinkTo(res));
     res.end();
@@ -67,5 +71,7 @@ export const sendZip = async (
     if (!(error instanceof DownloadLeftError)) {
       throw error;
     }
+  } finally {
+    clearTimeout(timer);
   }
 };

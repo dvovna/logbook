@@ -196,10 +196,7 @@ export class PeopleController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const person = await this.change(req.user!, id, { isActive: false });
-
-    // Not only for now: someone made active again signs in anew.
-    await this.sessions.endAll(person);
+    await this.change(req.user!, id, { isActive: false });
     this.done(res, id, 'deactivated');
   }
 

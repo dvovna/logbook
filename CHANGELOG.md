@@ -4,6 +4,22 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-24
+
+Fixes from a security audit of the web pages. Nobody could sign in as somebody else or see another workspace's data. Update step: none, only the new image.
+
+### Security
+- The web can no longer slow the Slack bot down: it makes a few pages at once, and one browser that asks for too many is told to wait.
+- Made-up sign-ins can't hold up real ones when Slack limits the server, and no longer count as errors of the app.
+- An approver could leave a time off request undecided for good with a changed link. It no longer works, in Slack either.
+- Someone deactivated anywhere, not only on the web, is signed out of the web for good, and so is a workspace that uninstalls Logbook.
+- One workspace's export no longer blocks the others', and a download ends after 30 minutes.
+- With Google sign-in, choosing a workspace checks the account again.
+- Browsers are told to use HTTPS only and to show the pages in no frame. One-time values of a sign-in stay out of the logs.
+
+### Running it
+- Update step: none, only the new image.
+
 ## [0.11.0] - 2026-12-24
 
 Logbook in the browser, beside Slack or without it, and an export of everything. Both parts of the web are off until you turn them on. Update step: two database migrations, see Running it.
@@ -386,6 +402,7 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.11.1]: https://github.com/dvovna/logbook/releases/tag/v0.11.1
 [0.11.0]: https://github.com/dvovna/logbook/releases/tag/v0.11.0
 [0.10.0]: https://github.com/dvovna/logbook/releases/tag/v0.10.0
 [0.9.3]: https://github.com/dvovna/logbook/releases/tag/v0.9.3

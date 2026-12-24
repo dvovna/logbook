@@ -626,8 +626,6 @@ export class FakeSlackApiClient implements PublicMethods<SlackApiClient> {
       switch (method) {
         case 'oauth.v2.access':
           return this.oauthAccess(params) as ResponseData;
-        case 'openid.connect.token':
-          return this.openidToken(params) as ResponseData;
         case 'users.info':
           return this.usersInfo(params.user as string) as ResponseData;
         case 'users.list':
@@ -647,7 +645,10 @@ export class FakeSlackApiClient implements PublicMethods<SlackApiClient> {
     const signIn = this.signIns.get(code as string);
 
     if (!signIn) {
-      throw new Error('An API error occurred: invalid_code');
+      throw Object.assign(new Error('An API error occurred: invalid_code'), {
+        code: 'slack_webapi_platform_error',
+        data: { ok: false, error: 'invalid_code' },
+      });
     }
 
     this.signIns.delete(code as string);
@@ -681,6 +682,28 @@ export class FakeSlackApiClient implements PublicMethods<SlackApiClient> {
   // works once: refreshing with a used one fails with invalid_refresh_token.
   // Slack keeps a used one for a short grace period; the fake doesn't, so a
   // second refresh with the same token always shows.
+  // A rate limit isn't waited out here: Slack asks for `signInRetryAfter`
+  // seconds while a test sets it.
+  public signInRetryAfter: number | null = null;
+
+  public async exchangeSignInCode(
+    params: Parameters<SlackApiClient['exchangeSignInCode']>[0],
+  ) {
+    this.record('openid.connect.token', params);
+
+    if (this.signInRetryAfter !== null) {
+      throw Object.assign(new Error('A rate limit has been reached'), {
+        code: 'slack_webapi_rate_limited_error',
+        retryAfter: this.signInRetryAfter,
+      });
+    }
+
+    return this.openidToken(params) as unknown as {
+      id_token: string;
+      access_token?: string;
+    };
+  }
+
   public async refreshToken({
     refreshToken,
     clientId,

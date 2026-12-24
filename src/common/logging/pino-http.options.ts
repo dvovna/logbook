@@ -5,6 +5,13 @@ import { Options } from 'pino-http';
 // code and the state in it.
 const withoutQuery = (url?: string) => url?.split('?')[0];
 
+type Headers = Record<string, unknown>;
+
+const withoutQueryIn = (headers: Headers | undefined, name: string) =>
+  typeof headers?.[name] === 'string'
+    ? { ...headers, [name]: withoutQuery(headers[name]) }
+    : headers;
+
 // How HTTP requests are logged. Cookies hold the OAuth state, the signature
 // header is a MAC of the body, and query strings can hold the OAuth code, so
 // none of them is written to the logs.
@@ -37,10 +44,16 @@ export const pinoHttpOptions = (env = process.env): Options => ({
     censor: '[redacted]',
   },
   serializers: {
-    req: (req: { url?: string; query?: unknown }) => ({
+    req: (req: { url?: string; query?: unknown; headers?: Headers }) => ({
       ...req,
       url: withoutQuery(req.url),
       query: undefined,
+      headers: withoutQueryIn(req.headers, 'referer'),
+    }),
+    // Where a sign-in goes carries its state and nonce.
+    res: (res: { headers?: Headers }) => ({
+      ...res,
+      headers: withoutQueryIn(res.headers, 'location'),
     }),
   },
 });

@@ -59,6 +59,14 @@ Find what you see, then its cause and what to do. Some fixes are for whoever run
 | "This sign-in is no longer valid. Start again." | It took more than 10 minutes, or began in another browser. Start again. |
 | Slack shows an error about `redirect_uri` | The Slack app lacks the web's redirect URL. See [Turn on the web](/logbook/docs/self-hosting/install/#turn-on-the-web). |
 
+## "One moment" on the web
+
+**What you see:** "That was a lot at once" or "Logbook is busy".
+
+**Cause:** many pages were opened at once. Logbook makes a few at a time, so that the bot in Slack stays quick.
+
+**What to do:** wait a few seconds and try again.
+
 ## No emails in a workspace without Slack
 
 **Cause:** the server has no mail server set, or refuses it.

@@ -57,14 +57,21 @@ export class GoogleSignInService {
     code: string,
     nonce: string,
   ): Promise<IGoogleAccount | null> {
-    const idToken = await this.google.exchange({
-      code,
-      clientId: this.clientId,
-      clientSecret: this.config.getOrThrow<string>(
-        EnvironmentVariable.GoogleClientSecret,
-      ),
-      redirectUri: this.redirectUri,
-    });
+    const idToken = await this.google
+      .exchange({
+        code,
+        clientId: this.clientId,
+        clientSecret: this.config.getOrThrow<string>(
+          EnvironmentVariable.GoogleClientSecret,
+        ),
+        redirectUri: this.redirectUri,
+      })
+      .catch((error: { response?: { status?: number } }) => {
+        // Google's word on a code that is made up, used or old.
+        throw error.response?.status === 400
+          ? new BadRequestException(SIGN_IN_EXPIRED)
+          : error;
+      });
     const parsed = claimsSchema.safeParse(claimsIn(idToken));
 
     if (

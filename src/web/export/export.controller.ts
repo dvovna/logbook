@@ -24,9 +24,11 @@ import { AdminGuard, SameOriginGuard } from 'src/web/web.guards';
 
 @Pages('app/export', AdminGuard)
 export class ExportController {
-  // Each reads the whole workspace: one at a time in the process leaves the
+  // Each reads the whole workspace: two at a time in the process leave the
   // database to the people using the app.
-  private readonly downloads = new ConcurrencyLimit(1);
+  private readonly downloads = new ConcurrencyLimit(2);
+  // One of a workspace, so that it can't keep the others waiting.
+  private readonly downloading = new Set<string>();
 
   public constructor(
     private readonly exportService: WorkspaceExportService,
@@ -58,6 +60,7 @@ export class ExportController {
   @UseGuards(SameOriginGuard)
   public async data(@Req() req: Request, @Res() res: Response) {
     await this.send(
+      req.user!.slack_team_id,
       res,
       `logbook-export-${getDateOnly(new Date())}.zip`,
       (sink) => this.exportService.write(req.user!.slack_team_id, sink),
@@ -83,6 +86,7 @@ export class ExportController {
     }
 
     await this.send(
+      slackTeamId,
       res,
       `logbook-receipts-${Number(part)}-of-${parts.length}.zip`,
       (sink) => this.receiptFiles.writePart(slackTeamId, receiptIds, sink),
@@ -90,11 +94,14 @@ export class ExportController {
   }
 
   private async send(
+    slackTeamId: string,
     res: Response,
     filename: string,
     write: (sink: ZipSink) => Promise<unknown>,
   ) {
-    const release = this.downloads.tryAcquire();
+    const release = this.downloading.has(slackTeamId)
+      ? null
+      : this.downloads.tryAcquire();
 
     if (!release) {
       throw new ConflictException(
@@ -102,9 +109,12 @@ export class ExportController {
       );
     }
 
+    this.downloading.add(slackTeamId);
+
     try {
       await sendZip(res, filename, write);
     } finally {
+      this.downloading.delete(slackTeamId);
       release();
     }
   }

@@ -34,6 +34,7 @@ import { TeamsController } from 'src/web/teams/teams.controller';
 import { SealedCookies } from 'src/web/sign-in/sealed-cookies';
 import { SignUpController } from 'src/web/sign-in/sign-up.controller';
 import { WebSessionsRepository } from 'src/web/sessions/web-sessions.repository';
+import { SessionAccessService } from 'src/web/sessions/session-access.service';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { SignInController } from 'src/web/sign-in/sign-in.controller';
 import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
@@ -82,6 +83,7 @@ import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
     SealedCookies,
     WebSessionsRepository,
     WebSessionsService,
+    SessionAccessService,
     SlackSignInService,
     GoogleSignInService,
     CalendarService,

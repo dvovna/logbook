@@ -87,6 +87,27 @@ export class WebSessionsRepository extends BaseRepository<
       : null;
   }
 
+  // The sessions of a person who is inactive now.
+  public async endOfInactive(
+    userId: string,
+    slackTeamId: string,
+  ): Promise<void> {
+    await this.db
+      .deleteFrom('web_sessions')
+      .where('slack_team_id', '=', slackTeamId)
+      .where('user_id', '=', userId)
+      .where((eb) =>
+        eb.exists(
+          eb
+            .selectFrom('users')
+            .select('users.id')
+            .whereRef('users.id', '=', 'web_sessions.user_id')
+            .where('users.is_active', '=', false),
+        ),
+      )
+      .execute();
+  }
+
   // Every workspace's: they expire alike.
   public async deleteExpired(now: string): Promise<void> {
     await this.db
