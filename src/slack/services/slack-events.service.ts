@@ -10,7 +10,7 @@ import {
   TabNavigationService,
 } from '@modules/slack/common/services/tab-navigation.service';
 import { UsersService } from '@modules/users/services/users.service';
-import { SlackAppUninstallService } from '@modules/slack/services/slack-app-uninstall.service';
+import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstall.service';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { SlackEventReceiptsService } from '@modules/slack-teams/slack-event-receipts.service';
 import { getRequestWorkspaceSlackId } from '@common/utils/slack-request.utils';

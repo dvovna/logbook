@@ -63,7 +63,7 @@ export class ReceiptRetentionService implements OnModuleInit, OnModuleDestroy {
     );
     const total = { files: 0, drafts: 0 };
 
-    for (const slackTeamId of await this.slackTeams.findInstalledIds()) {
+    for (const slackTeamId of await this.slackTeams.findLivingIds()) {
       try {
         const swept = await this.sweepWorkspace(slackTeamId, now);
 

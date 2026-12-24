@@ -31,7 +31,6 @@ import { TeamsTabModule } from '@modules/slack/tabs/teams/teams-tab.module';
 import { UsersTabModule } from '@modules/slack/tabs/users/users-tab.module';
 import { HomeTabModule } from '@modules/slack/tabs/home/home-tab.module';
 import { SlackCommonModule } from '@modules/slack/common/slack-common.module';
-import { SlackAppUninstallService } from '@modules/slack/services/slack-app-uninstall.service';
 import { ReportsTabModule } from '@modules/slack/tabs/reports/reports-tab.module';
 import { ProjectsTabModule } from '@modules/slack/tabs/projects/projects-tab.module';
 import { ProjectsModule } from 'src/projects/projects.module';
@@ -97,7 +96,6 @@ import { ReceiptsSlackModule } from '@modules/slack/receipts/receipts-slack.modu
   ],
   providers: [
     SlackOauthService,
-    SlackAppUninstallService,
     VacationCommandService,
     SlackInteractionsService,
     SlackUserAccessService,

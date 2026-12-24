@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { sql } from 'kysely';
 import { BaseRepository } from '@common/repositories/base.repository';
 import { SqlRow } from '@common/types/sql-database.types';
 import UserRole from '@common/enums/user-role.enum';
@@ -47,10 +48,74 @@ export class SlackTeamsRepository extends BaseRepository<
       time_off_minutes_per_day: row.time_off_minutes_per_day,
       time_off_enabled: row.time_off_enabled,
       uninstalled_at: row.uninstalled_at,
+      keep_without_slack: row.keep_without_slack,
       members_imported_at: row.members_imported_at,
       team_told_at: row.team_told_at,
     };
   };
+
+  // Kept workspaces without Slack that nobody has signed in to since before
+  // `cutoff`, nor worked in while Slack was there.
+  public async findForgottenBefore(cutoff: string): Promise<string[]> {
+    const rows = await this.db
+      .selectFrom('slack_teams')
+      .select('id')
+      .where('keep_without_slack', '=', true)
+      .where('uninstalled_at', '<', cutoff)
+      .where((eb) =>
+        eb.or([eb('web_seen_at', 'is', null), eb('web_seen_at', '<', cutoff)]),
+      )
+      .execute();
+
+    return rows.map(({ id }) => id);
+  }
+
+  // In the caller's transaction. A trigger refuses to delete a workspace that
+  // keeps its data unless the transaction names it. With `forgottenBefore`,
+  // one somebody came back to meanwhile stays.
+  public async deleteKept(
+    id: string,
+    { forgottenBefore }: { forgottenBefore?: string } = {},
+  ): Promise<boolean> {
+    await sql`
+      select set_config('logbook.delete_kept_workspace', ${id}, true)
+    `.execute(this.db);
+
+    const query = this.db
+      .deleteFrom('slack_teams')
+      .where('id', '=', id)
+      .where('uninstalled_at', 'is not', null);
+    const { numDeletedRows } = await query
+      .$if(!!forgottenBefore, (rows) =>
+        rows
+          .where('keep_without_slack', '=', true)
+          .where('uninstalled_at', '<', forgottenBefore!)
+          .where((eb) =>
+            eb.or([
+              eb('web_seen_at', 'is', null),
+              eb('web_seen_at', '<', forgottenBefore!),
+            ]),
+          ),
+      )
+      .executeTakeFirstOrThrow();
+
+    return Number(numDeletedRows) > 0;
+  }
+
+  // Someone signed in on the web; without `id`, every kept workspace without
+  // Slack, while nobody could.
+  public async seenOnWeb(at: string, id?: string): Promise<void> {
+    await this.db
+      .updateTable('slack_teams')
+      .set({ web_seen_at: at })
+      .$if(!!id, (rows) => rows.where('id', '=', id!))
+      .$if(!id, (rows) =>
+        rows
+          .where('keep_without_slack', '=', true)
+          .where('uninstalled_at', 'is not', null),
+      )
+      .execute();
+  }
 
   // In one statement: every screen reads it.
   public async readFeatures(id: string): Promise<IWorkspaceFeatures> {

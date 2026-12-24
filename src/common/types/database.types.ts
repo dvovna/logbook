@@ -209,6 +209,43 @@ export type Database = {
           },
         ];
       };
+      google_domains: {
+        Row: {
+          added_by: string | null;
+          created_at: string;
+          domain: string;
+          slack_team_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_by?: string | null;
+          created_at?: string;
+          domain: string;
+          slack_team_id: string;
+        };
+        Update: {
+          added_by?: string | null;
+          created_at?: string;
+          domain?: string;
+          slack_team_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'google_domains_added_by_fkey';
+            columns: ['added_by'];
+            isOneToOne: false;
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'google_domains_slack_team_id_fkey';
+            columns: ['slack_team_id'];
+            isOneToOne: false;
+            referencedRelation: 'slack_teams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       holidays: {
         Row: {
           country_code: string | null;
@@ -1195,6 +1232,7 @@ export type Database = {
           created_at: string;
           currency: string;
           id: string;
+          keep_without_slack: boolean;
           members_imported_at: string | null;
           members_synced_at: string | null;
           name: string;
@@ -1208,6 +1246,7 @@ export type Database = {
           time_reminder_day: string | null;
           time_reminder_week: string | null;
           uninstalled_at: string | null;
+          web_seen_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1217,6 +1256,7 @@ export type Database = {
           created_at?: string;
           currency?: string;
           id?: string;
+          keep_without_slack?: boolean;
           members_imported_at?: string | null;
           members_synced_at?: string | null;
           name: string;
@@ -1230,6 +1270,7 @@ export type Database = {
           time_reminder_day?: string | null;
           time_reminder_week?: string | null;
           uninstalled_at?: string | null;
+          web_seen_at?: string | null;
         };
         Update: {
           absence_check_date?: string | null;
@@ -1238,6 +1279,7 @@ export type Database = {
           created_at?: string;
           currency?: string;
           id?: string;
+          keep_without_slack?: boolean;
           members_imported_at?: string | null;
           members_synced_at?: string | null;
           name?: string;
@@ -1251,6 +1293,7 @@ export type Database = {
           time_reminder_day?: string | null;
           time_reminder_week?: string | null;
           uninstalled_at?: string | null;
+          web_seen_at?: string | null;
         };
         Relationships: [];
       };
@@ -1573,6 +1616,46 @@ export type Database = {
             columns: ['slack_team_id'];
             isOneToOne: false;
             referencedRelation: 'slack_teams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      user_identities: {
+        Row: {
+          created_at: string;
+          provider: string;
+          slack_team_id: string;
+          subject: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          provider: string;
+          slack_team_id: string;
+          subject: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          provider?: string;
+          slack_team_id?: string;
+          subject?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'user_identities_slack_team_id_fkey';
+            columns: ['slack_team_id'];
+            isOneToOne: false;
+            referencedRelation: 'slack_teams';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'user_identities_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'users';
             referencedColumns: ['id'];
           },
         ];

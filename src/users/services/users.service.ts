@@ -149,17 +149,19 @@ export class UsersService implements IUsersService {
     isActive?: boolean;
   }) {
     return this.changingAccess(isActive === false, async () => {
+      const deactivates =
+        isActive === false && !(await this.isLastAdmin(slackId, slackTeamId));
       const user = await this.userRepository.update(
         { slack_team_id: slackTeamId, slack_id: slackId },
         {
           email,
           name,
-          is_active: isActive,
+          is_active: deactivates ? false : undefined,
           updated_at: new Date().toISOString(),
         },
       );
 
-      if (isActive === false) {
+      if (deactivates) {
         await this.tellAccessChanges([user]);
       }
 
@@ -583,6 +585,20 @@ export class UsersService implements IUsersService {
 
   // A write that may change what people may do runs in a transaction with
   // the jobs that follow (tellAccessChanges); any other needs none.
+  // Without an admin nobody could go on: Slack doesn't take the last one away,
+  // whose account it deleted. Under adminsLock, which it takes.
+  private async isLastAdmin(slackId: string, slackTeamId: string) {
+    await this.transactions.lock(adminsLock(slackTeamId));
+
+    const admins = await this.userRepository.findMany({
+      slack_team_id: slackTeamId,
+      role: UserRole.Admin,
+      is_active: true,
+    });
+
+    return admins.length === 1 && admins[0].slack_id === slackId;
+  }
+
   private changingAccess<T>(
     mayChange: boolean,
     write: () => Promise<T>,

@@ -10,6 +10,8 @@ enum EnvironmentVariable {
   SlackTokenEncryptionKey = 'SLACK_TOKEN_ENCRYPTION_KEY',
   AllowedSlackTeamIds = 'ALLOWED_SLACK_TEAM_IDS',
   WebEnabled = 'WEB_ENABLED',
+  GoogleClientId = 'GOOGLE_CLIENT_ID',
+  GoogleClientSecret = 'GOOGLE_CLIENT_SECRET',
   MinYear = 'MIN_YEAR',
   MaxYear = 'MAX_YEAR',
   UninstalledDataRetentionDays = 'UNINSTALLED_DATA_RETENTION_DAYS',

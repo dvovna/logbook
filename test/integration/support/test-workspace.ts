@@ -271,7 +271,18 @@ export class TestWorkspace implements ISlackWorkspace {
     return rows[0];
   }
 
+  // Removing Logbook from Slack keeps its data.
+  public async keepWithoutSlack(keep = true) {
+    await this.db
+      .updateTable('slack_teams')
+      .set({ keep_without_slack: keep })
+      .where('id', '=', this.id)
+      .execute();
+  }
+
   public async destroy() {
+    // One that keeps its data can't be deleted just so.
+    await this.keepWithoutSlack(false);
     await this.db.deleteFrom('slack_teams').where('id', '=', this.id).execute();
   }
 }

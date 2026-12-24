@@ -47,6 +47,11 @@ export const envSchema = z.object({
     z.stringbool().default(false),
   ),
 
+  // Optional, with WEB_ENABLED: people also sign in with Google, by an OAuth
+  // client of a Google Cloud project. Both or neither.
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+
   // Encrypts the bot tokens stored in slack_teams: 32 random bytes, base64
   // (`openssl rand -base64 32`). Losing it means reinstalling the app in
   // every workspace.

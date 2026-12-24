@@ -11,6 +11,7 @@ export const EXPORTED_TABLES: Record<
   billing_snapshot_entries: { file: 'billing-snapshot-entries.csv' },
   billing_snapshots: { file: 'billing-snapshots.csv' },
   clients: { file: 'clients.csv' },
+  google_domains: { leftOut: 'only runs the app' },
   holidays: { file: 'holidays.csv' },
   // As what each person has left, which counts it.
   leave_balances: { file: 'leave-balances.csv' },
@@ -35,6 +36,7 @@ export const EXPORTED_TABLES: Record<
   teams: { file: 'teams.csv' },
   time_entries: { file: 'time-entries.csv' },
   time_off_projects: { file: 'projects.csv' },
+  user_identities: { leftOut: 'only runs the app' },
   users: { file: 'people.csv' },
   vacation_policies: { file: 'policies.csv' },
   vacation_requests: { file: 'leave-requests.csv' },

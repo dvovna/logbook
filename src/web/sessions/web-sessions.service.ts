@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { runPeriodically } from '@common/utils/periodic.utils';
 import { DAY_MS } from '@common/utils/date.utils';
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { WebSessionsRepository } from 'src/web/sessions/web-sessions.repository';
 
@@ -26,7 +27,10 @@ export class WebSessionsService implements OnModuleInit, OnModuleDestroy {
 
   private stopTimers?: () => void;
 
-  public constructor(private readonly repository: WebSessionsRepository) {}
+  public constructor(
+    private readonly repository: WebSessionsRepository,
+    private readonly slackTeamsService: SlackTeamsService,
+  ) {}
 
   // The token, for the browser's cookie; null for someone inactive, or in a
   // workspace that uninstalled Logbook.
@@ -42,7 +46,13 @@ export class WebSessionsService implements OnModuleInit, OnModuleDestroy {
       expiresAt: new Date(now + SESSION_MS).toISOString(),
     });
 
-    return started ? token : null;
+    if (!started) {
+      return null;
+    }
+
+    await this.slackTeamsService.seenOnWeb(user.slack_team_id);
+
+    return token;
   }
 
   public onModuleInit() {

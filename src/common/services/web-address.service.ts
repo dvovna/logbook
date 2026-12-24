@@ -12,6 +12,15 @@ export class WebAddressService {
     return this.config.get<boolean>(EnvironmentVariable.WebEnabled) ?? false;
   }
 
+  // Whether people can sign in with Google on this server.
+  public get googleOn(): boolean {
+    return (
+      this.enabled &&
+      !!this.config.get<string>(EnvironmentVariable.GoogleClientId) &&
+      !!this.config.get<string>(EnvironmentVariable.GoogleClientSecret)
+    );
+  }
+
   public get origin(): string {
     return new URL(
       this.config.getOrThrow<string>(EnvironmentVariable.SlackRedirectUri),

@@ -18,7 +18,7 @@ export class WebSessionsRepository extends BaseRepository<
   protected mapToViewModel = (row: SqlRow<'web_sessions'>) => row;
 
   // Saves the session only for an active person of a workspace that has
-  // Logbook installed; false when it didn't.
+  // Logbook installed or keeps its data without Slack; false when it didn't.
   public async start({
     tokenHash,
     userId,
@@ -42,7 +42,8 @@ export class WebSessionsRepository extends BaseRepository<
       where users.id = ${userId}
         and users.slack_team_id = ${slackTeamId}
         and users.is_active
-        and slack_teams.uninstalled_at is null
+        and (slack_teams.uninstalled_at is null
+          or slack_teams.keep_without_slack)
       returning token_hash
     `.execute(this.db);
 
@@ -50,7 +51,8 @@ export class WebSessionsRepository extends BaseRepository<
   }
 
   // The person whose session this is, as they are now; null once it expired,
-  // they were deactivated or the workspace uninstalled Logbook. The one query
+  // they were deactivated, or the workspace uninstalled Logbook and doesn't
+  // keep its data. The one query
   // of sessions without a workspace: the token is what names it.
   public async findPerson(
     tokenHash: string,
@@ -68,7 +70,12 @@ export class WebSessionsRepository extends BaseRepository<
       .where('web_sessions.token_hash', '=', tokenHash)
       .where('web_sessions.expires_at', '>', now)
       .where('users.is_active', '=', true)
-      .where('slack_teams.uninstalled_at', 'is', null)
+      .where((eb) =>
+        eb.or([
+          eb('slack_teams.uninstalled_at', 'is', null),
+          eb('slack_teams.keep_without_slack', '=', true),
+        ]),
+      )
       .executeTakeFirst();
 
     return row

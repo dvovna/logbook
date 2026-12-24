@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { NotRetriedError } from '@common/errors/not-retried.error';
 import { ConfigService } from '@nestjs/config';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
@@ -30,6 +31,14 @@ export const RETRY_REFRESH_AFTER_MS = 60 * 1000;
 // for the next one at the same moment; a token another process's reinstall
 // or uninstall revoked is read again when Slack refuses it
 // (SlackCommunicationService). A token from before rotation never expires.
+// Logbook was removed from the workspace's Slack: nobody there can be told
+// anything, now or on a retry.
+export class SlackNotConnectedError extends NotRetriedError {
+  public constructor(slackTeamId: string) {
+    super(`Workspace ${slackTeamId} is not connected to Slack`);
+  }
+}
+
 @Injectable()
 export default class AccessTokenService {
   private readonly logger = new Logger(AccessTokenService.name);
@@ -105,7 +114,7 @@ export default class AccessTokenService {
       current = await this.refresh(teamId);
     } catch (error) {
       // Refreshed early, so the old token may still be good for a while.
-      if (error instanceof NotFoundException || !this.isValid(tokens)) {
+      if (error instanceof SlackNotConnectedError || !this.isValid(tokens)) {
         throw error;
       }
 
@@ -181,7 +190,7 @@ export default class AccessTokenService {
     const tokens = await this.slackTeamsService.findTokens(teamId);
 
     if (!tokens) {
-      throw new NotFoundException('Team not found');
+      throw new SlackNotConnectedError(teamId);
     }
 
     return tokens;

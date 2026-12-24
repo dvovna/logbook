@@ -8,6 +8,8 @@ import { TeamUsersSyncService } from '@modules/team-setup/team-users-sync.servic
 import { TeamsModule } from '@modules/teams/teams.module';
 import { MemberSyncScheduleService } from '@modules/team-setup/member-sync-schedule.service';
 
+import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstall.service';
+
 @Module({
   imports: [
     SlackTeamsModule,
@@ -17,10 +19,11 @@ import { MemberSyncScheduleService } from '@modules/team-setup/member-sync-sched
     TeamsModule,
   ],
   providers: [
+    SlackAppUninstallService,
     TeamSetupWorkflowService,
     TeamUsersSyncService,
     MemberSyncScheduleService,
   ],
-  exports: [TeamSetupWorkflowService],
+  exports: [SlackAppUninstallService, TeamSetupWorkflowService],
 })
 export class TeamSetupModule {}
