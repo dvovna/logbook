@@ -15,7 +15,7 @@ import BaseTabService, {
 import { TabId } from '@modules/slack/common/services/tab-navigation.service';
 import { classifyActionError } from '@modules/slack/common/utils/action-errors';
 import ConfirmationModalView from '@modules/slack/common/views/components/confirmation-modal.view';
-import { personLabel } from '@modules/slack/common/views/data/labels';
+import { personLabel } from 'src/labels/labels';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { ReceiptsModalName } from '@modules/slack/tabs/receipts/enums/receipts-tab-action-id.enum';

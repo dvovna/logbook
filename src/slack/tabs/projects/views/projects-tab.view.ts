@@ -3,7 +3,7 @@ import {
   PROJECT_STATUS_LABELS,
   vacationTypeLabel,
   withIcon,
-} from '@modules/slack/common/views/data/labels';
+} from 'src/labels/labels';
 import { getDisplayTime } from '@common/utils/time.utils';
 import { ITimeOffSetup } from 'src/time-off-logging/types/time-off-settings.types';
 import { SCREENS, ScreenId } from '@modules/slack/common/navigation/screens';

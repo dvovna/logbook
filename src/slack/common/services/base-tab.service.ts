@@ -21,7 +21,7 @@ import {
   IPendingApprovals,
   PendingApprovalsService,
 } from '@modules/slack/common/services/pending-approvals.service';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { IWorkspaceFeatures } from '@modules/slack-teams/types/workspace-features.interface';
 import { AnyBlock } from '@slack/web-api';

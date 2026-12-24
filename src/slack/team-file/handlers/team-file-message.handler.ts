@@ -18,7 +18,7 @@ import {
 } from '@modules/slack/common/services/tab-navigation.service';
 import { ISlackBlockActionPayload } from '@modules/slack/common/types/slack-interaction-payload.interface';
 import { withButtonAction } from '@modules/slack/common/utils/view.utils';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';

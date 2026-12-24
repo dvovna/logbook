@@ -17,7 +17,7 @@ import EditUserModalViewValuesParser, {
   IEditUserFormData,
 } from '@modules/slack/tabs/users/parsers/edit-user-modal-view-values.parser';
 import { IUsersTabMetaData } from '@modules/slack/tabs/users/views/users-tab.view';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import {

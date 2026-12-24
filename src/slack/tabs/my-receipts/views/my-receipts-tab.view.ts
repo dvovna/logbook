@@ -16,10 +16,7 @@ import {
   detail,
   ListItem,
 } from '@modules/slack/common/views/components/list-item.view';
-import {
-  RECEIPT_STATUS_LABELS,
-  withIcon,
-} from '@modules/slack/common/views/data/labels';
+import { RECEIPT_STATUS_LABELS, withIcon } from 'src/labels/labels';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { MyReceiptsActionId } from '@modules/slack/tabs/my-receipts/enums/my-receipts-action-id.enum';
 

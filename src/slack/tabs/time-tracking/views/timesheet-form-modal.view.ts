@@ -11,7 +11,7 @@ import {
   MAX_SELECT_OPTIONS,
   toPlainTextOption,
 } from '@modules/slack/common/utils/view.utils';
-import { timesheetCellLockLabel } from '@modules/slack/common/views/data/labels';
+import { timesheetCellLockLabel } from 'src/labels/labels';
 import { versionedBlockId } from '@modules/slack/services/slack-view-values.parser';
 import { TimesheetFormActionId } from '@modules/slack/tabs/time-tracking/enums/timesheet-form-action-id.enum';
 import { MAX_TIME_ENTRY_DESCRIPTION_LENGTH } from '@common/constants/text-limits';

@@ -5,7 +5,7 @@ import {
   VACATION_TYPE_LABELS,
   withIcon,
   vacationTypeLabel,
-} from '@modules/slack/common/views/data/labels';
+} from 'src/labels/labels';
 import { formatDate, formatDateRange } from '@common/utils/date.utils';
 import { Injectable } from '@nestjs/common';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';

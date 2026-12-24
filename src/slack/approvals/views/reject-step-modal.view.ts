@@ -2,7 +2,7 @@ import {
   personLabel,
   VACATION_TYPE_LABELS,
   vacationTypeLabel,
-} from '@modules/slack/common/views/data/labels';
+} from 'src/labels/labels';
 import { Injectable } from '@nestjs/common';
 import pluralize from 'pluralize';
 import { formatDateRange } from '@common/utils/date.utils';

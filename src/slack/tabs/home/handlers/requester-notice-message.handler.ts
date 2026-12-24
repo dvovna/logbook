@@ -9,7 +9,7 @@ import {
 } from '@modules/slack/common/handlers/base-action.handler';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
 import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import { withButtonAction } from '@modules/slack/common/utils/view.utils';
 import { RequesterNoticeActionId } from '@modules/slack/tabs/vacation-requests/enums/requester-notice-action-id.enum';
 import {

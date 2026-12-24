@@ -2,10 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ValidationError } from '@common/errors/validation.error';
 import { formatDate } from '@common/utils/date.utils';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
-import {
-  RECEIPT_STATUS_LABELS,
-  withIcon,
-} from '@modules/slack/common/views/data/labels';
+import { RECEIPT_STATUS_LABELS, withIcon } from 'src/labels/labels';
 import { ReceivedReceiptMessageView } from '@modules/slack/receipts/views/received-receipt-message.view';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { MAX_RECEIPT_FILE_BYTES } from 'src/receipts/constants/receipt-limits';

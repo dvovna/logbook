@@ -1,4 +1,4 @@
-import { TIME_REMINDER_LABELS } from '@modules/slack/common/views/data/labels';
+import { TIME_REMINDER_LABELS } from 'src/labels/labels';
 import { TimeReminder } from '@modules/users/enums/time-reminder.enum';
 import { Injectable } from '@nestjs/common';
 import { AnyBlock, PlainTextOption } from '@slack/web-api';

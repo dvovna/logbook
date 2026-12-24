@@ -3,7 +3,7 @@ import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import {
   showsTime,
   WorkspaceFeaturesService,
-} from '@modules/slack/common/services/workspace-features.service';
+} from '@modules/slack-teams/workspace-features.service';
 
 describe('WorkspaceFeaturesService', () => {
   it('shows everything when the read fails', async () => {

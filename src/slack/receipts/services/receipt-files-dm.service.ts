@@ -14,7 +14,7 @@ import { formatMoney } from '@common/utils/money.utils';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { DmFileService } from '@modules/slack/common/services/dm-file.service';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
-import { personLabel } from '@modules/slack/common/views/data/labels';
+import { personLabel } from 'src/labels/labels';
 import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { assertCanManageReceipts } from 'src/receipts/constants/receipt-roles';

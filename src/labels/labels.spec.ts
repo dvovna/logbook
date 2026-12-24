@@ -6,7 +6,7 @@ import {
   personLabel,
   VACATION_STATUS_LABELS,
   withIcon,
-} from '@modules/slack/common/views/data/labels';
+} from 'src/labels/labels';
 
 describe('labels', () => {
   it('shows a value with its icon first', () => {

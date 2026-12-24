@@ -1,4 +1,4 @@
-import { vacationTypeLabel } from '@modules/slack/common/views/data/labels';
+import { vacationTypeLabel } from 'src/labels/labels';
 import { SCREENS, ScreenId } from '@modules/slack/common/navigation/screens';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
 import { formatDateRange, formatDayMonth } from '@common/utils/date.utils';

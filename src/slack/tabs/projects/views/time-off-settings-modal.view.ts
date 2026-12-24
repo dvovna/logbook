@@ -10,10 +10,7 @@ import {
   MAX_SELECT_OPTIONS,
   toPlainTextOption,
 } from '@modules/slack/common/utils/view.utils';
-import {
-  VACATION_TYPE_LABELS,
-  withIcon,
-} from '@modules/slack/common/views/data/labels';
+import { VACATION_TYPE_LABELS, withIcon } from 'src/labels/labels';
 import IProjectViewModel from 'src/projects/types/project.types';
 import { ITimeOffSettings } from 'src/time-off-logging/types/time-off-settings.types';
 import { TIME_OFF_LEAVE_TYPES } from 'src/time-off-logging/constants/time-off-leave-types';

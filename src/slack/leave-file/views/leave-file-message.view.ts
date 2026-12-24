@@ -21,7 +21,7 @@ import {
   personLabel,
   VACATION_TYPE_LABELS,
   vacationTypeLabel,
-} from '@modules/slack/common/views/data/labels';
+} from 'src/labels/labels';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { LeaveFileMessageActionId } from '@modules/slack/leave-file/enums/leave-file-message-action-id.enum';
 import { ILeaveFileMessage } from '@modules/slack/leave-file/types/leave-file-message.interface';

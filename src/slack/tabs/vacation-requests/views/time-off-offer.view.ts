@@ -5,7 +5,7 @@ import { formatDateList, formatDateRange } from '@common/utils/date.utils';
 import { getDisplayTime } from '@common/utils/time.utils';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
-import { vacationTypeLabel } from '@modules/slack/common/views/data/labels';
+import { vacationTypeLabel } from 'src/labels/labels';
 import { IVacationRequestViewModel } from '@modules/vacation-requests/types/vacation-request.interface';
 import { withBilledDays } from '@modules/slack/tabs/vacation-requests/views/billed-days-notice';
 import {

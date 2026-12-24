@@ -1,7 +1,4 @@
-import {
-  VACATION_TYPE_LABELS,
-  vacationTypeLabel,
-} from '@modules/slack/common/views/data/labels';
+import { VACATION_TYPE_LABELS, vacationTypeLabel } from 'src/labels/labels';
 import { formatDate, formatDateRange } from '@common/utils/date.utils';
 import {
   escapeMrkdwn,

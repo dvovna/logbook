@@ -2,7 +2,7 @@ import { AnyBlock } from '@slack/web-api';
 import VacationType from '@common/enums/vacation-type.enum';
 import { formatDays } from '@common/utils/format-days';
 import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
-import { VACATION_TYPE_LABELS } from '@modules/slack/common/views/data/labels';
+import { VACATION_TYPE_LABELS } from 'src/labels/labels';
 import {
   correctionDetails,
   fileBalanceLine,

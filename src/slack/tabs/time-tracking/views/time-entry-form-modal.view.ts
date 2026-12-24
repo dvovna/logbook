@@ -1,7 +1,4 @@
-import {
-  labelOptions,
-  TIME_ENTRY_STATUS_LABELS,
-} from '@modules/slack/common/views/data/labels';
+import { labelOptions, TIME_ENTRY_STATUS_LABELS } from 'src/labels/labels';
 import { Injectable } from '@nestjs/common';
 import { AnyBlock } from '@slack/web-api';
 import BaseModalView, {

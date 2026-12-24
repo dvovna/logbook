@@ -2,7 +2,7 @@ import {
   labelOptions,
   VACATION_STATUS_LABELS,
   VACATION_TYPE_LABELS,
-} from '@modules/slack/common/views/data/labels';
+} from 'src/labels/labels';
 import { Injectable } from '@nestjs/common';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
 import BaseModalView, {

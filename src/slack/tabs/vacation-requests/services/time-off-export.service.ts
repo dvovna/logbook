@@ -5,10 +5,7 @@ import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { DmFileService } from '@modules/slack/common/services/dm-file.service';
 import { escapeMrkdwn } from '@modules/slack/common/utils/mrkdwn.utils';
-import {
-  VACATION_STATUS_LABELS,
-  vacationTypeLabel,
-} from '@modules/slack/common/views/data/labels';
+import { VACATION_STATUS_LABELS, vacationTypeLabel } from 'src/labels/labels';
 import { VacationRequestsExportService } from '@modules/vacation-requests/services/vacation-requests-export.service';
 import {
   ITimeOffMonthRow,

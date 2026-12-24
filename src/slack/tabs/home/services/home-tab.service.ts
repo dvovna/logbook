@@ -46,7 +46,7 @@ type HomeTabModalViewResolversMapType = {
   ) => Promise<View>;
 };
 
-import { showsTime } from '@modules/slack/common/services/workspace-features.service';
+import { showsTime } from '@modules/slack-teams/workspace-features.service';
 import { SetupProgressService } from '@modules/slack/tabs/home/services/setup-progress.service';
 
 @Injectable()

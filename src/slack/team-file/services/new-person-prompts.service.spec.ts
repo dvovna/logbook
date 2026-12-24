@@ -1,4 +1,4 @@
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import UserRole from '@common/enums/user-role.enum';
 import { JobsService } from '@common/jobs/jobs.service';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';

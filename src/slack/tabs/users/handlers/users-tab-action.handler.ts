@@ -11,7 +11,7 @@ import {
   UsersTabService,
 } from '@modules/slack/tabs/users/services/users-tab.service';
 import { IUsersTabMetaData } from '@modules/slack/tabs/users/views/users-tab.view';
-import { WorkspaceFeaturesService } from '@modules/slack/common/services/workspace-features.service';
+import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import { TIME_OFF_IS_OFF } from '@modules/slack-teams/constants/time-off-setting';
 import { SlackHandler } from '@modules/slack/decorators/slack-handler.decorator';
 import { ViewCallbackId } from '@modules/slack/enums/integration-callback-id.enum';
