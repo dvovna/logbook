@@ -136,34 +136,31 @@ export const approvalsPage = ({
             : html`<p>No requests wait for you.</p>`
         }`
     }
-    <h2>Time</h2>
+    <div class="heading">
+      <h2>Time</h2>
+      ${
+        entries.items.length > 0 &&
+        waiting.count > 1 &&
+        waiting.changedAt &&
+        html`<details class="reject">
+          <summary>Approve all ${waiting.count}</summary>
+          <form method="post" action="${PATH}/time">
+            <input type="hidden" name="seen" value="${waiting.changedAt}" />
+            <p>
+              ${
+                entries.totalCount > pageSize
+                  ? 'Those on the other pages too.'
+                  : 'Everything below.'
+              }
+            </p>
+            <button class="button">Approve ${waiting.count} entries</button>
+          </form>
+        </details>`
+      }
+    </div>
     ${
       entries.items.length
-        ? html`${
-              waiting.count > 1 &&
-              waiting.changedAt &&
-              html`<details class="reject above-list">
-                <summary>Approve all ${waiting.count}</summary>
-                <form method="post" action="${PATH}/time">
-                  <input
-                    type="hidden"
-                    name="seen"
-                    value="${waiting.changedAt}"
-                  />
-                  <p>
-                    ${
-                      entries.totalCount > pageSize
-                        ? 'Those on the other pages too.'
-                        : 'Everything below.'
-                    }
-                  </p>
-                  <button class="button">
-                    Approve ${waiting.count} entries
-                  </button>
-                </form>
-              </details>`
-            }
-            <ul class="cards">
+        ? html`<ul class="cards">
               ${entries.items.map(timeItem)}
             </ul>
             ${pager(page, page * pageSize < entries.totalCount)}`

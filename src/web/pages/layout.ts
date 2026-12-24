@@ -106,6 +106,9 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
   },
 };
 
+// Every page's fonts, asked for with the page, before its stylesheet names them.
+const FONTS = ['plex-sans-latin', 'newsreader-latin'];
+
 const document = (title: string, body: Html) =>
   `<!doctype html>${html`<html lang="en">
     <head>
@@ -115,6 +118,16 @@ const document = (title: string, body: Html) =>
       <title>${title} · Logbook</title>
       <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
       <meta name="color-scheme" content="light dark" />
+      ${FONTS.map(
+        (font) =>
+          html`<link
+            rel="preload"
+            href="/fonts/${font}.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
+          />`,
+      )}
       <link rel="stylesheet" href="/app.css" />
     </head>
     <body>

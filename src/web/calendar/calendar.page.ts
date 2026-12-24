@@ -11,15 +11,22 @@ import {
   ICalendarPerson,
   ICalendarTeam,
 } from 'src/web/calendar/calendar.service';
+import { avatar } from 'src/web/pages/avatar';
 import { Html, html } from 'src/web/pages/html';
 import { periodNav } from 'src/web/pages/period';
 
 const DAYS_A_WEEK = 5;
+// The rest are in the table: in a holiday season half the company is away.
+const MAX_AWAY_TODAY = 8;
 
-const linkTo = (from: string | null, teamId: string | null) => {
+const linkTo = (
+  { teamId, everyone }: Pick<ICalendar, 'teamId' | 'everyone'>,
+  from: string | null,
+) => {
   const query = new URLSearchParams({
     ...(from ? { from } : {}),
     ...(teamId ? { team: teamId } : {}),
+    ...(everyone ? { everyone: '1' } : {}),
   }).toString();
 
   return `/app/calendar${query ? `?${query}` : ''}`;
@@ -123,8 +130,25 @@ const dayClass = (day: string, index: number, holiday: boolean) =>
     .filter(Boolean)
     .join(' ');
 
-const teamRows = ({ name, people, holidays }: ICalendarTeam, days: string[]) =>
-  html`<tbody>
+// Who has time off on these days, and the viewer. One person alone is shown
+// too: a line that counts them would take the same room.
+const shownPeople = (people: ICalendarPerson[], everyone: boolean) => {
+  const shown = people.filter(
+    ({ absences, isViewer }) => absences.length > 0 || isViewer,
+  );
+
+  return everyone || people.length - shown.length < 2 ? people : shown;
+};
+
+const teamRows = (
+  { name, people, holidays }: ICalendarTeam,
+  calendar: ICalendar,
+) => {
+  const { days, from, everyone } = calendar;
+  const shown = shownPeople(people, everyone);
+  const others = people.length - shown.length;
+
+  return html`<tbody>
     <tr>
       <th scope="rowgroup" class="team">${name}</th>
       ${days.map(
@@ -137,18 +161,79 @@ const teamRows = ({ name, people, holidays }: ICalendarTeam, days: string[]) =>
           </td>`,
       )}
     </tr>
-    ${people.map(
+    ${shown.map(
       (person) =>
         html`<tr>
           <th scope="row">${person.name}${person.isViewer && ' (you)'}</th>
           ${cellsOf(person, days, holidays)}
         </tr>`,
     )}
+    ${
+      others > 0 &&
+      html`<tr class="others">
+        <th scope="row">
+          <a href="${linkTo({ ...calendar, everyone: true }, from)}"
+            >${others}${shown.length > 0 && ' more'} people</a
+          >
+        </th>
+        ${cellsOf({ name: '', isViewer: false, absences: [] }, days, holidays)}
+      </tr>`
+    }
   </tbody>`;
+};
+
+// Hidden requests count for nobody, so it doesn't say that all are at work.
+const awayToday = ({ days, teams }: ICalendar) => {
+  const today = todayIso();
+
+  if (today < days[0] || today > days[days.length - 1]) {
+    return null;
+  }
+
+  const away = teams.flatMap(({ people }) =>
+    people.flatMap(({ name, absences }) =>
+      absences
+        .filter(
+          ({ from, to, pending }) => !pending && from <= today && today <= to,
+        )
+        .slice(0, 1)
+        .map(({ label, to }) => ({ name, label, to })),
+    ),
+  );
+
+  return html`<section class="away-today" aria-label="Away today">
+    <h2>Away today</h2>
+    ${
+      away.length
+        ? html`<ul>
+            ${away.slice(0, MAX_AWAY_TODAY).map(
+              ({ name, label, to }) =>
+                html`<li>
+                  ${avatar(name)}
+                  <span
+                    ><b>${name}</b>
+                    <small
+                      >${label}${
+                        to === today
+                          ? ', today'
+                          : `, until ${formatDayMonth(to)}`
+                      }</small
+                    ></span
+                  >
+                </li>`,
+            )}
+            ${away.length > MAX_AWAY_TODAY && html`<li>and ${away.length - MAX_AWAY_TODAY} more</li>`}
+          </ul>`
+        : html`<p>No time off planned for today.</p>`
+    }
+  </section>`;
+};
 
 // One table for all teams: the days stay above them while it scrolls.
-const calendarTable = (teams: ICalendarTeam[], days: string[]) =>
-  html`<div
+const calendarTable = (calendar: ICalendar) => {
+  const { teams, days } = calendar;
+
+  return html`<div
     class="scroll scroll--calendar"
     tabindex="0"
     role="region"
@@ -183,10 +268,11 @@ const calendarTable = (teams: ICalendarTeam[], days: string[]) =>
             )}
           </tr>
         </thead>
-        ${teams.map((team) => teamRows(team, days))}
+        ${teams.map((team) => teamRows(team, calendar))}
       </table>
     </div>
   </div>`;
+};
 
 // Only what is on the page: a teammate isn't told that there are requests
 // they don't see.
@@ -223,25 +309,29 @@ const legend = ({ teams }: ICalendar) => {
 
 // Draws whatever it is given: what the viewer may not know never gets here.
 export const calendarPage = (calendar: ICalendar): Html => {
-  const { from, days, teams, teamId, choices } = calendar;
+  const { from, days, teams, teamId, choices, everyone } = calendar;
+  const hidesSome = teams.some(
+    ({ people }) => shownPeople(people, false).length < people.length,
+  );
 
   return html`<div class="toolbar">
       ${periodNav({
         shown: formatDateRange(days[0], days[days.length - 1]),
         before: {
-          href: linkTo(shiftWeek(from, -CALENDAR_WEEKS), teamId),
+          href: linkTo(calendar, shiftWeek(from, -CALENDAR_WEEKS)),
           label: 'Earlier',
         },
         after: {
-          href: linkTo(shiftWeek(from, CALENDAR_WEEKS), teamId),
+          href: linkTo(calendar, shiftWeek(from, CALENDAR_WEEKS)),
           label: 'Later',
         },
-        now: { href: linkTo(null, teamId), label: 'This week' },
+        now: { href: linkTo(calendar, null), label: 'This week' },
       })}
       ${
         choices.length > 1 &&
         html`<form method="get" action="/app/calendar" class="filter">
           <input type="hidden" name="from" value="${from}" />
+          ${everyone && html`<input type="hidden" name="everyone" value="1" />`}
           <label for="team">Team</label>
           <select id="team" name="team">
             <option value="">All teams</option>
@@ -256,6 +346,16 @@ export const calendarPage = (calendar: ICalendar): Html => {
         </form>`
       }
     </div>
-    ${teams.length > 0 && calendarTable(teams, days)} ${legend(calendar)}
+    ${awayToday(calendar)} ${teams.length > 0 && calendarTable(calendar)}
+    ${legend(calendar)}
+    ${
+      everyone &&
+      hidesSome &&
+      html`<p>
+        <a href="${linkTo({ ...calendar, everyone: false }, from)}"
+          >Show only people with time off</a
+        >
+      </p>`
+    }
     ${absenceList(teams)}`;
 };

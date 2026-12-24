@@ -12,6 +12,7 @@ import { SlackTeamsModule } from '@modules/slack-teams/slack-teams.module';
 import { ApiClientsModule } from 'src/api-clients/api-clients.module';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
+import { setStaticFileHeaders } from '@common/utils/static-file-headers';
 import { VacationPoliciesModule } from '@modules/vacation-policies/vacation-policies.module';
 import { CacheModule } from '@nestjs/cache-manager';
 import { TeamSetupModule } from './team-setup/team-setup.module';
@@ -54,6 +55,7 @@ import { WorkspaceExportModule } from 'src/workspace-export/workspace-export.mod
     EventEmitterModule.forRoot(),
     ServeStaticModule.forRoot({
       rootPath: join(__dirname, '..', 'public'),
+      serveStaticOptions: { setHeaders: setStaticFileHeaders },
     }),
     CacheModule.register(),
     DatabaseModule,

@@ -26,7 +26,7 @@ On a phone, HR, admins and managers find **People**, **Teams** and the other pag
 
 ## Who is away
 
-Five weeks from this Monday, with a row for each person under their team. The arrows beside the dates move by five weeks, and **This week** comes back. Each type of leave has its colour, named under the table; a dashed one waits for approval, and days with stripes are holidays. **As a list** says the same in words.
+**Away today** names who is away and until when. Under it are five weeks from this Monday, with a row for each person with time off, under their team, and for you. The others are a line such as **22 more people**; click it to see their names. The arrows beside the dates move by five weeks, and **This week** comes back. Each type of leave has its colour, named under the table; a dashed one waits for approval, and days with stripes are holidays. **As a list** says the same in words.
 
 What you see depends on your role:
 

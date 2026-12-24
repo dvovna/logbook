@@ -40,6 +40,7 @@ export class CalendarController {
   public async show(
     @Query('from') from: unknown,
     @Query('team') teamId: unknown,
+    @Query('everyone') everyone: unknown,
     @Req() req: Request,
     @Res() res: Response,
   ) {
@@ -50,7 +51,11 @@ export class CalendarController {
       return res.redirect(303, '/app');
     }
 
-    const calendar = await this.calendarService.read(user, { from, teamId });
+    const calendar = await this.calendarService.read(user, {
+      from,
+      teamId,
+      everyone,
+    });
 
     return res.type('html').send(
       page({

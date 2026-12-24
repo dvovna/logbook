@@ -1,10 +1,12 @@
 /* The web pages (src/web): the landing's palette (site/styles.css) and fonts.
    The fonts come with the app (public/fonts), as the pages load nothing from
    another host. */
+/* optional, not swap: a font that comes late waits for the next page, so that
+   the text never changes under the reader. */
 @font-face {
   font-family: 'Newsreader';
   font-weight: 200 800;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/newsreader-latin-ext.woff2') format('woff2');
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
@@ -14,7 +16,7 @@
 @font-face {
   font-family: 'Newsreader';
   font-weight: 200 800;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/newsreader-latin.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
@@ -24,7 +26,7 @@
 @font-face {
   font-family: 'IBM Plex Sans';
   font-weight: 100 700;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/plex-sans-cyrillic.woff2') format('woff2');
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
@@ -32,7 +34,7 @@
 @font-face {
   font-family: 'IBM Plex Sans';
   font-weight: 100 700;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/plex-sans-latin-ext.woff2') format('woff2');
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
@@ -42,25 +44,11 @@
 @font-face {
   font-family: 'IBM Plex Sans';
   font-weight: 100 700;
-  font-display: swap;
+  font-display: optional;
   src: url('/fonts/plex-sans-latin.woff2') format('woff2');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2212;
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/plex-mono-latin-400.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/plex-mono-latin-600.woff2') format('woff2');
 }
 
 :root {
@@ -99,7 +87,6 @@
   --radius: 6px;
   --serif: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
   --sans: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -140,6 +127,12 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Room for the scrollbar on short pages too, so that going from a long page to
+   a short one doesn't move anything. */
+html {
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -220,6 +213,12 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1.5rem;
+}
+
+/* Every page starts at one height, whatever it starts with. */
+main .title + *,
+main .notice + * {
+  margin-top: 0;
 }
 
 .panel {
@@ -651,7 +650,7 @@ main {
 }
 
 .lead {
-  margin: -0.75rem 0 1.25rem;
+  margin: 0 0 1.25rem;
   color: var(--muted);
 }
 
@@ -679,7 +678,6 @@ select {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 1rem;
-  max-width: 48rem;
 }
 
 .tile h2 {
@@ -750,6 +748,45 @@ table {
 th {
   font-weight: 400;
   text-align: left;
+}
+
+.away-today {
+  margin-bottom: 1.5rem;
+}
+
+.away-today h2 {
+  margin: 0 0 0.75rem;
+}
+
+.away-today p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.away-today ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.away-today li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.away-today b {
+  font-weight: 600;
+}
+
+.away-today small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
 }
 
 /* Who is away. The days stay in sight: above the box's own scrolling where
@@ -827,6 +864,10 @@ th {
 
 .calendar tbody th.team {
   font-weight: 600;
+}
+
+.calendar .others a {
+  color: var(--muted);
 }
 
 .calendar .week {
@@ -961,6 +1002,11 @@ main details:not(.reject) > summary {
   .sheet {
     overflow: visible;
   }
+
+  /* Five weeks take what room there is. */
+  main:has(.calendar) {
+    max-width: 112rem;
+  }
 }
 
 @media (max-width: 40rem) {
@@ -1006,14 +1052,7 @@ main details:not(.reject) > summary {
 
 .list .number {
   text-align: right;
-  font-family: var(--mono);
-  font-size: 0.9375rem;
   white-space: nowrap;
-}
-
-.list thead .number {
-  font-family: var(--sans);
-  font-size: 0.875rem;
 }
 
 .list tfoot th,
@@ -1025,7 +1064,6 @@ main details:not(.reject) > summary {
 .list small {
   display: block;
   color: var(--muted);
-  font-family: var(--sans);
   font-size: 0.875rem;
   font-weight: 400;
 }
@@ -1039,15 +1077,109 @@ main details:not(.reject) > summary {
 }
 
 .list .person {
-  white-space: nowrap;
+  position: relative;
+  min-width: 15rem;
+  padding-left: 3.75rem;
+  overflow-wrap: anywhere;
 }
 
 .person .avatar {
-  margin: -0.25rem 0.5rem -0.25rem 0;
+  position: absolute;
+  top: 0.45rem;
+  left: 1rem;
 }
 
 .when {
   white-space: nowrap;
+}
+
+/* On a phone a record is a block, not a line that runs off the screen. */
+@media (max-width: 40rem) {
+  .list--stacked,
+  .list--stacked tbody {
+    display: block;
+  }
+
+  .list--stacked thead {
+    display: none;
+  }
+
+  .list--stacked tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem 1rem;
+    align-items: center;
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .list--stacked tr:first-child {
+    border-top: 0;
+  }
+
+  .list--stacked tr > * {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .list--stacked .number {
+    text-align: left;
+  }
+
+  .list--stacked tr > :nth-child(even) {
+    text-align: right;
+  }
+
+  .list--entries tr > th:nth-child(even),
+  .list--people tr > td:nth-child(even) {
+    text-align: left;
+  }
+
+  .list--entries tr > .number {
+    text-align: right;
+  }
+
+  .list--stacked tr > :empty,
+  .list--stacked td:has(> .usual) {
+    display: none;
+  }
+
+  .list--stacked tr > th {
+    font-weight: 600;
+  }
+
+  .list--stacked [data-label]::before {
+    content: attr(data-label) ' ';
+    color: var(--muted);
+  }
+
+  .list--entries th {
+    order: -2;
+  }
+
+  .list--entries .number {
+    order: -1;
+    align-self: start;
+  }
+
+  .list--people tr {
+    position: relative;
+    padding-left: 3.75rem;
+  }
+
+  .list--people .person {
+    position: static;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .list--people .person,
+  .list--people .person + td {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+  }
 }
 
 .status {
@@ -1098,10 +1230,6 @@ p.error {
 .notice {
   background: var(--approve-tint);
   color: var(--approve);
-}
-
-.notice + .lead {
-  margin-top: 0;
 }
 
 .error {
@@ -1276,13 +1404,22 @@ input[aria-invalid='true'] {
   text-decoration: none;
 }
 
-.above-list {
-  margin-bottom: 1.25rem;
+.count {
+  font-size: 0.875rem;
 }
 
-.count {
-  font-family: var(--mono);
-  font-size: 0.875rem;
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 60rem;
+  margin: 2.5rem 0 0.75rem;
+}
+
+.heading h2 {
+  margin: 0;
 }
 
 /* What waits for a decision */
@@ -1442,7 +1579,6 @@ input[aria-invalid='true'] {
   left: 1.25rem;
   top: 1.4rem;
   color: var(--muted);
-  font-family: var(--mono);
   content: counter(step);
 }
 
