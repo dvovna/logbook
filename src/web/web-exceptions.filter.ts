@@ -1,5 +1,6 @@
-import { ArgumentsHost, Catch } from '@nestjs/common';
+import { ArgumentsHost, BadRequestException, Catch } from '@nestjs/common';
 import { Response } from 'express';
+import { isRefusal } from '@common/errors/refusals';
 import { GlobalExceptionsFilter } from '@common/filters/global-exceptions.filter';
 import { html } from 'src/web/pages/html';
 import { messagePage } from 'src/web/pages/layout';
@@ -16,7 +17,13 @@ export class WebExceptionsFilter extends GlobalExceptionsFilter {
       return;
     }
 
-    super.catch(exception, host);
+    // What a form asked for is against a rule: its message is for the person.
+    super.catch(
+      isRefusal(exception)
+        ? new BadRequestException(exception.message)
+        : exception,
+      host,
+    );
   }
 
   protected answer(

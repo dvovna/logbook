@@ -14,6 +14,11 @@ import { TimeOffController } from 'src/web/time-off/time-off.controller';
 import { ExportController } from 'src/web/export/export.controller';
 import { WebNotFoundController } from 'src/web/not-found.controller';
 import { WorkspaceExportModule } from 'src/workspace-export/workspace-export.module';
+import { AccountsModule } from 'src/accounts/accounts.module';
+import { PeopleController } from 'src/web/people/people.controller';
+import { SettingsController } from 'src/web/settings/settings.controller';
+import { GoogleSignInService } from 'src/web/sign-in/google-sign-in.service';
+import { GoogleController } from 'src/web/sign-in/google.controller';
 import { WebSessionsRepository } from 'src/web/sessions/web-sessions.repository';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { SignInController } from 'src/web/sign-in/sign-in.controller';
@@ -25,6 +30,7 @@ import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
   imports: [
     WebAddressModule,
     ApiClientsModule,
+    AccountsModule,
     SlackTeamsModule,
     TeamsModule,
     UsersModule,
@@ -34,6 +40,9 @@ import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
   ],
   controllers: [
     SignInController,
+    GoogleController,
+    SettingsController,
+    PeopleController,
     AccountController,
     CalendarController,
     TimeOffController,
@@ -46,6 +55,7 @@ import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
     WebSessionsRepository,
     WebSessionsService,
     SlackSignInService,
+    GoogleSignInService,
     CalendarService,
   ],
 })

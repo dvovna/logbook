@@ -18,6 +18,7 @@ const RANK = {
   receipt: 35,
   clients: 40,
   billingSnapshots: 50,
+  leavingSlack: 55,
   teamFile: 60,
   leaveFile: 65,
   singletonJob: 70,
@@ -33,6 +34,13 @@ export const compareLocks = (a: IAdvisoryLock, b: IAdvisoryLock) =>
 export const adminsLock = (slackTeamId: string): IAdvisoryLock => ({
   key: `admins:${slackTeamId}`,
   rank: RANK.admins,
+});
+
+// What becomes of the workspace without Slack, and the Google domains that
+// takes (LeavingSlackService): one can't go while the other asks for it.
+export const leavingSlackLock = (slackTeamId: string): IAdvisoryLock => ({
+  key: `leaving-slack:${slackTeamId}`,
+  rank: RANK.leavingSlack,
 });
 
 export const vacationRequestLock = (requestId: string): IAdvisoryLock => ({

@@ -18,6 +18,7 @@ import { SlackEventReceiptsService } from '@modules/slack-teams/slack-event-rece
     SlackEventReceiptsService,
   ],
   exports: [
+    TokenCipherService,
     WorkspaceFeaturesService,
     SlackTeamsService,
     SlackTeamsRepository,

@@ -10,6 +10,8 @@ import { MemberSyncScheduleService } from '@modules/team-setup/member-sync-sched
 
 import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstall.service';
 
+import { ApiClientsModule } from 'src/api-clients/api-clients.module';
+
 @Module({
   imports: [
     SlackTeamsModule,
@@ -17,6 +19,7 @@ import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstal
     VacationPoliciesModule,
     SlackCommunicationModule,
     TeamsModule,
+    ApiClientsModule,
   ],
   providers: [
     SlackAppUninstallService,

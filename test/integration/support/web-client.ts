@@ -3,6 +3,7 @@ import request from 'supertest';
 import { Tables } from '@common/types/database.types';
 import { ITestApp } from './test-app';
 import { TestWorkspace } from './test-workspace';
+import { IFakeGoogleAccount } from './fake-google-oauth.client';
 import { IFakeSignIn } from './fake-slack-api.client';
 
 // The app's own address in the tests (SLACK_REDIRECT_URI).
@@ -25,10 +26,17 @@ export class WebClient {
   // As a form of the app's own pages sends it.
   public async post(
     path: string,
+    form: Record<string, string> = {},
     { origin = this.origin } = {},
   ): Promise<request.Response> {
     return this.kept(
-      await this.send(request(this.server()).post(path).set('Origin', origin)),
+      await this.send(
+        request(this.server())
+          .post(path)
+          .type('form')
+          .set('Origin', origin)
+          .send(form),
+      ),
     );
   }
 
@@ -49,6 +57,21 @@ export class WebClient {
 
   public get cookieHeader() {
     return [...this.cookies].map((pair) => pair.join('=')).join('; ');
+  }
+
+  // Goes to Google and comes back with its answer.
+  public async google(
+    account: Partial<IFakeGoogleAccount>,
+    path = '/app/sign-in/google',
+  ): Promise<request.Response> {
+    const code = randomUUID();
+    const { state, nonce } = await this.goToSlack(path);
+
+    this.t.google.addSignIn(code, { nonce, ...account });
+
+    return this.get(
+      `/app/sign-in/google/callback?${new URLSearchParams({ code, state }).toString()}`,
+    );
   }
 
   // Goes to Slack and comes back with its answer.

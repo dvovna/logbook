@@ -4,6 +4,7 @@ import UserRole from '@common/enums/user-role.enum';
 import { Tables } from '@common/types/database.types';
 import { WorkspaceRetentionService } from '@modules/slack-teams/workspace-retention.service';
 import { ReceiptRetentionService } from '@modules/receipts/services/receipt-retention.service';
+import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import { SlackAppUninstallService } from '@modules/team-setup/slack-app-uninstall.service';
 import { UsersService } from '@modules/users/services/users.service';
 import SlackCommunicationService from '@modules/slack-communication/services/slack-communication.service';
@@ -79,8 +80,14 @@ describe('Leaving Slack', () => {
     await workspace.keepWithoutSlack();
     await uninstall();
 
+    // No sweep here: with 0 days it takes every uninstalled workspace of the
+    // database, other tests' too.
     expect(await exists()).toBe(true);
-    expect(await sweep()).toBe(0);
+    expect(
+      await t.app
+        .get(SlackTeamsService)
+        .deleteWorkspace(workspace.id, new Date(Date.now() + DAY_MS)),
+    ).toBe(false);
     expect(await exists()).toBe(true);
   });
 

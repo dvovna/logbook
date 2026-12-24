@@ -34,7 +34,9 @@ export class WebSessionsService implements OnModuleInit, OnModuleDestroy {
 
   // The token, for the browser's cookie; null for someone inactive, or in a
   // workspace that uninstalled Logbook.
-  public async create(user: IUserViewModel): Promise<string | null> {
+  public async create(
+    user: Pick<IUserViewModel, 'id' | 'slack_team_id'>,
+  ): Promise<string | null> {
     const token = randomBytes(32).toString('base64url');
     const now = Date.now();
 
@@ -80,7 +82,9 @@ export class WebSessionsService implements OnModuleInit, OnModuleDestroy {
     return this.repository.end(hashOf(token));
   }
 
-  public async endAll(user: IUserViewModel): Promise<void> {
+  public async endAll(
+    user: Pick<IUserViewModel, 'id' | 'slack_team_id'>,
+  ): Promise<void> {
     await this.repository.deleteMany({
       slack_team_id: user.slack_team_id,
       user_id: user.id,

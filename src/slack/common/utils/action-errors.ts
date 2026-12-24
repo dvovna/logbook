@@ -1,20 +1,8 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
-import { DuplicatedRecordError } from '@common/errors/duplicated-record.error';
-import EntityHasDependenciesError from '@common/errors/entity-has-dependencies.error';
-import MaxItemsCountReachedError from '@common/errors/max-items-count-reached.error';
-import PrimaryEntityDeleteError from '@common/errors/primary-entity-delete.error';
-import { ValidationError } from '@common/errors/validation.error';
+import { isRefusal } from '@common/errors/refusals';
 
 export type ActionErrorKind =
   'refusal' | 'not-found' | 'forbidden' | 'unexpected';
-
-const REFUSALS: (abstract new (...args: never[]) => Error)[] = [
-  ValidationError,
-  DuplicatedRecordError,
-  MaxItemsCountReachedError,
-  EntityHasDependenciesError,
-  PrimaryEntityDeleteError,
-];
 
 // A refusal is written for the user to read. Not found is apart because some
 // of its messages name a record by its internal ID ('Client with id … not
@@ -28,7 +16,5 @@ export const classifyActionError = (error: unknown): ActionErrorKind => {
     return 'not-found';
   }
 
-  return REFUSALS.some((type) => error instanceof type)
-    ? 'refusal'
-    : 'unexpected';
+  return isRefusal(error) ? 'refusal' : 'unexpected';
 };

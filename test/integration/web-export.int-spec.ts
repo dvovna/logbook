@@ -178,7 +178,7 @@ describe('The export on the web', () => {
 
   it('starts from the app’s own page only', async () => {
     expect(
-      (await client.post(DATA, { origin: 'https://evil.test' })).status,
+      (await client.post(DATA, {}, { origin: 'https://evil.test' })).status,
     ).toBe(403);
     expect((await client.get(DATA)).status).toBe(404);
   });

@@ -218,9 +218,11 @@ describe('Signing in on the web', () => {
 
   it('takes no form of another site', async () => {
     const client = await signedIn(t, workspace, ann);
-    const response = await client.post('/app/sign-out', {
-      origin: 'https://evil.test',
-    });
+    const response = await client.post(
+      '/app/sign-out',
+      {},
+      { origin: 'https://evil.test' },
+    );
 
     expect(response.status).toBe(403);
     expect((await client.get('/app/account')).status).toBe(200);

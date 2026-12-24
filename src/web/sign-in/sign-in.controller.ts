@@ -1,6 +1,7 @@
 import { BadRequestException, Get, Query, Req, Res } from '@nestjs/common';
-import { CookieOptions, Request, Response } from 'express';
-import { readCookie, sameSecret } from '@common/utils/cookies';
+import { Request, Response } from 'express';
+import { WebAddressService } from '@common/services/web-address.service';
+import { readCookie } from '@common/utils/cookies';
 import { html } from 'src/web/pages/html';
 import { messagePage } from 'src/web/pages/layout';
 import {
@@ -10,23 +11,13 @@ import {
 import { WorkspaceFeaturesService } from '@modules/slack-teams/workspace-features.service';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import {
+  rememberAttempt,
   SIGN_IN_EXPIRED,
-  SlackSignInService,
-} from 'src/web/sign-in/slack-sign-in.service';
+  takeAttempt,
+} from 'src/web/sign-in/oidc';
+import { SlackSignInService } from 'src/web/sign-in/slack-sign-in.service';
+import { refuseUnknown } from 'src/web/sign-in/unknown-account';
 import { PublicPages } from 'src/web/web-controller.decorator';
-
-// Binds the answer to the browser that asked, as the install's state does:
-// `<state>.<nonce>`.
-const ATTEMPT_COOKIE = 'logbook_sign_in';
-const ATTEMPT_OPTIONS: CookieOptions = {
-  httpOnly: true,
-  secure: true,
-  sameSite: 'lax',
-  path: '/app/sign-in',
-};
-const UNKNOWN_ACCOUNT = "Logbook doesn't know this account. Ask your admin.";
-
-const ATTEMPT_MS = 10 * 60 * 1000;
 
 // From the address, so only what a workspace's Slack ID looks like.
 const teamOf = (team: unknown) =>
@@ -40,6 +31,7 @@ export class SignInController {
     private readonly slackSignIn: SlackSignInService,
     private readonly sessions: WebSessionsService,
     private readonly featuresService: WorkspaceFeaturesService,
+    private readonly address: WebAddressService,
   ) {}
 
   @Get()
@@ -61,13 +53,19 @@ export class SignInController {
           See your time off, your hours and who is away. To request or approve,
           use Logbook in Slack.
         </p>
-        <p>
+        <div class="actions">
           <a
             class="button"
             href="/app/sign-in/slack${known ? `?team=${known}` : ''}"
             >Sign in with Slack</a
           >
-        </p>`,
+          ${
+            this.address.googleOn &&
+            html`<a class="button" href="/app/sign-in/google"
+              >Sign in with Google</a
+            >`
+          }
+        </div>`,
     });
 
     return res.type('html').send(signInPage);
@@ -77,10 +75,7 @@ export class SignInController {
   public start(@Query('team') team: unknown, @Res() res: Response) {
     const { url, state, nonce } = this.slackSignIn.start(teamOf(team));
 
-    res.cookie(ATTEMPT_COOKIE, `${state}.${nonce}`, {
-      ...ATTEMPT_OPTIONS,
-      maxAge: ATTEMPT_MS,
-    });
+    rememberAttempt(res, { state, nonce });
     res.redirect(303, url);
   }
 
@@ -92,41 +87,21 @@ export class SignInController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const [expected, nonce] = (readCookie(req, ATTEMPT_COOKIE) ?? '').split(
-      '.',
-    );
-
-    // One answer a try, whatever it is.
-    res.clearCookie(ATTEMPT_COOKIE, ATTEMPT_OPTIONS);
+    const attempt = takeAttempt(req, res, state);
 
     if (error) {
       return res.redirect(303, '/app/sign-in');
     }
 
-    if (
-      typeof code !== 'string' ||
-      typeof state !== 'string' ||
-      !sameSecret(expected, state)
-    ) {
+    if (!attempt || typeof code !== 'string') {
       throw new BadRequestException(SIGN_IN_EXPIRED);
     }
 
-    const user = await this.slackSignIn.finish(code, nonce);
+    const user = await this.slackSignIn.finish(code, attempt.nonce);
     const token = user && (await this.sessions.create(user));
 
-    // Unknown, inactive or uninstalled: one answer, so that it tells nobody
-    // who works where.
     if (!token) {
-      return res
-        .status(403)
-        .type('html')
-        .send(
-          messagePage({
-            title: 'No access',
-            body: html`<p>${UNKNOWN_ACCOUNT}</p>
-              <p><a href="/app/sign-in">Sign in with another account</a></p>`,
-          }),
-        );
+      return refuseUnknown(res);
     }
 
     setSessionCookie(res, token);

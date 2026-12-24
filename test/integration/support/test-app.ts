@@ -16,6 +16,8 @@ import {
 } from '@common/jobs/jobs.service';
 import { FakeSlackApiClient } from './fake-slack-api.client';
 import { FakeNagerDateClient } from './fake-nager-date.client';
+import { FakeGoogleOauthClient } from './fake-google-oauth.client';
+import { GoogleOauthClient } from 'src/api-clients/third-party/google-oauth.client';
 import { NagerDateClient } from 'src/holidays/clients/nager-date.client';
 import { SlackTestClient } from './slack-test-client';
 import { TestDatabase, TestWorkspace } from './test-workspace';
@@ -28,6 +30,8 @@ export interface ITestApp {
   slackApi: FakeSlackApiClient;
   // Public holidays the app imports by country, instead of Nager.Date.
   nager: FakeNagerDateClient;
+  // Answers sign-ins in Google's place.
+  google: FakeGoogleOauthClient;
   // Sends signed Slack requests to the app.
   slack: SlackTestClient;
   // The app's pool, outside any transaction of the app.
@@ -56,6 +60,7 @@ export const createTestApp = async ({
 }: ITestAppOptions = {}): Promise<ITestApp> => {
   const sqlLog = createSqlLog();
   const nager = new FakeNagerDateClient();
+  const google = new FakeGoogleOauthClient();
   // Each app has its own job tables: test files run in parallel, and other
   // checkouts may run their tests against the same database.
   const jobsSchema = `pgboss_test_${randomUUID().slice(0, 8)}`;
@@ -63,6 +68,8 @@ export const createTestApp = async ({
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(SlackApiClient)
     .useValue(slackApi)
+    .overrideProvider(GoogleOauthClient)
+    .useValue(google)
     .overrideProvider(NagerDateClient)
     .useValue(nager)
     .overrideProvider(JOBS_OPTIONS)
@@ -95,6 +102,7 @@ export const createTestApp = async ({
     app,
     slackApi,
     nager,
+    google,
     slack: new SlackTestClient(app.getHttpServer()),
     db,
     sql: sqlLog,

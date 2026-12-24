@@ -10,6 +10,8 @@ export enum WebPage {
   TimeOff = 'time-off',
   MyTime = 'my-time',
   Export = 'export',
+  People = 'people',
+  Settings = 'settings',
   Account = 'account',
 }
 
@@ -38,6 +40,16 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
   [WebPage.Export]: {
     title: 'Export',
     path: '/app/export',
+    shown: ({ role }) => role === UserRole.Admin,
+  },
+  [WebPage.People]: {
+    title: 'People',
+    path: '/app/people',
+    shown: ({ role }) => role === UserRole.Admin,
+  },
+  [WebPage.Settings]: {
+    title: 'Settings',
+    path: '/app/settings',
     shown: ({ role }) => role === UserRole.Admin,
   },
   [WebPage.Account]: {
@@ -69,12 +81,15 @@ export const page = ({
   user,
   features,
   current,
+  notice,
   body,
 }: {
   title: string;
   user: IUserViewModel;
   features: IWorkspaceFeatures;
   current: WebPage;
+  // What was just done, after a form.
+  notice?: string | null;
   body: Html;
 }) =>
   document(
@@ -102,7 +117,15 @@ export const page = ({
           <p class="who">${personLabel(user)}</p>
         </header>
         <main id="main">
+          ${
+            features.withoutSlack &&
+            html`<p class="banner">
+              Slack is disconnected. Everything is as it was then, to read and
+              export.
+            </p>`
+          }
           <h1>${title}</h1>
+          ${notice && html`<p class="notice" role="status">${notice}</p>`}
           ${body}
         </main>
       </div>`,

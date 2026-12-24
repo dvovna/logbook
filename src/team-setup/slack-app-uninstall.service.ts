@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import SlackApiClient from 'src/api-clients/third-party/slack-api.client';
 import { ConfigService } from '@nestjs/config';
 import { SlackTeamsService } from '@modules/slack-teams/slack-teams.service';
 import AccessTokenService from '@modules/slack-communication/services/slack-access-token.service';
@@ -19,6 +20,7 @@ export class SlackAppUninstallService {
     private readonly slackTeamService: SlackTeamsService,
     private readonly accessTokenService: AccessTokenService,
     private readonly config: ConfigService,
+    private readonly slackApiClient: SlackApiClient,
   ) {}
 
   // `uninstalledAt`: when the app heard of it. The job may run hours later
@@ -67,6 +69,37 @@ export class SlackAppUninstallService {
     }
 
     await this.accessTokenService.forget(slackTeam.id);
+  }
+
+  // From Logbook's side, for a workspace that keeps its data. Slack may refuse:
+  // the whole Slack workspace may be gone, and Logbook lets go all the same.
+  public async disconnect(slackTeamId: string): Promise<void> {
+    const token = await this.slackTeamService.findAccessToken(slackTeamId);
+
+    if (token) {
+      await this.slackApiClient
+        .makeCall(
+          'apps.uninstall',
+          {
+            client_id: this.config.getOrThrow<string>(
+              EnvironmentVariable.SlackClientId,
+            ),
+            client_secret: this.config.getOrThrow<string>(
+              EnvironmentVariable.SlackClientSecret,
+            ),
+          },
+          token,
+        )
+        .catch((error: Error) =>
+          this.logger.warn(
+            `Slack did not uninstall the app from workspace ${slackTeamId}: ${error.message}`,
+          ),
+        );
+    }
+
+    await this.slackTeamService.markUninstalled(slackTeamId);
+    await this.accessTokenService.forget(slackTeamId);
+    this.logger.log(`Workspace ${slackTeamId} was disconnected from Slack.`);
   }
 
   // An uninstall revokes the tokens there are, so one Slack gave after it is

@@ -240,6 +240,14 @@ export class SlackTeamsService implements OnApplicationBootstrap {
     });
   }
 
+  // Through LeavingSlackService, which checks who and when.
+  public async setKeepWithoutSlack(id: string, keep: boolean): Promise<void> {
+    await this.slackTeamsRepository.update(
+      { id },
+      { keep_without_slack: keep },
+    );
+  }
+
   // One without Slack that keeps its data: an admin deletes it, or whoever
   // runs the server. With `forgottenBefore`, only while nobody came back.
   public deleteKept(

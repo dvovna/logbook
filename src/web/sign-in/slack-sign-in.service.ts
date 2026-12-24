@@ -1,4 +1,3 @@
-import { randomBytes } from 'crypto';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { z } from 'zod';
@@ -8,14 +7,17 @@ import { runInBackground } from '@common/utils/run-in-background';
 import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import SlackApiClient from 'src/api-clients/third-party/slack-api.client';
+import {
+  claimsIn,
+  isExpired,
+  ISignInAttempt,
+  newAttempt,
+  SIGN_IN_EXPIRED,
+} from 'src/web/sign-in/oidc';
 
 export const SLACK_CALLBACK_PATH = '/app/sign-in/slack/callback';
 
-export const SIGN_IN_EXPIRED = 'This sign-in is no longer valid. Start again.';
-
 const ISSUER = 'https://slack.com';
-// Clocks differ a little.
-const LEEWAY_SECONDS = 60;
 
 const claimsSchema = z.object({
   iss: z.literal(ISSUER),
@@ -30,13 +32,6 @@ interface IOpenidAnswer {
   access_token?: string;
   id_token: string;
 }
-
-export interface ISignInAttempt {
-  state: string;
-  nonce: string;
-}
-
-const secret = () => randomBytes(24).toString('hex');
 
 // Sign in with Slack (OpenID Connect). A flow of its own, apart from the
 // install's: Slack refuses these scopes together with others.
@@ -53,7 +48,7 @@ export class SlackSignInService {
 
   // `team`: the workspace to sign in to, so that Slack doesn't ask.
   public start(team?: string): ISignInAttempt & { url: string } {
-    const attempt = { state: secret(), nonce: secret() };
+    const attempt = newAttempt();
     const url = new URL('https://slack.com/openid/connect/authorize');
 
     url.search = new URLSearchParams({
@@ -97,16 +92,14 @@ export class SlackSignInService {
     return user;
   }
 
-  // The token came straight from Slack over TLS, for the client secret, so
-  // its signature says nothing more.
   private claimsOf(idToken: string, nonce: string) {
-    const parsed = claimsSchema.safeParse(payloadOf(idToken));
+    const parsed = claimsSchema.safeParse(claimsIn(idToken));
 
     if (
       !parsed.success ||
       parsed.data.aud !== this.clientId ||
       parsed.data.nonce !== nonce ||
-      parsed.data.exp + LEEWAY_SECONDS < Date.now() / 1000
+      isExpired(parsed.data.exp)
     ) {
       throw new BadRequestException(SIGN_IN_EXPIRED);
     }
@@ -131,13 +124,3 @@ export class SlackSignInService {
     return `${this.address.origin}${SLACK_CALLBACK_PATH}`;
   }
 }
-
-const payloadOf = (idToken: string): unknown => {
-  try {
-    return JSON.parse(
-      Buffer.from(idToken.split('.')[1], 'base64url').toString(),
-    );
-  } catch {
-    return null;
-  }
-};
