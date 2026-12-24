@@ -38,4 +38,5 @@ export const EXPORTED_TABLES: Record<
   users: { file: 'people.csv' },
   vacation_policies: { file: 'policies.csv' },
   vacation_requests: { file: 'leave-requests.csv' },
+  web_sessions: { leftOut: 'only runs the app' },
 };

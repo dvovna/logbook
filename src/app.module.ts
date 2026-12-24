@@ -28,6 +28,7 @@ import { TimeEntriesModule } from 'src/time-entries/time-entries.module';
 import { TimeOffLoggingModule } from 'src/time-off-logging/time-off-logging.module';
 import { TeamFileModule } from 'src/team-file/team-file.module';
 import { LeaveFileModule } from 'src/leave-file/leave-file.module';
+import { WebModule } from 'src/web/web.module';
 import { WorkspaceExportModule } from 'src/workspace-export/workspace-export.module';
 
 @Module({
@@ -73,6 +74,7 @@ import { WorkspaceExportModule } from 'src/workspace-export/workspace-export.mod
     TeamFileModule,
     LeaveFileModule,
     WorkspaceExportModule,
+    WebModule,
   ],
   controllers: [AppController],
   providers: [BackgroundWorkShutdownService, EventTrackingService],
