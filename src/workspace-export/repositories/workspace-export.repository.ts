@@ -1,0 +1,51 @@
+import { Injectable } from '@nestjs/common';
+import { sql } from 'kysely';
+import { SqlRow, SqlTableName } from '@common/types/sql-database.types';
+import { DatabaseService } from 'src/database/database.service';
+
+// Tables too big to read at once have a method of their own.
+type SmallTable = Exclude<
+  SqlTableName,
+  | 'slack_teams'
+  | 'time_entries'
+  | 'billing_snapshot_entries'
+  | 'receipt_files'
+  | 'slack_event_receipts'
+>;
+
+export type ExportedWorkspace = Pick<
+  SqlRow<'slack_teams'>,
+  'id' | 'name' | 'currency' | 'time_off_enabled' | 'time_off_minutes_per_day'
+>;
+
+// What the export reads: whole tables of one workspace, inactive and
+// archived rows too, which the domain's repositories leave out.
+@Injectable()
+export class WorkspaceExportRepository {
+  public constructor(private readonly database: DatabaseService) {}
+
+  public async findWorkspace(slackTeamId: string): Promise<ExportedWorkspace> {
+    return this.database.db
+      .selectFrom('slack_teams')
+      .select([
+        'id',
+        'name',
+        'currency',
+        'time_off_enabled',
+        'time_off_minutes_per_day',
+      ])
+      .where('id', '=', slackTeamId)
+      .executeTakeFirstOrThrow();
+  }
+
+  public async findAll<Table extends SmallTable>(
+    table: Table,
+    slackTeamId: string,
+  ): Promise<SqlRow<Table>[]> {
+    const { rows } = await sql<SqlRow<Table>>`
+      select * from ${sql.table(table)} where slack_team_id = ${slackTeamId}
+    `.execute(this.database.db);
+
+    return rows;
+  }
+}

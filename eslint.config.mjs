@@ -124,6 +124,7 @@ export default [{
           './src/users',
           './src/vacation-policies',
           './src/vacation-requests',
+          './src/workspace-export',
           './src/request-workflows',
           './src/common',
           './src/slack-communication',
@@ -152,6 +153,7 @@ export default [{
           './src/users',
           './src/vacation-policies',
           './src/vacation-requests',
+          './src/workspace-export',
         ],
         message: 'src/common must not depend on feature modules: move the code to the module that needs it.',
       }, {

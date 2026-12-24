@@ -1,0 +1,450 @@
+import { SqlRow } from '@common/types/sql-database.types';
+import { csvText } from '@common/utils/csv.utils';
+import { getDateOnly } from '@common/utils/date.utils';
+import { IWorkspaceTeamRules } from '@modules/teams/types/effective-team-rules.interface';
+import { IRequestWorkflowStepViewModel } from '@modules/request-workflows/types/request-workflow-step.interface';
+import { IVacationPeriodUsageData } from '@modules/vacation-requests/types/user-vacations-usage-info.interface';
+import VacationType from '@common/enums/vacation-type.enum';
+import { IExportFile } from 'src/workspace-export/types/workspace-export.types';
+
+type Named = { id: string; name: string };
+
+export type ExportFile = Omit<IExportFile, 'rows'> & { rows: string[][] };
+
+// Who and what an ID is: files name people by name and email, never by an ID
+// of Slack's.
+export const namesOf = ({
+  users,
+  teams,
+  policies,
+  clients,
+  projects,
+}: {
+  users: SqlRow<'users'>[];
+  teams: Named[];
+  policies: Named[];
+  clients: Named[];
+  projects: Named[];
+}) => {
+  const byId = new Map(users.map((user) => [user.id, user]));
+  const bySlackId = new Map(users.map((user) => [user.slack_id, user]));
+  const nameIn = (rows: Named[]) => {
+    const names = new Map(rows.map(({ id, name }) => [id, name]));
+
+    return (id: string | null | undefined) =>
+      csvText(id ? (names.get(id) ?? '') : '');
+  };
+  const nameAndEmail = (user?: SqlRow<'users'>): [string, string] =>
+    user ? [csvText(user.name), csvText(user.email)] : ['Unknown person', ''];
+  const inOneCell = (user?: SqlRow<'users'>) =>
+    user ? csvText(`${user.name} <${user.email}>`) : 'Unknown person';
+
+  return {
+    // Two cells.
+    person: (userId: string) => nameAndEmail(byId.get(userId)),
+    personOfSlackId: (slackId: string | null) =>
+      nameAndEmail(bySlackId.get(slackId ?? '')),
+    // One cell; empty for nobody.
+    who: (userId: string | null | undefined) =>
+      userId ? inOneCell(byId.get(userId)) : '',
+    whoOfSlackId: (slackId: string | null | undefined) =>
+      slackId ? inOneCell(bySlackId.get(slackId)) : '',
+    everyoneOf: (slackIds: string[]) =>
+      slackIds.map((id) => inOneCell(bySlackId.get(id))).join('; '),
+    team: nameIn(teams),
+    policy: nameIn(policies),
+    client: nameIn(clients),
+    project: nameIn(projects),
+  };
+};
+
+export type ExportNames = ReturnType<typeof namesOf>;
+
+export const yesNo = (value: boolean) => (value ? 'yes' : 'no');
+export const day = (value: string | null | undefined) =>
+  value?.slice(0, 10) ?? '';
+export const moment = (value: string | null | undefined) =>
+  value ? new Date(value).toISOString() : '';
+export const hours = (minutes: number) => (minutes / 60).toFixed(2);
+export const money = (amount: number | null | undefined) =>
+  amount === null || amount === undefined ? '' : amount.toFixed(2);
+
+const byName = (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name);
+
+// By the lines' own cells, left to right in `columns`.
+const sortedBy = (rows: string[][], columns: number[]) =>
+  rows.sort((a, b) =>
+    columns.reduce(
+      (order, column) => order || a[column].localeCompare(b[column]),
+      0,
+    ),
+  );
+
+export const peopleFile = (
+  users: SqlRow<'users'>[],
+  names: ExportNames,
+): ExportFile => ({
+  name: 'people.csv',
+  holds: 'everyone, people who left too',
+  header: [
+    'Name',
+    'Email',
+    'Role',
+    'Team',
+    'Active',
+    'Contract start',
+    'Carryover entered',
+    'Added on',
+  ],
+  rows: [...users]
+    .sort(byName)
+    .map((user) => [
+      ...names.person(user.id),
+      user.role,
+      names.team(user.team_id),
+      yesNo(user.is_active),
+      day(user.contract_start_date),
+      String(user.carryover_days),
+      day(user.created_at),
+    ]),
+});
+
+// A team that follows the company rules shows only its own approvers: what
+// it may still hold of older rules is read by nothing.
+export const teamsFile = (
+  { companyRules, teams }: IWorkspaceTeamRules,
+  names: ExportNames,
+): ExportFile => ({
+  name: 'teams.csv',
+  holds: 'the company rules, then each team and its approvers',
+  header: [
+    'Name',
+    'Description',
+    'Follows company rules',
+    'Team approvers',
+    'Team approvers rule',
+    'Second approvers',
+    'Second approvers rule',
+    'Told of decisions',
+    'Vacation policy',
+  ],
+  rows: [
+    [
+      'Company rules',
+      '',
+      '',
+      '',
+      '',
+      names.everyoneOf(companyRules.hr_approvers),
+      companyRules.hr_approvers_rule,
+      names.everyoneOf(companyRules.approval_notification_recipients),
+      names.policy(companyRules.vacation_policy_id),
+    ],
+    ...sortedBy(
+      teams.map((rules) => [
+        csvText(rules.team?.name),
+        csvText(rules.team?.description),
+        yesNo(rules.followsCompanyRules),
+        names.everyoneOf(rules.managerApprovers),
+        rules.managerApproversRule,
+        ...(rules.followsCompanyRules
+          ? ['', '', '', '']
+          : [
+              names.everyoneOf(rules.hrApprovers),
+              rules.hrApproversRule,
+              names.everyoneOf(rules.notificationRecipients),
+              names.policy(rules.vacationPolicyId),
+            ]),
+      ]),
+      [0],
+    ),
+  ],
+});
+
+export const policiesFile = (
+  policies: SqlRow<'vacation_policies'>[],
+): ExportFile => ({
+  name: 'policies.csv',
+  holds: 'vacation policies',
+  header: [
+    'Name',
+    'Vacation days',
+    'Working days',
+    'Bonus days',
+    'Carryover days',
+    'Accrual',
+  ],
+  rows: [...policies]
+    .sort(byName)
+    .map((policy) => [
+      csvText(policy.name),
+      String(policy.vacation_days),
+      String(policy.working_days),
+      String(policy.bonus_days),
+      String(policy.carryover_days),
+      policy.accrual,
+    ]),
+});
+
+export const holidaysFile = (
+  holidays: SqlRow<'holidays'>[],
+  names: ExportNames,
+): ExportFile => ({
+  name: 'holidays.csv',
+  holds: 'the holidays of each policy',
+  header: [
+    'Policy',
+    'Date',
+    'Name',
+    'Country',
+    'Added by the company',
+    'Counts',
+  ],
+  rows: sortedBy(
+    holidays.map((holiday) => [
+      names.policy(holiday.vacation_policy_id),
+      day(holiday.date),
+      csvText(holiday.name),
+      csvText(holiday.country_code),
+      yesNo(holiday.is_company_custom),
+      yesNo(!holiday.is_disabled),
+    ]),
+    [0, 1],
+  ),
+});
+
+// `balances`: the current vacation year of each active person.
+export const leaveBalancesFile = (
+  balances: { userId: string; balance: IVacationPeriodUsageData }[],
+  names: ExportNames,
+): ExportFile => ({
+  name: 'leave-balances.csv',
+  holds: 'annual leave and bonus days each active person has left today',
+  header: [
+    'Name',
+    'Email',
+    'Year from',
+    'Year to',
+    'Days used',
+    'Days left',
+    'Working days left',
+    'Bonus days left',
+  ],
+  rows: sortedBy(
+    balances.map(({ userId, balance }) => {
+      const annual = balance.usage[VacationType.AnnualLeave];
+      const bonus = balance.usage[VacationType.BonusDay];
+
+      return [
+        ...names.person(userId),
+        getDateOnly(balance.periodStart),
+        getDateOnly(balance.periodEnd),
+        String(annual.used),
+        // Without a policy nothing is limited.
+        ...(balance.limits
+          ? [
+              String(annual.available),
+              String(annual.working_days_available),
+              String(bonus.available),
+            ]
+          : ['', '', '']),
+      ];
+    }),
+    [0, 1],
+  ),
+});
+
+export const leaveRequestsFile = (
+  requests: SqlRow<'vacation_requests'>[],
+  names: ExportNames,
+): ExportFile => ({
+  name: 'leave-requests.csv',
+  holds: 'every time off request',
+  header: [
+    'ID',
+    'Name',
+    'Email',
+    'Team',
+    'Type',
+    'From',
+    'To',
+    'Calendar days',
+    'Working days',
+    'Status',
+    'Comment',
+    'Rejection reason',
+    'Imported',
+    'Requested on',
+  ],
+  rows: sortedBy(
+    requests.map((request) => [
+      request.id,
+      ...names.person(request.user_id),
+      names.team(request.team_id),
+      request.type,
+      day(request.start_date),
+      day(request.end_date),
+      String(request.days),
+      String(request.working_days),
+      request.status,
+      csvText(request.user_comment),
+      csvText(request.rejection_reason),
+      yesNo(!!request.leave_file_upload_id),
+      day(request.created_at),
+    ]),
+    [5, 0],
+  ),
+});
+
+export const leaveApprovalsFile = (
+  steps: SqlRow<'request_workflow_steps'>[],
+  comments: SqlRow<'request_workflow_step_comments'>[],
+  names: ExportNames,
+): ExportFile => {
+  const dataOf = (step: SqlRow<'request_workflow_steps'>) =>
+    step.step_data as unknown as IRequestWorkflowStepViewModel['step_data'];
+  const levels = new Map(
+    steps.map((step) => [step.id, dataOf(step).level_name]),
+  );
+  const levelOf = (stepId: string, level: number) =>
+    csvText(levels.get(stepId) ?? `Level ${level}`);
+
+  return {
+    name: 'leave-approvals.csv',
+    holds: 'who was asked about each request, what they decided and wrote',
+    header: [
+      'Request ID',
+      'Kind',
+      'Level',
+      'Approver',
+      'Approver email',
+      'Status',
+      'Decided by',
+      'When',
+      'Text',
+    ],
+    rows: sortedBy(
+      [
+        ...steps.map((step) => {
+          const data = dataOf(step);
+
+          return [
+            step.request_id,
+            'decision',
+            levelOf(step.id, step.step_level),
+            ...names.personOfSlackId(step.slack_user_id),
+            data.status,
+            names.whoOfSlackId(data.decided_by_slack_id),
+            moment(data.decided_at ?? step.completed_at),
+            csvText(data.rejection_reason),
+          ];
+        }),
+        ...comments.map((comment) => [
+          comment.request_id,
+          'comment',
+          levelOf(comment.step_id, comment.step_level),
+          ...names.personOfSlackId(comment.slack_user_id),
+          '',
+          '',
+          moment(comment.created_at),
+          csvText(comment.comment),
+        ]),
+      ],
+      [0, 7],
+    ),
+  };
+};
+
+export const clientsFile = (clients: SqlRow<'clients'>[]): ExportFile => ({
+  name: 'clients.csv',
+  holds: 'clients, archived ones too',
+  header: ['Name', 'Description', 'Archived on'],
+  rows: [...clients]
+    .sort(byName)
+    .map((client) => [
+      csvText(client.name),
+      csvText(client.description),
+      day(client.archived_at),
+    ]),
+});
+
+export const projectsFile = (
+  projects: SqlRow<'projects'>[],
+  timeOffProjects: SqlRow<'time_off_projects'>[],
+  currency: string,
+  names: ExportNames,
+): ExportFile => ({
+  name: 'projects.csv',
+  holds: 'projects with their rates, archived ones too',
+  header: [
+    'Name',
+    'Client',
+    'Description',
+    'Status',
+    'Billable',
+    'Rate',
+    'Currency',
+    'Archived on',
+    'Time off logged here',
+  ],
+  rows: [...projects].sort(byName).map((project) => [
+    csvText(project.name),
+    names.client(project.client_id),
+    csvText(project.description),
+    project.status,
+    yesNo(project.billable),
+    money(project.hourly_rate),
+    currency,
+    day(project.archived_at),
+    timeOffProjects
+      .filter(({ project_id }) => project_id === project.id)
+      .map(({ vacation_type }) => vacation_type)
+      .sort()
+      .join('; '),
+  ]),
+});
+
+export const projectPeopleFile = (
+  {
+    teams,
+    users,
+    rates,
+  }: {
+    teams: SqlRow<'project_teams'>[];
+    users: SqlRow<'project_users'>[];
+    rates: SqlRow<'project_user_rates'>[];
+  },
+  names: ExportNames,
+): ExportFile => ({
+  name: 'project-people.csv',
+  holds: "the teams and people of each project, and people's own rates",
+  header: ['Project', 'Kind', 'Team', 'Person', 'Email', 'Rate'],
+  rows: sortedBy(
+    [
+      ...teams.map((link) => [
+        names.project(link.project_id),
+        'team',
+        names.team(link.team_id),
+        '',
+        '',
+        '',
+      ]),
+      ...users.map((link) => [
+        names.project(link.project_id),
+        'person',
+        '',
+        ...names.person(link.user_id),
+        '',
+      ]),
+      ...rates.map((rate) => [
+        names.project(rate.project_id),
+        'rate',
+        '',
+        ...names.person(rate.user_id),
+        money(rate.hourly_rate),
+      ]),
+    ],
+    [0, 1, 2, 3],
+  ),
+});
