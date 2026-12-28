@@ -85,7 +85,7 @@ const timeOffItem = ({
         html`<p class="note">
           Left after it: ${formatDays(balance.available)} of
           ${formatDays(balance.total)}
-          ${balance.unit === 'bonus' ? 'bonus days' : 'days'}
+          ${balance.unit === 'bonus' ? 'bonus days' : 'calendar days'}
         </p>`
       }
       ${

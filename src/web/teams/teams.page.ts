@@ -5,7 +5,7 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
 import { checkList, formError, IChoice, shownValue } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
-import { placeOf } from 'src/web/pages/panel';
+import { leave, placeOf } from 'src/web/pages/panel';
 
 export const COMPANY_POLICY = 'company';
 export const NO_POLICY = 'none';
@@ -162,7 +162,7 @@ export const teamPage = (shown: ITeamPage) => {
       }
       <div class="actions">
         <button class="button">${team ? 'Save' : 'Create'}</button>
-        <a href="/app/teams${team && `#${placeOf(team.id)}`}">Cancel</a>
+        ${leave(`/app/teams${team ? `#${placeOf(team.id)}` : ''}`)}
       </div>
     </form>`;
 };

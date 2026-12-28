@@ -39,7 +39,12 @@ import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { placeOf } from 'src/web/pages/panel';
-import { NoticeName, noticeOf, withNotice } from 'src/web/pages/notices';
+import {
+  NoticeName,
+  noticeOf,
+  withNotice,
+  nameSubject,
+} from 'src/web/pages/notices';
 import {
   IProjectForm,
   projectFields,
@@ -76,7 +81,7 @@ export class ProjectsController {
   ): Promise<string> {
     return page({
       ...(await this.readList(req.user!)),
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
     });
   }
 
@@ -122,7 +127,7 @@ export class ProjectsController {
     @Res() res: Response,
   ) {
     await this.send(res, req.user!, await this.find(req.user!, id), {
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
     });
   }
 
@@ -141,12 +146,12 @@ export class ProjectsController {
     assertMayChange(user);
 
     try {
-      await this.projectsService.update(
+      const saved = await this.projectsService.update(
         { id, slackTeamId: user.slack_team_id, includeArchived: true },
         { ...parsed(formSchema, form), billable: form.billable },
         user,
       );
-      this.closed(res, id, 'saved');
+      this.closed(res, saved, 'saved');
     } catch (error) {
       await this.send(res, user, project, { form, error: refusalOf(error) });
     }
@@ -163,8 +168,7 @@ export class ProjectsController {
     const user = req.user!;
 
     assertMayAssign(user);
-    await this.find(user, id);
-
+    const project = await this.find(user, id);
     const current = await this.assignmentsService.getAssignments({
       projectId: id,
       slackTeamId: user.slack_team_id,
@@ -182,7 +186,7 @@ export class ProjectsController {
       teamIds,
       userIds,
     });
-    this.closed(res, id, 'saved');
+    this.closed(res, project, 'saved');
   }
 
   @Post(':id/archive')
@@ -274,6 +278,7 @@ export class ProjectsController {
             kind: 'drawer',
             closes: PATH,
             again: !!error,
+            unsaved: !!error,
             body: projectFields('new', form, error),
           },
         }),
@@ -311,6 +316,7 @@ export class ProjectsController {
             closes: `${PATH}#${placeOf(project.id)}`,
             notice,
             again: !!error || !!notice,
+            unsaved: !!error,
             body: projectPage({
               project,
               form: mayChange(user) ? form : null,
@@ -371,7 +377,12 @@ export class ProjectsController {
   }
 
   // Back to the list: the form is done.
-  private closed(res: Response, id: string, notice: NoticeName) {
+  private closed(
+    res: Response,
+    { id, name }: { id: string; name: string },
+    notice: NoticeName,
+  ) {
+    nameSubject(res, notice, name);
     res.redirect(303, withNotice(PATH, notice, placeOf(id)));
   }
 

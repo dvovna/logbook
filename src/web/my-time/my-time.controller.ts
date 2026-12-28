@@ -64,7 +64,11 @@ export class MyTimeController {
       return res.redirect(303, '/app');
     }
 
-    const shown = await this.weekService.getWeek(user, mondayFrom(week));
+    const weekStart = mondayFrom(week);
+    const [shown, before] = await Promise.all([
+      this.weekService.getWeek(user, weekStart),
+      this.weekService.findOpenBefore(user, weekStart),
+    ]);
 
     return res.type('html').send(
       page({
@@ -77,7 +81,7 @@ export class MyTimeController {
           label: 'Fill in the week',
         },
         notice: noticeOf(done),
-        body: myTimePage(shown),
+        body: myTimePage(shown, before),
       }),
     );
   }
@@ -153,9 +157,10 @@ export class MyTimeController {
     state: IWeekFormState,
     res: Response,
   ) {
-    const [features, shown, { week, projects }] = await Promise.all([
+    const [features, shown, before, { week, projects }] = await Promise.all([
       this.frame.read(user),
       this.weekService.getWeek(user, weekStart),
+      this.weekService.findOpenBefore(user, weekStart),
       this.weekService.getForm(user, weekStart, state.added),
     ]);
 
@@ -168,13 +173,15 @@ export class MyTimeController {
           user,
           features,
           current: WebPage.MyTime,
-          body: myTimePage(shown),
+          body: myTimePage(shown, before),
           over: {
             title: 'Fill in the week',
             kind: 'wide',
             closes: `/app/my-time?week=${weekStart}`,
             // An error, or a project was added.
             again: state !== EMPTY_STATE,
+            unsaved: state !== EMPTY_STATE,
+            focusInside: state.errors.size > 0,
             body: weekFormPage(week, projects, state),
           },
         }),

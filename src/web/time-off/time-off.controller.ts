@@ -14,19 +14,23 @@ import { FrameService } from 'src/web/pages/frame.service';
 import { VacationRequestsService } from '@modules/vacation-requests/services/vacation-requests.service';
 import { VacationsUsageService } from '@modules/vacation-requests/services/vacation-usage.service';
 import { FormBody, OneAtATime, refusalOf, textIn } from 'src/web/pages/form';
-import { noticeOf, withNotice } from 'src/web/pages/notices';
+import { noticeOf, withNotice, nameSubject } from 'src/web/pages/notices';
 import { ITimeOffForm, requestForm } from 'src/web/time-off/request.page';
 import { TimeOffChangesService } from 'src/time-off-logging/services/time-off-changes.service';
 import VacationRequestStatus from '@common/enums/vacation-status.enum';
 import VacationType from '@common/enums/vacation-type.enum';
-import { getDateOnly, isIsoDate } from '@common/utils/date.utils';
+import {
+  formatDateRange,
+  getDateOnly,
+  isIsoDate,
+} from '@common/utils/date.utils';
 import { ValidationError } from '@common/errors/validation.error';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { SameOriginGuard } from 'src/web/web.guards';
 import { html } from 'src/web/pages/html';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
-import { popup } from 'src/web/pages/panel';
+import { leave, popup } from 'src/web/pages/panel';
 import { timeOffPage } from 'src/web/time-off/time-off.page';
 import { FAR_AHEAD } from 'src/web/time-off/time-off-year';
 import { Pages } from 'src/web/web-controller.decorator';
@@ -93,7 +97,7 @@ export class TimeOffController {
         features,
         current: WebPage.TimeOff,
         action: { popup: REQUEST_POPUP, label: REQUEST_TITLE },
-        notice: noticeOf(done),
+        notice: noticeOf(done, req),
         body: html`${body}
         ${popup(REQUEST_POPUP, {
           title: REQUEST_TITLE,
@@ -160,7 +164,7 @@ export class TimeOffController {
 
     const user = req.user!;
 
-    await this.oneAtATime.run(user.id, async () => {
+    const canceled = await this.oneAtATime.run(user.id, async () => {
       const request = await this.vacationRequestsService.findOne({
         id,
         slackTeamId: user.slack_team_id,
@@ -175,7 +179,14 @@ export class TimeOffController {
           user,
         );
       }
+
+      return request;
     });
+    nameSubject(
+      res,
+      'canceled',
+      canceled && formatDateRange(canceled.start_date, canceled.end_date),
+    );
     res.redirect(303, withNotice(PATH, 'canceled'));
   }
 
@@ -288,12 +299,8 @@ export class TimeOffController {
             kind: 'dialog',
             closes: PATH,
             again: !!error,
-            body: requestForm(
-              form,
-              usage,
-              error,
-              html`<a href="${PATH}">Cancel</a>`,
-            ),
+            unsaved: !!error,
+            body: requestForm(form, usage, error, leave(PATH)),
           },
         }),
       );

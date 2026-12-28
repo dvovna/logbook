@@ -19,7 +19,12 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { placeOf } from 'src/web/pages/panel';
-import { NoticeName, noticeOf, withNotice } from 'src/web/pages/notices';
+import {
+  NoticeName,
+  noticeOf,
+  withNotice,
+  nameSubject,
+} from 'src/web/pages/notices';
 import {
   IPersonForm,
   peoplePage,
@@ -37,6 +42,7 @@ import {
   IPersonParams,
   PeopleSetupService,
 } from 'src/workspace-setup/services/people-setup.service';
+import { personLabel } from 'src/labels/labels';
 import { assertCanChangeUser } from '@modules/users/utils/admin-role.utils';
 import { carryoverDaysSchema } from '@modules/users/utils/carryover-days.schema';
 import { isIsoDate } from '@common/utils/date.utils';
@@ -81,7 +87,7 @@ export class PeopleController {
   ): Promise<string> {
     const { shown } = await this.readList(req.user!);
 
-    return page({ ...shown, notice: noticeOf(done) });
+    return page({ ...shown, notice: noticeOf(done, req) });
   }
 
   @Get('new')
@@ -113,7 +119,7 @@ export class PeopleController {
         this.addOnce(paramsOf(form), req.user!),
       );
 
-      this.closed(res, id, 'added');
+      this.closed(res, id, 'added', form.name);
     } catch (error) {
       const message = refusalOf(error);
 
@@ -140,7 +146,7 @@ export class PeopleController {
         start: person.contract_start_date?.slice(0, 10) ?? '',
         carryover: String(person.carryover_days ?? 0),
       },
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
     });
   }
 
@@ -166,7 +172,7 @@ export class PeopleController {
         await this.sessions.endAll(person);
       }
 
-      this.closed(res, id, 'saved');
+      this.closed(res, id, 'saved', personLabel(person));
     } catch (error) {
       const message = refusalOf(error);
 
@@ -311,6 +317,7 @@ export class PeopleController {
             closes: `${PATH}${person ? `#${placeOf(person.id)}` : ''}`,
             notice,
             again: !!error || !!notice,
+            unsaved: !!error,
             body: personPage({
               person,
               form,
@@ -357,7 +364,8 @@ export class PeopleController {
   }
 
   // Back to the list: the form is done.
-  private closed(res: Response, id: string, notice: NoticeName) {
+  private closed(res: Response, id: string, notice: NoticeName, name: string) {
+    nameSubject(res, notice, name);
     res.redirect(303, withNotice(PATH, notice, placeOf(id)));
   }
 

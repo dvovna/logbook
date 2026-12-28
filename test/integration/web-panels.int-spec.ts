@@ -33,7 +33,9 @@ describe('Panels over the web pages', () => {
     expect(headings(text, 'h1')).toEqual([title]);
     expect(text).toContain(`<title>${title} · Logbook</title>`);
     expect(text).toMatch(
-      new RegExp(`class="close"\\s+href="${closes}"\\s+aria-label="Close"`),
+      new RegExp(
+        `class="close leave"\\s+href="${closes}"\\s+aria-label="Close"`,
+      ),
     );
   };
 
@@ -126,5 +128,74 @@ describe('Panels over the web pages', () => {
       expect(text).toContain(`action="/app/approvals/time/${id}/reject"`);
     }
     expect(text).toMatch(/id="approve-all"\s+popover/);
+  });
+
+  it('asks before it closes a panel with something to lose', async () => {
+    const policy = await workspace.addVacationPolicy({ name: 'Standard' });
+    const over = async (path: string) =>
+      /<div\s+class="(over[^"]*)"/.exec((await client.get(path)).text)![1];
+
+    expect(await over('/app/teams/new')).toContain('over--asks');
+    // Its fields only choose what is shown.
+    expect(await over(`/app/policies/${policy.id}/holidays`)).not.toContain(
+      'over--asks',
+    );
+
+    // What came back with an error was typed already.
+    const refused = await client.post('/app/teams/new', { name: '' });
+
+    expect(refused.status).toBe(400);
+    expect(refused.text).toMatch(/class="over[^"]* over--unsaved/);
+    expect(refused.text).toMatch(/id="leave"\s+popover/);
+  });
+
+  it('asks before it cancels time off, and says which', async () => {
+    const bob = await workspace.addUser({ name: 'Bob' });
+    const request = await workspace.addVacationRequest(bob, {
+      start_date: '2026-07-06',
+      end_date: '2026-07-10',
+      status: 'approved',
+    });
+    const bobs = await signedIn(t, workspace, bob);
+    const { text } = await bobs.get('/app/time-off');
+
+    expect(text).toMatch(new RegExp(`popovertarget="cancel-${request.id}"`));
+    expect(text).toMatch(new RegExp(`id="cancel-${request.id}"\\s+popover`));
+    expect(text).toContain('It is approved already.');
+
+    const answer = await bobs.post(`/app/time-off/${request.id}/cancel`);
+
+    expect((await bobs.get(answer.headers.location)).text).toContain(
+      '6–10 Jul 2026: your time off is canceled.',
+    );
+  });
+
+  it('names whom a notice is about, as text, and only its own', async () => {
+    const bob = await workspace.addUser({ name: 'Bob <b>' });
+
+    await client.post(`/app/people/${bob.id}`, { role: 'member', team: '' });
+
+    expect((await client.get('/app/people?done=saved')).text).toContain(
+      'Bob &lt;b&gt;: saved.',
+    );
+    expect((await client.get('/app/people?done=created')).text).toContain(
+      '>Created.<',
+    );
+  });
+
+  it('says that an earlier week has time to fix', async () => {
+    const project = await workspace.addProject({ name: 'Site' });
+
+    await workspace.addTimeEntry(ada, project, {
+      work_date: '2026-06-10',
+      status: 'rejected',
+    });
+
+    expect((await client.get('/app/my-time')).text).toMatch(
+      /1 entry of earlier weeks\s+was rejected or never sent[^]*href="\/app\/my-time\?week=2026-06-08"/,
+    );
+    expect(
+      (await client.get('/app/my-time?week=2026-06-08')).text,
+    ).not.toContain('of earlier weeks');
   });
 });

@@ -6,7 +6,11 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ### On the web
 - The colours are calmer: a white page with a quiet blue, and pale colours for the types of leave. The navigation is above the page, and the pages for managing are under **More**.
-- Forms open over the page instead of on one of their own: asking for time off, rejecting and filling in the week in a window, and a person, a team, a project or a policy in a panel at the edge. Saving closes it and comes back to the same place in the list.
+- Forms open over the page instead of on one of their own: asking for time off, rejecting and filling in the week in a window, and a person, a team, a project or a policy in a panel at the edge. Saving closes it and comes back to the same place in the list, and closing asks first if something was changed.
+- Canceling time off asks first.
+- **My time off** says how many working days you can still take, and the calendar days beneath it, instead of two numbers side by side.
+- **My time** says when earlier weeks hold time that was rejected or never sent. On a phone the week fits the screen, with a block for each project.
+- What a page says after a form names whom or what it is about: "Bob, 6–10 Jul 2026: approved."
 
 ## [0.14.0] - 2026-12-28
 

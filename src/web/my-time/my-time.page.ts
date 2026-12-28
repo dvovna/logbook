@@ -1,3 +1,4 @@
+import pluralize from 'pluralize';
 import {
   formatDay,
   weekdayOf,
@@ -9,6 +10,7 @@ import { TIME_ENTRY_STATUS_LABELS } from 'src/labels/labels';
 import { TimeEntryStatus } from 'src/time-entries/enums/time-entry-status.enum';
 import { ITimeEntryViewModel } from 'src/time-entries/types/time-entry';
 import {
+  ITimesheetOpenBefore,
   ITimesheetWeek,
   ITimesheetWeekWithEntries,
 } from 'src/time-entries/types/timesheet.types';
@@ -17,6 +19,10 @@ import { periodNav } from 'src/web/pages/period';
 import { status } from 'src/web/pages/status';
 
 const SATURDAY = 5;
+
+// 'Mon 15'
+export const dayName = (date: string) =>
+  `${weekdayOf(date)} ${Number(date.slice(8))}`;
 
 const hours = (minutes: number) => (minutes ? getDisplayTime(minutes) : '–');
 
@@ -32,7 +38,7 @@ const weekTable = ({ days, rows, dayTotals, total }: ITimesheetWeek) => {
     role="region"
     aria-label="The week"
   >
-    <table class="list">
+    <table class="list list--week">
       <thead>
         <tr>
           <th scope="col">Project</th>
@@ -40,9 +46,7 @@ const weekTable = ({ days, rows, dayTotals, total }: ITimesheetWeek) => {
             .slice(0, shown)
             .map(
               (day) =>
-                html`<th scope="col" class="number">
-                  ${weekdayOf(day)} ${Number(day.slice(8))}
-                </th>`,
+                html`<th scope="col" class="number">${dayName(day)}</th>`,
             )}
           <th scope="col" class="number">Total</th>
         </tr>
@@ -58,10 +62,12 @@ const weekTable = ({ days, rows, dayTotals, total }: ITimesheetWeek) => {
               ${cells
                 .slice(0, shown)
                 .map(
-                  ({ minutes }) =>
-                    html`<td class="number">${hours(minutes)}</td>`,
+                  ({ date, minutes }) =>
+                    html`<td class="number" data-label="${dayName(date)}">
+                      ${hours(minutes)}
+                    </td>`,
                 )}
-              <td class="number">
+              <td class="number" data-label="Total">
                 ${hours(cells.reduce((sum, { minutes }) => sum + minutes, 0))}
               </td>
             </tr>`,
@@ -72,8 +78,13 @@ const weekTable = ({ days, rows, dayTotals, total }: ITimesheetWeek) => {
           <th scope="row">Total</th>
           ${dayTotals
             .slice(0, shown)
-            .map((minutes) => html`<td class="number">${hours(minutes)}</td>`)}
-          <td class="number">${hours(total)}</td>
+            .map(
+              (minutes, i) =>
+                html`<td class="number" data-label="${dayName(days[i])}">
+                  ${hours(minutes)}
+                </td>`,
+            )}
+          <td class="number" data-label="Total">${hours(total)}</td>
         </tr>
       </tfoot>
     </table>
@@ -101,11 +112,21 @@ const entryRow = (
     </td>
   </tr>`;
 
-export const myTimePage = ({
-  week,
-  entries,
-  billedIds,
-}: ITimesheetWeekWithEntries) => {
+// Weeks before this one don't show here, and what is left in them goes to
+// nobody.
+const openBefore = ({ count, weekStart }: ITimesheetOpenBefore) =>
+  html`<p class="banner">
+    ${pluralize('entry', count, true)} of earlier weeks
+    ${count === 1 ? 'was' : 'were'} rejected or never sent for approval.
+    <a href="/app/my-time?week=${weekStart}"
+      >Open the week of ${weekLabelWithYear(weekStart)}</a
+    >
+  </p>`;
+
+export const myTimePage = (
+  { week, entries, billedIds }: ITimesheetWeekWithEntries,
+  before: ITimesheetOpenBefore | null,
+) => {
   const names = new Map(
     week.rows.map(({ projectId, projectName }) => [projectId, projectName]),
   );
@@ -134,6 +155,7 @@ export const myTimePage = ({
         now: { href: '/app/my-time', label: 'This week' },
       })}
     </div>
+    ${before && openBefore(before)}
     ${
       shown.length
         ? html`${weekTable(week)}

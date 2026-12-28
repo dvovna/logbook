@@ -37,7 +37,7 @@ import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { placeOf } from 'src/web/pages/panel';
-import { noticeOf, withNotice } from 'src/web/pages/notices';
+import { noticeOf, withNotice, nameSubject } from 'src/web/pages/notices';
 import {
   COMPANY_POLICY,
   ITeamForm,
@@ -80,7 +80,7 @@ export class TeamsController {
 
     return page({
       ...listOf(user, await this.read(user)),
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
     });
   }
 
@@ -116,7 +116,7 @@ export class TeamsController {
       : (team.vacation_policy_id ?? NO_POLICY);
 
     await this.send(res, user, team, {
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
       form: {
         name: team.name,
         description: team.description ?? '',
@@ -160,6 +160,7 @@ export class TeamsController {
         });
       });
 
+      nameSubject(res, team ? 'saved' : 'created', saved.name);
       res.redirect(
         303,
         withNotice(PATH, team ? 'saved' : 'created', placeOf(saved.id)),
@@ -325,6 +326,7 @@ export class TeamsController {
             closes: `${PATH}${team ? `#${placeOf(team.id)}` : ''}`,
             notice,
             again: !!error,
+            unsaved: !!error,
             body: teamPage({
               team,
               form:

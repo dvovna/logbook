@@ -41,8 +41,9 @@ const textOf = (usage: IVacationPeriodUsageData) =>
 describe('balance', () => {
   it('shows what is left and used, in both kinds of days', () => {
     expect(textOf(usageOf({ bonus: { used: 0, available: 2 } }))).toBe(
-      'Annual leave 19 days left 5 used In working days: 15 left, 5 used ' +
-        'Bonus days 2 days left 0 used ' +
+      'Annual leave 15 working days left 5 taken, planned or asked for ' +
+        'With the weekends in between: at most 19 calendar days. ' +
+        'Bonus days 2 days left 0 taken, planned or asked for ' +
         'Your vacation year: 1 Jan – 31 Dec 2026.',
     );
   });
@@ -58,7 +59,7 @@ describe('balance', () => {
     const usage = usageOf({}, false);
 
     expect(textOf(usage)).toContain(
-      'Annual leave 5 days used In working days: 5 No vacation policy',
+      'Annual leave 5 calendar days used In working days: 5 No vacation policy',
     );
     expect(balance(usage).toString()).not.toContain('<progress');
   });
@@ -66,7 +67,7 @@ describe('balance', () => {
   it('draws an empty bar for days taken over the limit', () => {
     const usage = usageOf({ annual: { available: -3, used: 27 } });
 
-    expect(textOf(usage)).toContain('-3 days left 27 used');
+    expect(textOf(usage)).toContain('-3 calendar days left 27 taken');
     expect(balance(usage).toString()).toMatch(/max="27"\s+value="0"/);
   });
 });

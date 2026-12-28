@@ -38,7 +38,7 @@ import {
 import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
-import { noticeOf, withNotice } from 'src/web/pages/notices';
+import { noticeOf, withNotice, nameSubject } from 'src/web/pages/notices';
 import {
   holidaysPage,
   IHolidayImport,
@@ -79,7 +79,7 @@ export class PoliciesController {
   ): Promise<string> {
     return page({
       ...(await this.readList(req.user!)),
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
     });
   }
 
@@ -141,7 +141,7 @@ export class PoliciesController {
     const policy = await this.find(user, id);
 
     await this.send(res, user, policy, {
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
       form: {
         name: policy.name,
         vacation_days: String(policy.vacation_days),
@@ -175,6 +175,7 @@ export class PoliciesController {
     try {
       const saved = await this.write(user, policy, form);
 
+      nameSubject(res, policy ? 'saved' : 'created', saved.name);
       // A new policy lacks its holidays.
       res.redirect(
         303,
@@ -219,7 +220,7 @@ export class PoliciesController {
       year: yearIn(year),
       toImport,
       error,
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
       again: !!year || !!country,
     });
   }
@@ -356,6 +357,7 @@ export class PoliciesController {
             closes: PATH,
             notice,
             again: !!error,
+            unsaved: !!error,
             body: policyPage(policy, form, error),
           },
         }),
@@ -422,6 +424,7 @@ export class PoliciesController {
             closes: PATH,
             notice,
             again,
+            nothingToLose: true,
             body: holidaysPage({
               policy,
               year,

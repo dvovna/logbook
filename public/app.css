@@ -1341,6 +1341,74 @@ main details:not(.reject) > summary {
   }
 }
 
+/* A week on a phone: a block for each project, its days in lines of four. */
+@media (max-width: 40rem) {
+  .list--week,
+  .list--week tbody,
+  .list--week tfoot {
+    display: block;
+  }
+
+  .list--week thead {
+    display: none;
+  }
+
+  .list--week tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem 0.5rem;
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .list--week tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .list--week tfoot tr {
+    border-top-color: var(--field);
+  }
+
+  .list--week tr > :is(th, td, td:last-child) {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .list--week tr > th {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+
+  .list--week td::before {
+    display: block;
+    color: var(--muted);
+    content: attr(data-label);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  /* Too narrow for it: the list above the form says it. */
+  .list--week small.error {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .list--week input[type='text'] {
+    text-align: left;
+  }
+}
+
+.error--list p,
+.error--list ul {
+  margin: 0;
+}
+
+.error--list ul {
+  padding-left: 1.25rem;
+}
+
 .status {
   display: inline-block;
   padding: 0.1rem 0.6rem;
@@ -1380,6 +1448,7 @@ main > p {
 }
 
 .notice,
+.error--list,
 p.error {
   margin: 0 0 1.5rem;
   padding: 0.75rem 1rem;
@@ -1395,7 +1464,8 @@ p.error {
   color: var(--accent);
 }
 
-p.error {
+p.error,
+.error--list {
   border: 1px solid var(--accent);
   background: var(--accent-tint);
 }
@@ -1717,6 +1787,8 @@ html:has(.over, :popover-open) {
 }
 
 .sheet-panel {
+  /* A field the browser scrolls to stays clear of the head. */
+  scroll-padding: 7.5rem 0 1.5rem;
   width: min(34rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 4rem);
   padding: 0 1.75rem 1.75rem;
@@ -1726,6 +1798,9 @@ html:has(.over, :popover-open) {
   border-radius: 14px;
   background: var(--sheet);
   color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
   box-shadow: 0 24px 64px rgb(10 18 32 / 28%);
 }
 
@@ -1813,30 +1888,75 @@ html:has(.over, :popover-open) {
 .shade {
   position: absolute;
   inset: 0;
+  width: 100%;
+  border: 0;
   cursor: default;
 }
 
-.over .sheet-panel {
+.over > .sheet-panel {
   position: relative;
 }
 
 /* Where a panel was opened from: in sight, below the navigation. */
 [id^='at-'] {
-  scroll-margin-top: 40vh;
+  scroll-margin-top: 35vh;
 }
 
-/* In sight wherever the page comes back to. */
-main > .notice {
-  position: sticky;
-  top: 0.75rem;
-  z-index: 4;
-  width: fit-content;
+/* The line the page comes back to, and what was done there: the top of the
+   page may be out of sight. It goes on its own, so that it covers nothing for
+   long. */
+[id^='at-']:target {
+  background: var(--brand-tint);
 }
 
-@media (min-width: 60rem) {
-  main > .notice {
-    top: 5rem;
+main:has(:target) > .notice {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  z-index: 20;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  box-shadow: 0 12px 32px rgb(10 18 32 / 24%);
+  transform: translateX(-50%);
+  animation: notice-goes 300ms ease-in 8s forwards;
+}
+
+@keyframes notice-goes {
+  to {
+    visibility: hidden;
+    opacity: 0;
   }
+}
+
+/* A panel asks before it closes once something in it was changed. A click on
+   one of the two mustn't swap them under the pointer: the field loses the
+   cursor before the click is over. */
+.over--asks:is(
+    .over--unsaved,
+    :has(
+      :user-valid,
+      :user-invalid,
+      input:focus,
+      select:focus,
+      textarea:focus,
+      .leave-ask:active
+    )
+  )
+  .leave,
+.over:not(
+    .over--asks.over--unsaved,
+    .over--asks:has(
+      :user-valid,
+      :user-invalid,
+      input:focus,
+      select:focus,
+      textarea:focus,
+      .leave-ask:active
+    )
+  )
+  .leave-ask {
+  display: none;
 }
 
 @media (max-width: 40rem) {
@@ -1867,19 +1987,19 @@ main > .notice {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .over:not(.over--again) .shade,
+  .over:not(.over--again) > .shade,
   .sheet-panel:popover-open::backdrop {
     animation: panel-shade 160ms ease-out;
   }
 
-  .over:not(.over--again) .sheet-panel,
+  .over:not(.over--again) > .sheet-panel,
   .sheet-panel:popover-open {
     animation: panel-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 
 @media (prefers-reduced-motion: no-preference) and (min-width: 40.01rem) {
-  .over:not(.over--again) .sheet-panel--drawer {
+  .over:not(.over--again) > .sheet-panel--drawer {
     animation-name: panel-slide;
   }
 }

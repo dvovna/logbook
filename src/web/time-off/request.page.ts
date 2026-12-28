@@ -4,6 +4,7 @@ import { MAX_COMMENT_LENGTH } from '@common/constants/text-limits';
 import { VACATION_TYPE_LABELS } from 'src/labels/labels';
 import { IVacationPeriodUsageData } from '@modules/vacation-requests/types/user-vacations-usage-info.interface';
 import { formatDays } from '@common/utils/format-days';
+import { annualLeft } from 'src/web/time-off/time-off.page';
 import { formError } from 'src/web/pages/form';
 import { Html, html } from 'src/web/pages/html';
 
@@ -23,11 +24,13 @@ const leftLine = ({ usage, limits }: IVacationPeriodUsageData) => {
   const annual = usage[VacationType.AnnualLeave];
   const bonus = usage[VacationType.BonusDay];
 
+  const { left, unit, also } = annualLeft(annual);
+
   return html`<p class="note">
-    You have ${formatDays(annual.available)}
-    ${pluralize('day', annual.available)} of annual leave left
-    (${formatDays(annual.working_days_available)}
-    working)${bonus.available > 0 && html`, ${formatDays(bonus.available)} bonus ${pluralize('day', bonus.available)}`}.
+    You have ${formatDays(left)} ${unit} ${pluralize('day', left)} of annual
+    leave
+    left${bonus.available > 0 && html` and ${formatDays(bonus.available)} bonus ${pluralize('day', bonus.available)}`}.
+    ${also}
   </p>`;
 };
 

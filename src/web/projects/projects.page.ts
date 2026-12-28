@@ -1,7 +1,7 @@
 import IProjectViewModel from 'src/projects/types/project.types';
 import { checkList, formError, IChoice } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
-import { placeOf } from 'src/web/pages/panel';
+import { leave, placeOf } from 'src/web/pages/panel';
 
 export interface IProjectForm {
   name: string;
@@ -74,7 +74,7 @@ export const projectFields = (
       </label>
       <div class="actions">
         <button class="button">${id === 'new' ? 'Create' : 'Save'}</button>
-        <a href="/app/projects${id !== 'new' && `#${placeOf(id)}`}">Cancel</a>
+        ${leave(`/app/projects${id !== 'new' ? `#${placeOf(id)}` : ''}`)}
       </div>
     </form>`;
 

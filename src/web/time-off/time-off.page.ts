@@ -1,4 +1,5 @@
 import pluralize from 'pluralize';
+import VacationRequestStatus from '@common/enums/vacation-status.enum';
 import VacationType from '@common/enums/vacation-type.enum';
 import { formatDateRange } from '@common/utils/date.utils';
 import { formatDays } from '@common/utils/format-days';
@@ -12,18 +13,39 @@ import {
 } from 'src/labels/labels';
 import { isCancelable } from '@modules/vacation-requests/utils/request-cancel.utils';
 import { Html, html } from 'src/web/pages/html';
+import { popup } from 'src/web/pages/panel';
 import { status } from 'src/web/pages/status';
 import { nextTimeOff, yearStrip } from 'src/web/time-off/time-off-year';
+
+// What people can take: a request has to fit into both, so the one that runs
+// out first comes first.
+export const annualLeft = ({
+  available,
+  working_days_available: working,
+}: IVacationPeriodUsageData['usage'][VacationType.AnnualLeave]) => {
+  const inWorking = `${formatDays(working)} working ${pluralize('day', working)}`;
+  const inCalendar = `${formatDays(available)} calendar ${pluralize('day', available)}`;
+
+  return available < working
+    ? { left: available, unit: 'calendar', also: `Also at most ${inWorking}.` }
+    : {
+        left: working,
+        unit: 'working',
+        also: `With the weekends in between: at most ${inCalendar}.`,
+      };
+};
 
 // `left` is null where nothing limits the days.
 const daysTile = ({
   title,
   left,
   used,
+  unit,
   note,
 }: {
   title: string;
   left: number | null;
+  unit?: string;
   used: number;
   note?: string;
 }) =>
@@ -31,7 +53,8 @@ const daysTile = ({
     <h2>${title}</h2>
     <p class="figure">
       <strong>${formatDays(left ?? used)}</strong>
-      ${pluralize('day', left ?? used)} ${left === null ? 'used' : 'left'}
+      ${unit} ${pluralize('day', left ?? used)}
+      ${left === null ? 'used' : 'left'}
     </p>
     ${
       left !== null &&
@@ -40,7 +63,7 @@ const daysTile = ({
           max="${Math.max(left, 0) + used || 1}"
           value="${Math.max(left, 0)}"
         ></progress>
-        <p class="note">${formatDays(used)} used</p>`
+        <p class="note">${formatDays(used)} taken, planned or asked for</p>`
     }
     ${note && html`<p class="note">${note}</p>`}
   </div>`;
@@ -52,6 +75,7 @@ export const balance = (
 ) => {
   const annual = usage[VacationType.AnnualLeave];
   const bonus = usage[VacationType.BonusDay];
+  const days = annualLeft(annual);
   const name = (type: VacationType) => VACATION_TYPE_LABELS[type].balance;
   const others = [
     VacationType.SickLeave,
@@ -62,10 +86,14 @@ export const balance = (
   return html`<section class="balance" aria-label="Balance">
       ${daysTile({
         title: name(VacationType.AnnualLeave),
-        left: limits && annual.available,
-        used: annual.used,
+        left: limits && days.left,
+        unit: limits ? days.unit : 'calendar',
+        used:
+          limits && days.unit === 'working'
+            ? annual.working_days_used
+            : annual.used,
         note: limits
-          ? `In working days: ${formatDays(annual.working_days_available)} left, ${formatDays(annual.working_days_used)} used`
+          ? days.also
           : `In working days: ${formatDays(annual.working_days_used)}`,
       })}
       ${
@@ -97,6 +125,48 @@ export const balance = (
     </p>`;
 };
 
+// Asks first: approved time off that is canceled has to be asked for again.
+const cancelButton = (request: IVacationRequestViewModel) => {
+  const dates = formatDateRange(request.start_date, request.end_date);
+  const id = `cancel-${request.id}`;
+
+  return html`<button
+      type="button"
+      class="link"
+      popovertarget="${id}"
+      aria-label="Cancel ${dates}"
+    >
+      Cancel
+    </button>
+    ${popup(id, {
+      title: 'Cancel this time off?',
+      kind: 'dialog',
+      body: html`<p>${vacationTypeLabel(request.type)}, ${dates}.</p>
+        <p class="note">
+          ${
+            request.status === VacationRequestStatus.Approved
+              ? 'It is approved already. To have it back, you would ask for it again.'
+              : 'It is taken back before anyone decides.'
+          }
+        </p>
+        <form
+          method="post"
+          action="/app/time-off/${request.id}/cancel"
+          class="actions"
+        >
+          <button class="button button--danger">Cancel the time off</button>
+          <button
+            type="button"
+            class="button button--quiet"
+            popovertarget="${id}"
+            popovertargetaction="hide"
+          >
+            Keep it
+          </button>
+        </form>`,
+    })}`;
+};
+
 const requestRow = (request: IVacationRequestViewModel) =>
   html`<tr>
     <th scope="row" class="when">
@@ -112,19 +182,7 @@ const requestRow = (request: IVacationRequestViewModel) =>
         request.rejection_reason,
       )}
     </td>
-    <td class="number">
-      ${
-        isCancelable(request) &&
-        html`<form method="post" action="/app/time-off/${request.id}/cancel">
-          <button
-            class="link"
-            aria-label="Cancel ${formatDateRange(request.start_date, request.end_date)}"
-          >
-            Cancel
-          </button>
-        </form>`
-      }
-    </td>
+    <td class="number">${isCancelable(request) && cancelButton(request)}</td>
   </tr>`;
 
 const requestsTable = ({

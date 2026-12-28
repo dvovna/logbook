@@ -10,6 +10,9 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import pluralize from 'pluralize';
+import { formatDateRange, formatDay } from '@common/utils/date.utils';
+import { personLabel } from 'src/labels/labels';
 import { RequestWorkflowService } from '@modules/request-workflows/services/request-workflow.service';
 import { RequestWorkflowStepsService } from '@modules/request-workflows/services/request-workflow-steps.service';
 import { WorkflowDecisionsService } from '@modules/request-workflows/services/workflow-decisions.service';
@@ -27,7 +30,12 @@ import { FormBody, OneAtATime, textIn } from 'src/web/pages/form';
 import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
-import { NoticeName, noticeOf, withNotice } from 'src/web/pages/notices';
+import {
+  NoticeName,
+  noticeOf,
+  withNotice,
+  nameSubject,
+} from 'src/web/pages/notices';
 import { Pages } from 'src/web/web-controller.decorator';
 import { ApproverGuard, SameOriginGuard } from 'src/web/web.guards';
 
@@ -71,7 +79,7 @@ export class ApprovalsController {
       user,
       features: frame,
       current: WebPage.Approvals,
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
       body: approvalsPage({
         steps: frame.timeOff ? steps : null,
         entries,
@@ -112,7 +120,14 @@ export class ApprovalsController {
         : this.decisions.rejectStep(id, user, reason),
     );
 
-    return this.back(res, await this.outcome(id, user, approves));
+    const { user_name, user_email, start_date, end_date } =
+      step.step_data.snapshot;
+
+    return this.back(
+      res,
+      await this.outcome(id, user, approves),
+      `${personLabel({ name: user_name, email: user_email })}, ${formatDateRange(start_date, end_date)}`,
+    );
   }
 
   @Post('time/:id/:decision')
@@ -155,10 +170,15 @@ export class ApprovalsController {
               ? 'approved'
               : 'rejected'
             : 'decided-already',
+          await this.entryName(id, user),
         );
       }
 
-      return this.back(res, approves ? 'approved' : 'rejected');
+      return this.back(
+        res,
+        approves ? 'approved' : 'rejected',
+        await this.entryName(id, user),
+      );
     });
   }
 
@@ -177,9 +197,17 @@ export class ApprovalsController {
       throw new ValidationError('Open Approvals again and try once more.');
     }
 
-    await this.timeApprovals.approve(req.user!, undefined, seen);
+    const approved = await this.timeApprovals.approve(
+      req.user!,
+      undefined,
+      seen,
+    );
 
-    return this.back(res, 'approved');
+    return this.back(
+      res,
+      'approved',
+      pluralize('time entry', approved.length, true),
+    );
   }
 
   private approves(decision: string, id: string): boolean {
@@ -231,7 +259,19 @@ export class ApprovalsController {
       : 'decided-already';
   }
 
-  private back(res: Response, notice: NoticeName) {
+  private async entryName(id: string, { slack_team_id }: IUserViewModel) {
+    const entry = await this.timeEntries.findOne({
+      id,
+      slackTeamId: slack_team_id,
+    });
+
+    return entry?.user
+      ? `${personLabel(entry.user)}, ${formatDay(entry.work_date)}`
+      : null;
+  }
+
+  private back(res: Response, notice: NoticeName, about?: string | null) {
+    nameSubject(res, notice, about);
     res.redirect(303, withNotice(PATH, notice));
   }
 }

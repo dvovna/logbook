@@ -56,12 +56,48 @@ export const popupButton = (
     ${label}
   </button>`;
 
+const LEAVE = 'leave';
+
+// Closes a panel that came with its page. Once a field of it was changed (or
+// has the cursor), app.css shows the second of the two instead, which asks
+// first: without a script nothing else can.
+export const leave = (
+  closes: string,
+  { label = 'Cancel', kind = 'link', name }: ILeave = {},
+) =>
+  html`<a
+      class="${kind} leave"
+      href="${closes}"
+      ${name && html`aria-label="${name}"`}
+      >${label}</a
+    ><button
+      type="button"
+      class="${kind} leave-ask"
+      popovertarget="${LEAVE}"
+      ${name && html`aria-label="${name}"`}
+    >
+      ${label}
+    </button>`;
+
+interface ILeave {
+  label?: string;
+  kind?: string;
+  // For those who don't see it.
+  name?: string;
+}
+
 export interface IOpenPanel extends IPanel {
   // The page under it, where closing goes.
   closes: string;
   notice?: string | null;
   // It came back with an error: it was open already.
   again?: boolean;
+  // It holds what was typed and isn't saved.
+  unsaved?: boolean;
+  // Its fields only choose what it shows.
+  nothingToLose?: boolean;
+  // A field of it takes the cursor.
+  focusInside?: boolean;
 }
 
 // A panel that comes with its page: a form with an address of its own.
@@ -72,21 +108,56 @@ export const openPanel = ({
   closes,
   notice,
   again,
+  unsaved,
+  nothingToLose,
+  focusInside,
 }: IOpenPanel) =>
-  html`<div class="over${again && ' over--again'}">
-    <a class="shade" href="${closes}" tabindex="-1" aria-hidden="true"></a>
+  html`<div
+    class="over${again && ' over--again'}${unsaved && ' over--unsaved'}${!nothingToLose && ' over--asks'}"
+  >
+    <a
+      class="shade leave"
+      href="${closes}"
+      tabindex="-1"
+      aria-hidden="true"
+    ></a>
+    <button
+      type="button"
+      class="shade leave-ask"
+      popovertarget="${LEAVE}"
+      tabindex="-1"
+      aria-hidden="true"
+    ></button>
     <section
       role="dialog"
       aria-modal="true"
       aria-labelledby="panel-title"
       tabindex="-1"
-      autofocus
+      ${!focusInside && html`autofocus`}
       class="sheet-panel sheet-panel--${kind}"
     >
       <div class="sheet-head">
         <h1 id="panel-title">${title}</h1>
-        <a class="close" href="${closes}" aria-label="Close">${CLOSE}</a>
+        ${leave(closes, { label: CLOSE, kind: 'close', name: 'Close' })}
       </div>
       ${notice && html`<p class="notice" role="status">${notice}</p>`} ${body}
     </section>
+    ${popup(LEAVE, {
+      title: 'Close without saving?',
+      kind: 'dialog',
+      body: html`<p>What you changed here isn't saved.</p>
+        <div class="actions">
+          <button
+            type="button"
+            class="button"
+            popovertarget="${LEAVE}"
+            popovertargetaction="hide"
+          >
+            Keep editing
+          </button>
+          <a class="button button--quiet" href="${closes}"
+            >Close without saving</a
+          >
+        </div>`,
+    })}
   </div>`;

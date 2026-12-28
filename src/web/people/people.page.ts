@@ -6,7 +6,7 @@ import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
 import { formError, shownValue } from 'src/web/pages/form';
 import { avatar } from 'src/web/pages/avatar';
 import { html } from 'src/web/pages/html';
-import { placeOf } from 'src/web/pages/panel';
+import { leave, placeOf } from 'src/web/pages/panel';
 
 // As typed.
 export interface IPersonForm {
@@ -181,7 +181,7 @@ const personForm = ({
       }
       <div class="actions">
         <button class="button">${person ? 'Save' : 'Add'}</button>
-        <a href="/app/people${person && `#${placeOf(person.id)}`}">Cancel</a>
+        ${leave(`/app/people${person ? `#${placeOf(person.id)}` : ''}`)}
       </div>
     </form>`;
 };
