@@ -32,120 +32,116 @@
 
 :root {
   color-scheme: light dark;
-  --paper: #eef2ef;
+  --paper: #fff;
   --sheet: #fff;
-  --tint: #e6ede8;
-  --head: #f4f7f5;
+  --tint: #eef2f8;
+  --head: #f7f9fc;
   --input: #fff;
-  --ink: #12261d;
-  --ink-soft: #3c5046;
-  --muted: #56675e;
-  --rule: #e3e9e5;
-  --rule-strong: #cfdad3;
+  --ink: #18212f;
+  --ink-soft: #414d60;
+  --muted: #5c687b;
+  --rule: #e8ecf2;
+  --rule-strong: #d8dfe9;
   /* The edge of a field: 3:1 on the paper. */
-  --field: #76887e;
-  /* The edge of a sheet: its shadow is enough on light paper. */
-  --edge: transparent;
-  --shadow: 0 1px 2px rgb(18 38 29 / 6%), 0 6px 20px rgb(18 38 29 / 5%);
-  /* The navigation and the balance: the same in the dark. */
-  --brand: #11382a;
-  --brand-soft: #1c4b39;
-  --brand-rule: #3c6b57;
-  --brand-ink: #e9f3ed;
-  --brand-muted: #a3c2b3;
-  --lime: #d5f26b;
-  --lime-ink: #16300a;
-  --button: #11382a;
-  --button-hover: #1f5a43;
-  --button-ink: #fff;
-  --accent: #b0390f;
-  --accent-tint: #fde3d8;
-  --danger: #b0390f;
-  --danger-hover: #8f2d0b;
-  --approve: #0f6b46;
-  --approve-tint: #d9f0e3;
-  --approve-fill: #0f6b46;
-  --approve-hover: #0b5236;
-  --wait: #6b4a00;
-  --wait-tint: #fcecbf;
-  --today: rgb(15 107 70 / 9%);
+  --field: #8290a5;
+  --brand: #3059a8;
+  --brand-hover: #264a90;
+  --brand-tint: #e6edf9;
+  /* The same as text. */
+  --brand-ink: #274c94;
+  /* On the brand colour. */
+  --on-brand-soft: #dfe8f8;
+  --on-brand-track: #5f82c4;
+  --accent: #a83a2a;
+  --accent-tint: #fae7e3;
+  --danger: #a83a2a;
+  --danger-hover: #8b2e20;
+  --ok: #28674a;
+  --ok-tint: #e2f1e8;
+  --wait: #75520f;
+  --wait-tint: #fbf0d6;
+  --today: rgb(48 89 168 / 7%);
   /* Kinds of time off: a fill and the text on it. */
-  --annual: #147d53;
-  --annual-ink: #fff;
-  --bonus: #7453bb;
-  --bonus-ink: #fff;
-  --sick: #f2b134;
-  --sick-ink: #3d2a00;
-  --unpaid: #2773a7;
-  --unpaid-ink: #fff;
-  --away: #5f7167;
-  --away-ink: #fff;
-  --radius: 12px;
+  --annual: #cbdaf5;
+  --annual-ink: #234483;
+  --bonus: #ecd5e6;
+  --bonus-ink: #6d3260;
+  --sick: #f8e3b4;
+  --sick-ink: #614509;
+  --unpaid: #cde8e2;
+  --unpaid-ink: #1d5349;
+  --away: #dfe4ec;
+  --away-ink: #3b4657;
+  --radius: 10px;
   --sans: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0c1511;
-    --sheet: #14211b;
-    --tint: #203128;
-    --head: #1a2a22;
-    --input: #0c1511;
-    --ink: #e6f0ea;
-    --ink-soft: #c0d0c7;
-    --muted: #97aa9f;
-    --rule: #22332a;
-    --rule-strong: #35493f;
-    --field: #6f8479;
-    --edge: #22332a;
-    --shadow: none;
-    --button: #d5f26b;
-    --button-hover: #e3f99a;
-    --button-ink: #16300a;
-    --accent: #ff9d78;
-    --accent-tint: #46261a;
-    --approve: #7fd6ab;
-    --approve-tint: #17402d;
-    --approve-fill: #147d53;
-    --approve-hover: #1a7050;
-    --wait: #f0c766;
-    --wait-tint: #40330f;
-    --today: rgb(213 242 107 / 11%);
-    --sick: #d99c24;
-    --sick-ink: #231700;
-    --away: #4c5d54;
+    --paper: #10151d;
+    --sheet: #171e29;
+    --tint: #242e3d;
+    --head: #1c2431;
+    --input: #10151d;
+    --ink: #e6ebf3;
+    --ink-soft: #c3ccd9;
+    --muted: #99a5b7;
+    --rule: #252f3e;
+    --rule-strong: #364356;
+    --field: #73829a;
+    --brand: #3a65b5;
+    --brand-hover: #446fc0;
+    --brand-tint: #22314f;
+    --brand-ink: #a9c3f5;
+    --accent: #f0a08f;
+    --accent-tint: #45261f;
+    --ok: #93cfae;
+    --ok-tint: #1f3b2d;
+    --wait: #e8c67c;
+    --wait-tint: #3d3218;
+    --today: rgb(169 195 245 / 9%);
+    --annual: #2f4674;
+    --annual-ink: #d9e5fd;
+    --bonus: #553350;
+    --bonus-ink: #f3dcee;
+    --sick: #574518;
+    --sick-ink: #f6e4b8;
+    --unpaid: #234c45;
+    --unpaid-ink: #cfece5;
+    --away: #3a4557;
+    --away-ink: #dde3ec;
   }
 }
 
 /* A person's colour, by their name (avatar.ts). */
 .avatar--0 {
-  background: #ffd9c7;
-  color: #8a3412;
+  background: #dbe6fa;
+  color: #274c94;
 }
 
 .avatar--1 {
-  background: #cfe9ff;
-  color: #134d77;
+  background: #f3dfe9;
+  color: #7a3558;
 }
 
 .avatar--2 {
-  background: #e6dcff;
-  color: #4b2f8f;
+  background: #f8e9c8;
+  color: #6b4c0c;
 }
 
 .avatar--3 {
-  background: #fce5a6;
-  color: #694800;
+  background: #d8ede7;
+  color: #1f594e;
 }
 
 .avatar--4 {
-  background: #c9f0d9;
-  color: #0d5636;
+  background: #f7e0d6;
+  color: #84402a;
 }
 
 .avatar--5 {
-  background: #ffd3e4;
-  color: #85174a;
+  background: #e5e0f4;
+  color: #4d3f86;
 }
 
 *,
@@ -161,6 +157,7 @@ html {
 }
 
 body {
+  min-height: 100vh;
   margin: 0;
   background: var(--paper);
   color: var(--ink);
@@ -173,6 +170,7 @@ body {
 }
 
 h1,
+.h1,
 h2,
 .brand {
   font-weight: 650;
@@ -180,7 +178,8 @@ h2,
   text-wrap: balance;
 }
 
-h1 {
+h1,
+.h1 {
   margin: 0;
   font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
   letter-spacing: -0.025em;
@@ -199,12 +198,12 @@ a {
 }
 
 a:hover {
-  color: var(--approve);
+  color: var(--brand-ink);
   text-decoration-color: currentcolor;
 }
 
 :focus-visible {
-  outline: 2px solid var(--approve);
+  outline: 2px solid var(--brand-ink);
   outline-offset: 2px;
 }
 
@@ -214,8 +213,8 @@ a:hover {
   top: -4rem;
   z-index: 20;
   padding: 0.75rem 1rem;
-  background: var(--button);
-  color: var(--button-ink);
+  background: var(--brand);
+  color: #fff;
 }
 
 .skip:focus {
@@ -252,10 +251,9 @@ main .notice + * {
 
 .panel {
   padding: 1.25rem;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   background: var(--sheet);
-  box-shadow: var(--shadow);
 }
 
 .avatar {
@@ -278,17 +276,8 @@ main .notice + * {
   grid-template-columns: 1fr auto;
   align-items: center;
   padding: 0.75rem 1rem 0.5rem;
-  background: var(--brand);
-  color: var(--brand-ink);
-}
-
-.side :focus-visible {
-  outline-color: var(--lime);
-}
-
-.side .brand:hover,
-.side .me:hover {
-  color: #fff;
+  border-bottom: 1px solid var(--rule-strong);
+  background: var(--sheet);
 }
 
 .icon {
@@ -340,14 +329,14 @@ main .notice + * {
 
 .side nav a:hover,
 .more summary:hover {
-  background: var(--brand-soft);
+  background: var(--tint);
   color: inherit;
 }
 
 .side nav a[aria-current],
 .more summary.current {
-  background: var(--lime);
-  color: var(--lime-ink);
+  background: var(--brand-tint);
+  color: var(--brand-ink);
   font-weight: 600;
 }
 
@@ -355,8 +344,8 @@ main .notice + * {
   margin-left: 0.4rem;
   padding: 0.05rem 0.4rem;
   border-radius: 1rem;
-  background: #ff8a5c;
-  color: #3a1200;
+  background: var(--brand);
+  color: #fff;
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -366,7 +355,7 @@ main .notice + * {
   top: 0.75rem;
   right: 4rem;
   padding: 0 0.75rem;
-  border: 1px solid var(--brand-rule);
+  border: 1px solid var(--rule-strong);
 }
 
 .more-groups {
@@ -376,15 +365,15 @@ main .notice + * {
   z-index: 10;
   min-width: 13rem;
   padding: 0.5rem;
-  border: 1px solid var(--brand-rule);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  background: var(--brand);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 30%);
+  background: var(--sheet);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 14%);
 }
 
 .group {
   margin: 0.5rem 0.5rem 0.25rem;
-  color: var(--brand-muted);
+  color: var(--muted);
   font-size: 0.8125rem;
 }
 
@@ -402,17 +391,12 @@ main .notice + * {
 
 .me small {
   display: block;
-  color: var(--brand-muted);
+  color: var(--muted);
   font-size: 0.8125rem;
 }
 
-.me .avatar {
-  background: var(--lime);
-  color: var(--lime-ink);
-}
-
 .me[aria-current] .avatar {
-  outline: 2px solid var(--lime);
+  outline: 2px solid var(--brand-ink);
   outline-offset: 2px;
 }
 
@@ -450,96 +434,69 @@ main {
 }
 
 @media (min-width: 60rem) {
-  .frame {
-    display: grid;
-    grid-template-columns: 14rem minmax(0, 1fr);
-    min-height: 100vh;
+  /* One width for every page, or going between them would move the title. */
+  .side,
+  main {
+    padding-inline: max(3rem, (100% - 96rem) / 2);
   }
 
   .side {
     position: sticky;
     top: 0;
+    z-index: 10;
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    height: 100vh;
-    padding: 1.75rem 1rem 1rem;
-    overflow-y: auto;
+    gap: 2rem;
+    height: 4.25rem;
+    padding-block: 0;
   }
 
-  .side .brand {
-    padding: 0 0.75rem;
+  .side nav {
+    display: flex;
+    flex: 1;
+    gap: 0.25rem;
+    align-items: center;
   }
 
   .side nav > ul {
-    flex-direction: column;
-    margin: 1.25rem 0 0;
+    gap: 0.25rem;
+    margin: 0;
     overflow: visible;
+  }
+
+  .side nav > ul .icon {
+    display: none;
   }
 
   .side nav a,
   .more summary {
-    min-height: 2.375rem;
+    min-height: 2.5rem;
     padding: 0 0.75rem;
     font-size: 1rem;
   }
 
-  .side .count {
-    margin-left: auto;
+  .more {
+    position: relative;
   }
 
   .more summary {
     position: static;
-    margin-top: 0.5rem;
     border: 0;
   }
 
   .more-groups {
-    position: static;
-    min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  .group {
-    margin: 1.25rem 0.75rem 0.25rem;
-  }
-
-  /* Room enough: all of it in sight. A browser that can't open it from here
-     keeps "More". */
-  @supports selector(::details-content) {
-    .more summary {
-      display: none;
-    }
-
-    .more::details-content {
-      display: block;
-      content-visibility: visible;
-    }
-  }
-
-  .me {
-    justify-content: flex-start;
-    margin-top: auto;
-    padding: 1rem 0.75rem 0;
-  }
-
-  .me > span:last-child {
-    min-width: 0;
+    top: calc(100% + 0.5rem);
+    right: auto;
+    left: 0;
   }
 
   main {
-    width: 100%;
-    max-width: 76rem;
-    padding: 2.25rem 3rem 4rem;
+    padding-block: 2.25rem 4rem;
   }
 }
 
 body:has(> .message) {
   min-height: 100vh;
-  background: var(--brand);
+  background: var(--tint);
 }
 
 .message {
@@ -550,7 +507,6 @@ body:has(> .message) {
 
 .message .brand {
   margin: 0 0 1.5rem;
-  color: var(--lime);
   font-size: 2rem;
   text-align: center;
 }
@@ -599,19 +555,19 @@ body:has(> .message) {
   align-items: center;
   min-height: 2.75rem;
   padding: 0 1.1rem;
-  border: 1px solid var(--button);
+  border: 1px solid var(--brand);
   border-radius: var(--radius);
-  background: var(--button);
-  color: var(--button-ink);
+  background: var(--brand);
+  color: #fff;
   font: 550 1rem var(--sans);
   text-decoration: none;
   cursor: pointer;
 }
 
 .button:hover {
-  border-color: var(--button-hover);
-  background: var(--button-hover);
-  color: var(--button-ink);
+  border-color: var(--brand-hover);
+  background: var(--brand-hover);
+  color: #fff;
 }
 
 .button--quiet {
@@ -627,14 +583,14 @@ body:has(> .message) {
 }
 
 .button--approve {
-  border-color: var(--approve-fill);
-  background: var(--approve-fill);
+  border-color: var(--brand);
+  background: var(--brand);
   color: #fff;
 }
 
 .button--approve:hover {
-  border-color: var(--approve-hover);
-  background: var(--approve-hover);
+  border-color: var(--brand-hover);
+  background: var(--brand-hover);
   color: #fff;
 }
 
@@ -660,10 +616,9 @@ body:has(> .message) {
 .period-steps {
   display: flex;
   align-items: center;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   background: var(--sheet);
-  box-shadow: var(--shadow);
   font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
@@ -703,10 +658,9 @@ body:has(> .message) {
   max-width: 36rem;
   margin: 0 0 1rem;
   padding: 1.25rem;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   background: var(--sheet);
-  box-shadow: var(--shadow);
 }
 
 .facts dt {
@@ -749,6 +703,24 @@ select {
   font: inherit;
 }
 
+/* Beside its button, not as wide as the page. */
+.filter:has(input[type='search']) {
+  flex: 1 1 24rem;
+}
+
+.filter input[type='search'] {
+  flex: 1 1 14rem;
+  width: auto;
+  max-width: 24rem;
+}
+
+.banner small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 /* What is left of the days */
 
 .balance {
@@ -783,21 +755,18 @@ select {
 
 /* What people come for: the days they have left. */
 .tile:first-child {
+  border-color: var(--brand);
   background: var(--brand);
-  color: var(--brand-ink);
+  color: #fff;
 }
 
 .tile:first-child .note {
-  color: #cfe3d8;
-}
-
-.tile:first-child strong {
-  color: var(--lime);
+  color: var(--on-brand-soft);
 }
 
 progress {
   --bar: var(--tint);
-  --done: var(--approve);
+  --done: var(--brand-ink);
 
   display: block;
   width: 100%;
@@ -810,8 +779,8 @@ progress {
 }
 
 .tile:first-child progress {
-  --bar: #2b5a46;
-  --done: var(--lime);
+  --bar: var(--on-brand-track);
+  --done: #fff;
 }
 
 progress::-webkit-progress-bar {
@@ -876,24 +845,24 @@ progress::-moz-progress-bar {
 }
 
 .year-off--annual_leave {
-  fill: var(--annual);
+  fill: color-mix(in srgb, var(--annual) 60%, var(--annual-ink));
 }
 
 .year-off--bonus_day {
-  fill: var(--bonus);
+  fill: color-mix(in srgb, var(--bonus) 60%, var(--bonus-ink));
 }
 
 .year-off--sick_leave {
-  fill: var(--sick);
+  fill: color-mix(in srgb, var(--sick) 60%, var(--sick-ink));
 }
 
 .year-off--unpaid_leave {
-  fill: var(--unpaid);
+  fill: color-mix(in srgb, var(--unpaid) 60%, var(--unpaid-ink));
 }
 
 .year-off--pending {
   fill: var(--sheet);
-  stroke: var(--annual);
+  stroke: var(--annual-ink);
   stroke-width: 1.5;
   stroke-dasharray: 4 2;
 }
@@ -910,10 +879,9 @@ progress::-moz-progress-bar {
 .scroll {
   position: relative;
   overflow-x: auto;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   background: var(--sheet);
-  box-shadow: var(--shadow);
 }
 
 table {
@@ -955,10 +923,9 @@ th {
   align-items: center;
   min-width: 0;
   padding: 0.8rem 1.25rem 0.8rem 0.8rem;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   background: var(--sheet);
-  box-shadow: var(--shadow);
 }
 
 .away-today .avatar {
@@ -1082,7 +1049,7 @@ th {
 }
 
 .calendar thead .today {
-  color: var(--approve);
+  color: var(--brand-ink);
   font-weight: 600;
 }
 
@@ -1142,11 +1109,6 @@ th {
 .bar--pending {
   border: 1.5px dashed currentcolor;
   background: var(--sheet);
-  color: var(--approve);
-}
-
-.bar--pending.bar--sick_leave {
-  color: var(--wait);
 }
 
 .absences {
@@ -1216,9 +1178,7 @@ main details:not(.reject) > summary {
   }
 
   /* Five weeks take what room there is. */
-  main:has(.calendar) {
-    max-width: 112rem;
-  }
+  @@;
 }
 
 @media (max-width: 40rem) {
@@ -1399,6 +1359,74 @@ main details:not(.reject) > summary {
   }
 }
 
+/* A week on a phone: a block for each project, its days in lines of four. */
+@media (max-width: 40rem) {
+  .list--week,
+  .list--week tbody,
+  .list--week tfoot {
+    display: block;
+  }
+
+  .list--week thead {
+    display: none;
+  }
+
+  .list--week tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem 0.5rem;
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .list--week tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .list--week tfoot tr {
+    border-top-color: var(--field);
+  }
+
+  .list--week tr > :is(th, td, td:last-child) {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .list--week tr > th {
+    grid-column: 1 / -1;
+    font-weight: 600;
+  }
+
+  .list--week td::before {
+    display: block;
+    color: var(--muted);
+    content: attr(data-label);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  /* Too narrow for it: the list above the form says it. */
+  .list--week small.error {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .list--week input[type='text'] {
+    text-align: left;
+  }
+}
+
+.error--list p,
+.error--list ul {
+  margin: 0;
+}
+
+.error--list ul {
+  padding-left: 1.25rem;
+}
+
 .status {
   display: inline-block;
   padding: 0.1rem 0.6rem;
@@ -1411,8 +1439,8 @@ main details:not(.reject) > summary {
 }
 
 .status--approved {
-  background: var(--approve-tint);
-  color: var(--approve);
+  background: var(--ok-tint);
+  color: var(--ok);
 }
 
 .status--rejected {
@@ -1438,6 +1466,7 @@ main > p {
 }
 
 .notice,
+.error--list,
 p.error {
   margin: 0 0 1.5rem;
   padding: 0.75rem 1rem;
@@ -1445,15 +1474,16 @@ p.error {
 }
 
 .notice {
-  background: var(--approve-tint);
-  color: var(--approve);
+  background: var(--ok-tint);
+  color: var(--ok);
 }
 
 .error {
   color: var(--accent);
 }
 
-p.error {
+p.error,
+.error--list {
   border: 1px solid var(--accent);
   background: var(--accent-tint);
 }
@@ -1462,9 +1492,8 @@ p.error {
   margin: 0 0 1.5rem;
   padding: 0.75rem 1rem;
   background: var(--sheet);
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
 }
 
 /* Forms: a label close to its field, the fields apart. */
@@ -1508,31 +1537,14 @@ p.error {
   margin-bottom: 0.4rem;
 }
 
-.beside {
-  display: grid;
-  gap: 2.5rem;
-}
-
-.beside .balance {
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 72rem) {
-  .beside {
-    grid-template-columns: minmax(0, 32rem) minmax(0, 20rem);
-    gap: 4rem;
-  }
-}
-
 .rows {
   max-width: 36rem;
   margin: 0 0 1rem;
   padding: 0;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   background: var(--sheet);
   list-style: none;
-  box-shadow: var(--shadow);
 }
 
 .rows li {
@@ -1566,7 +1578,7 @@ p.error {
   width: 1.25rem;
   height: 1.25rem;
   margin: 0.15rem 0 0;
-  accent-color: var(--approve);
+  accent-color: var(--brand-ink);
 }
 
 .choice small {
@@ -1580,6 +1592,7 @@ input[type='text'],
 input[type='date'],
 input[type='email'],
 input[type='number'],
+input[type='search'],
 textarea {
   width: 100%;
   min-height: 2.75rem;
@@ -1609,7 +1622,7 @@ input[aria-invalid='true'] {
 }
 
 .link:hover {
-  color: var(--approve);
+  color: var(--brand-ink);
 }
 
 .years a {
@@ -1695,27 +1708,6 @@ input[aria-invalid='true'] {
   content: '”';
 }
 
-.reject summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border: 1px solid var(--field);
-  border-radius: var(--radius);
-  background: var(--sheet);
-  font-weight: 550;
-  cursor: pointer;
-}
-
-.reject summary:hover {
-  background: var(--tint);
-}
-
-.reject form {
-  min-width: min(20rem, 65vw);
-  margin-top: 0.75rem;
-}
-
 .week-form th:first-child {
   min-width: 11rem;
 }
@@ -1786,11 +1778,10 @@ input[aria-invalid='true'] {
 .steps li {
   position: relative;
   padding: 1.25rem 1.25rem 0.5rem 3.5rem;
-  border: 1px solid var(--edge);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius);
   background: var(--sheet);
   counter-increment: step;
-  box-shadow: var(--shadow);
 }
 
 .steps li::before {
@@ -1803,4 +1794,250 @@ input[aria-invalid='true'] {
 
 .steps h2 {
   margin: 0;
+}
+
+/* Panels over a page: a dialog in the middle, a drawer along the right edge.
+   Both are sheets from below on a phone. */
+
+/* The scrollbar's place is dimmed with the page. */
+html:has(.over, :popover-open) {
+  overflow: hidden;
+  background: color-mix(in srgb, var(--paper), rgb(14 22 36) 45%);
+}
+
+.sheet-panel {
+  /* A field the browser scrolls to stays clear of the head. */
+  scroll-padding: 7.5rem 0 1.5rem;
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 4rem);
+  padding: 0 1.75rem 1.75rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--rule-strong);
+  border-radius: 14px;
+  background: var(--sheet);
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 24px 64px rgb(10 18 32 / 28%);
+}
+
+.sheet-panel:focus {
+  outline: 0;
+}
+
+.sheet-panel--wide {
+  width: min(66rem, calc(100vw - 2rem));
+}
+
+.sheet-panel--drawer {
+  align-self: stretch;
+  width: min(34rem, 100vw);
+  max-height: none;
+  margin-left: auto;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+
+.sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -1.75rem 0.5rem;
+  padding: 1.25rem 1rem 0.75rem 1.75rem;
+  background: var(--sheet);
+}
+
+.sheet-head h1,
+.sheet-head h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.375rem;
+  overflow-wrap: anywhere;
+}
+
+.sheet-head + p {
+  margin-top: 0;
+}
+
+.sheet-panel p + form {
+  margin-top: 1.25rem;
+}
+
+.close {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font: 1.75rem/1 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+
+.sheet-panel[popover]::backdrop,
+.shade {
+  background: rgb(14 22 36 / 45%);
+}
+
+.over {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+}
+
+.shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  cursor: default;
+}
+
+.over > .sheet-panel {
+  position: relative;
+}
+
+/* Where a panel was opened from: in sight, below the navigation. */
+[id^='at-'] {
+  scroll-margin-top: 35vh;
+}
+
+/* The line the page comes back to, and what was done there: the top of the
+   page may be out of sight. It goes on its own, so that it covers nothing for
+   long. */
+[id^='at-']:target {
+  background: var(--brand-tint);
+}
+
+main:has(:target) > .notice {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  z-index: 20;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  box-shadow: 0 12px 32px rgb(10 18 32 / 24%);
+  transform: translateX(-50%);
+  animation: notice-goes 300ms ease-in 8s forwards;
+}
+
+@keyframes notice-goes {
+  to {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+/* A panel asks before it closes once something in it was changed. A click on
+   one of the two mustn't swap them under the pointer: the field loses the
+   cursor before the click is over. */
+.over--asks:is(
+    .over--unsaved,
+    :has(
+      :user-valid,
+      :user-invalid,
+      input:focus,
+      select:focus,
+      textarea:focus,
+      .leave-ask:active
+    )
+  )
+  .leave,
+.over:not(
+    .over--asks.over--unsaved,
+    .over--asks:has(
+      :user-valid,
+      :user-invalid,
+      input:focus,
+      select:focus,
+      textarea:focus,
+      .leave-ask:active
+    )
+  )
+  .leave-ask {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .over {
+    align-items: end;
+  }
+
+  .sheet-panel,
+  .sheet-panel--wide,
+  .sheet-panel--drawer {
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    padding: 0 1rem 1.25rem;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .sheet-panel--drawer {
+    align-self: end;
+  }
+
+  .sheet-head {
+    margin: 0 -1rem 0.5rem;
+    padding: 0.75rem 0.5rem 0.5rem 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .over:not(.over--again) > .shade,
+  .sheet-panel:popover-open::backdrop {
+    animation: panel-shade 160ms ease-out;
+  }
+
+  .over:not(.over--again) > .sheet-panel,
+  .sheet-panel:popover-open {
+    animation: panel-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 40.01rem) {
+  .over:not(.over--again) > .sheet-panel--drawer {
+    animation-name: panel-slide;
+  }
+}
+
+@keyframes panel-shade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes panel-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes panel-slide {
+  from {
+    transform: translateX(100%);
+  }
 }

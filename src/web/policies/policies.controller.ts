@@ -38,7 +38,7 @@ import {
 import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
-import { noticeOf, withNotice } from 'src/web/pages/notices';
+import { noticeOf, withNotice, nameSubject } from 'src/web/pages/notices';
 import {
   holidaysPage,
   IHolidayImport,
@@ -77,25 +77,9 @@ export class PoliciesController {
     @Query('done') done: unknown,
     @Req() req: Request,
   ): Promise<string> {
-    const user = req.user!;
-    const slackTeamId = user.slack_team_id;
-    const [policies, company, features] = await Promise.all([
-      this.policiesService.findMany({ slackTeamId }),
-      this.companyRules.get(slackTeamId),
-      this.frame.read(user),
-    ]);
-
     return page({
-      title: 'Policies',
-      user,
-      features,
-      current: WebPage.Policies,
-      action: { path: '/app/policies/new', label: 'Create a policy' },
-      notice: noticeOf(done),
-      body: policiesPage(
-        policies.sort((a, b) => a.name.localeCompare(b.name)),
-        company.vacation_policy_id,
-      ),
+      ...(await this.readList(req.user!)),
+      notice: noticeOf(done, req),
     });
   }
 
@@ -157,7 +141,7 @@ export class PoliciesController {
     const policy = await this.find(user, id);
 
     await this.send(res, user, policy, {
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
       form: {
         name: policy.name,
         vacation_days: String(policy.vacation_days),
@@ -191,11 +175,12 @@ export class PoliciesController {
     try {
       const saved = await this.write(user, policy, form);
 
+      nameSubject(res, policy ? 'saved' : 'created', saved.name);
       // A new policy lacks its holidays.
       res.redirect(
         303,
         policy
-          ? withNotice(`${PATH}/${saved.id}`, 'saved')
+          ? withNotice(PATH, 'saved')
           : withNotice(`${PATH}/${saved.id}/holidays`, 'created'),
       );
     } catch (error) {
@@ -235,7 +220,8 @@ export class PoliciesController {
       year: yearIn(year),
       toImport,
       error,
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
+      again: !!year || !!country,
     });
   }
 
@@ -272,6 +258,7 @@ export class PoliciesController {
         year,
         toImport: { country: '', regions: null },
         error: this.calendarFailure(failure),
+        again: true,
       });
 
       return;
@@ -363,14 +350,39 @@ export class PoliciesController {
       .type('html')
       .send(
         page({
-          title: policy?.name ?? 'Create a policy',
-          user,
-          features: await this.frame.read(user),
-          current: WebPage.Policies,
-          notice,
-          body: policyPage(policy, form, error),
+          ...(await this.readList(user)),
+          over: {
+            title: policy?.name ?? 'Create a policy',
+            kind: 'drawer',
+            closes: PATH,
+            notice,
+            again: !!error,
+            unsaved: !!error,
+            body: policyPage(policy, form, error),
+          },
         }),
       );
+  }
+
+  private async readList(user: IUserViewModel) {
+    const slackTeamId = user.slack_team_id;
+    const [policies, company, features] = await Promise.all([
+      this.policiesService.findMany({ slackTeamId }),
+      this.companyRules.get(slackTeamId),
+      this.frame.read(user),
+    ]);
+
+    return {
+      title: 'Policies',
+      user,
+      features,
+      current: WebPage.Policies,
+      action: { path: `${PATH}/new`, label: 'Create a policy' },
+      body: policiesPage(
+        policies.sort((a, b) => a.name.localeCompare(b.name)),
+        company.vacation_policy_id,
+      ),
+    };
   }
 
   private async sendHolidays(
@@ -382,15 +394,18 @@ export class PoliciesController {
       toImport,
       error,
       notice,
+      again,
     }: {
       year: number;
       toImport: IHolidayImport;
       error: string | null;
       notice?: string | null;
+      // Another year or country, in the panel that is open.
+      again: boolean;
     },
   ) {
-    const [features, holidays] = await Promise.all([
-      this.frame.read(user),
+    const [list, holidays] = await Promise.all([
+      this.readList(user),
       this.holidaysService.findMany({
         slackTeamId: user.slack_team_id,
         vacationPolicyId: policy.id,
@@ -402,21 +417,25 @@ export class PoliciesController {
       .type('html')
       .send(
         page({
-          title: `Holidays of ${policy.name}`,
-          user,
-          features,
-          current: WebPage.Policies,
-          notice,
-          body: holidaysPage({
-            policy,
-            year,
-            years: offeredYears(),
-            holidays: holidays
-              .filter(({ date }) => date.startsWith(String(year)))
-              .sort((a, b) => a.date.localeCompare(b.date)),
-            toImport,
-            error,
-          }),
+          ...list,
+          over: {
+            title: `Holidays of ${policy.name}`,
+            kind: 'drawer',
+            closes: PATH,
+            notice,
+            again,
+            nothingToLose: true,
+            body: holidaysPage({
+              policy,
+              year,
+              years: offeredYears(),
+              holidays: holidays
+                .filter(({ date }) => date.startsWith(String(year)))
+                .sort((a, b) => a.date.localeCompare(b.date)),
+              toImport,
+              error,
+            }),
+          },
         }),
       );
   }

@@ -12,6 +12,7 @@ import { personLabel } from 'src/labels/labels';
 import { avatar } from 'src/web/pages/avatar';
 import { Html, html } from 'src/web/pages/html';
 import { ICONS } from 'src/web/pages/icons';
+import { IOpenPanel, openPanel, popupButton } from 'src/web/pages/panel';
 
 export enum WebPage {
   Calendar = 'calendar',
@@ -231,6 +232,7 @@ export const page = ({
   action,
   notice,
   body,
+  over,
 }: {
   title: string;
   user: IUserViewModel;
@@ -238,31 +240,43 @@ export const page = ({
   // None: a page that isn't in the navigation.
   current?: WebPage;
   // What people mostly come to the page to do, beside its title.
-  action?: { path: string; label: string } | null | false;
+  // A path, or the ID of a popup of the page.
+  action?:
+    | { path: string; label: string }
+    | { popup: string; label: string }
+    | null
+    | false;
   // What was just done, after a form.
   notice?: string | null;
   body: Html;
+  // Open over the page, which can't be used meanwhile.
+  over?: IOpenPanel | null;
 }) =>
   document(
-    title,
-    html`<a class="skip" href="#main">Skip to the page</a>
-      <div class="frame">
+    over?.title ?? title,
+    html`${!over && html`<a class="skip" href="#main">Skip to the page</a>`}
+      <div class="frame" ${over && html`inert`}>
         <header class="side">
           <a class="brand" href="/app">Logbook</a>
           ${navigation({ user, features, current })}
         </header>
         <main id="main">
           <div class="title">
-            <h1>${title}</h1>
+            ${over ? html`<p class="h1">${title}</p>` : html`<h1>${title}</h1>`}
             ${
               action &&
-              html`<a class="button" href="${action.path}">${action.label}</a>`
+              ('popup' in action
+                ? popupButton(action.popup, action.label)
+                : html`<a class="button" href="${action.path}"
+                    >${action.label}</a
+                  >`)
             }
           </div>
           ${notice && html`<p class="notice" role="status">${notice}</p>`}
           ${body}
         </main>
-      </div>`,
+      </div>
+      ${over && openPanel(over)}`,
   );
 
 // A page of its own, for nobody in particular: signing in, and errors.

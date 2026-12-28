@@ -1,3 +1,8 @@
+import pluralize from 'pluralize';
+import VacationType from '@common/enums/vacation-type.enum';
+import { formatDays } from '@common/utils/format-days';
+import { IVacationPeriodUsageData } from '@modules/vacation-requests/types/user-vacations-usage-info.interface';
+import { annualLeft } from 'src/web/time-off/time-off.page';
 import UserRole from '@common/enums/user-role.enum';
 import ITeamViewModel from '@modules/teams/types/team.interface';
 import { IUserViewModel } from '@modules/users/types/user.interface';
@@ -6,6 +11,7 @@ import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
 import { formError, shownValue } from 'src/web/pages/form';
 import { avatar } from 'src/web/pages/avatar';
 import { html } from 'src/web/pages/html';
+import { leave, placeOf } from 'src/web/pages/panel';
 
 // As typed.
 export interface IPersonForm {
@@ -28,19 +34,90 @@ interface IPersonPage {
   timeOff: boolean;
   // A Google account is connected to them.
   hasGoogle: boolean;
+  // Null: someone new or deactivated, or time off is turned off.
+  usage: IVacationPeriodUsageData | null;
+  // The list under the panel.
+  filter: IPeopleFilter;
   error: string | null;
 }
+
+// Which people the list shows. It stays while a panel is open over the list,
+// and after it.
+export interface IPeopleFilter {
+  // A part of the name or the email.
+  search: string;
+  // A team's ID, NO_TEAM or '' for everyone.
+  team: string;
+}
+
+export const NO_TEAM = 'none';
+export const PEOPLE_PATH = '/app/people';
+
+// `path`: after /app/people.
+export const peopleAddress = (
+  { search, team }: IPeopleFilter,
+  path = '',
+  place?: string,
+) => {
+  const query = new URLSearchParams({
+    ...(search ? { search } : {}),
+    ...(team ? { team } : {}),
+  }).toString();
+
+  return `${PEOPLE_PATH}${path}${query ? `?${query}` : ''}${place ? `#${place}` : ''}`;
+};
+
+const isShown = (
+  { name, email, team_id: teamId }: IUserViewModel,
+  { search, team }: IPeopleFilter,
+) =>
+  (!team || (team === NO_TEAM ? !teamId : teamId === team)) &&
+  `${name}\n${email}`.toLowerCase().includes(search.toLowerCase());
+
+const filterForm = (
+  { search, team }: IPeopleFilter,
+  teamNames: Map<string, string>,
+) =>
+  html`<form method="get" action="${PEOPLE_PATH}" class="filter" role="search">
+    <label for="search" class="unseen">Name or email</label>
+    <input
+      id="search"
+      name="search"
+      type="search"
+      placeholder="Name or email"
+      autocomplete="off"
+      value="${search}"
+    />
+    <label for="in-team" class="unseen">Team</label>
+    <select id="in-team" name="team">
+      <option value="">All teams</option>
+      <option value="${NO_TEAM}" ${team === NO_TEAM && html`selected`}>
+        No team
+      </option>
+      ${[...teamNames].map(
+        ([id, name]) =>
+          html`<option value="${id}" ${id === team && html`selected`}>
+            ${name}
+          </option>`,
+      )}
+    </select>
+    <button class="button button--quiet">Show</button>
+    ${(search || team) && html`<a href="${PEOPLE_PATH}">Everyone</a>`}
+  </form>`;
 
 export const peoplePage = (
   people: IUserViewModel[],
   teamNames: Map<string, string>,
   withoutSlack: boolean,
+  filter: IPeopleFilter,
 ) => {
-  const sorted = [...people].sort(
-    (a, b) =>
-      Number(b.is_active) - Number(a.is_active) ||
-      personLabel(a).localeCompare(personLabel(b)),
-  );
+  const sorted = people
+    .filter((person) => isShown(person, filter))
+    .sort(
+      (a, b) =>
+        Number(b.is_active) - Number(a.is_active) ||
+        personLabel(a).localeCompare(personLabel(b)),
+    );
 
   const withoutTeam = people.filter(
     ({ is_active, team_id }) => is_active && !team_id,
@@ -53,9 +130,16 @@ export const peoplePage = (
     ${
       withoutTeam > 0 &&
       html`<p class="note">
-        ${withoutTeam} without a team: their requests go to HR or an admin.
+        <a href="${peopleAddress({ search: '', team: NO_TEAM })}"
+          >${withoutTeam} without a team</a
+        >: their requests go to HR or an admin.
       </p>`
     }
+    <div class="toolbar">
+      ${filterForm(filter, teamNames)}
+      ${sorted.length < people.length && html`<span class="note">${sorted.length} of ${people.length} people</span>`}
+    </div>
+    ${sorted.length === 0 && html`<p>Nobody like that.</p>`}
     <div class="scroll" tabindex="0" role="region" aria-label="People">
       <table class="list list--stacked list--people">
         <thead>
@@ -70,13 +154,18 @@ export const peoplePage = (
         <tbody>
           ${sorted.map(
             (person) =>
-              html`<tr>
+              html`<tr id="${placeOf(person.id)}">
                 <th scope="row" class="person">
                   ${avatar(personLabel(person))}
-                  <a href="/app/people/${person.id}">${personLabel(person)}</a>
+                  <a
+                    href="${peopleAddress(filter, `/${person.id}`, placeOf(person.id))}"
+                    >${personLabel(person)}</a
+                  >
                 </th>
                 <td>${person.email}</td>
-                <td>${person.team_id && teamNames.get(person.team_id)}</td>
+                <td>
+                  ${(person.team_id && teamNames.get(person.team_id)) || html`<span class="note">No team</span>`}
+                </td>
                 <td>${ROLE_DISPLAY_NAME[person.role]}</td>
                 <td>
                   ${person.is_active ? html`<span class="usual">Active</span>` : html`<span class="status">Deactivated</span>`}
@@ -96,6 +185,7 @@ const personForm = ({
   viewer,
   withoutSlack,
   timeOff,
+  filter,
   error,
 }: IPersonPage) => {
   const current = person?.role ?? UserRole.Member;
@@ -107,7 +197,7 @@ const personForm = ({
   return html`${formError(error)}
     <form
       method="post"
-      action="/app/people/${person?.id ?? 'new'}"
+      action="${peopleAddress(filter, `/${person?.id ?? 'new'}`)}"
       class="stack"
     >
       ${
@@ -178,9 +268,34 @@ const personForm = ({
       }
       <div class="actions">
         <button class="button">${person ? 'Save' : 'Add'}</button>
-        <a href="/app/people">All people</a>
+        ${leave(peopleAddress(filter, '', person ? placeOf(person.id) : undefined))}
       </div>
     </form>`;
+};
+
+// The question HR gets most.
+const daysLeft = ({ usage, limits }: IVacationPeriodUsageData) => {
+  const annual = usage[VacationType.AnnualLeave];
+  const bonus = usage[VacationType.BonusDay];
+  const { left, unit, also } = annualLeft(annual);
+
+  return html`<section class="banner" aria-label="Time off left">
+    ${
+      limits
+        ? html`<b>${formatDays(left)} ${unit} ${pluralize('day', left)} left</b>
+            of annual
+            leave${bonus.available > 0 && html` and ${formatDays(bonus.available)} bonus ${pluralize('day', bonus.available)}`}.
+            <small
+              >${formatDays(unit === 'working' ? annual.working_days_used : annual.used)}
+              taken, planned or asked for. ${also}</small
+            >`
+        : html`<b
+              >${formatDays(annual.used)} calendar
+              ${pluralize('day', annual.used)}</b
+            >
+            of annual leave used. No vacation policy limits them.`
+    }
+  </section>`;
 };
 
 export const personPage = (shown: IPersonPage) => {
@@ -195,7 +310,7 @@ export const personPage = (shown: IPersonPage) => {
   return html`${
       !shown.withoutSlack && html`<p class="lead">${person.email}</p>`
     }
-    ${personForm(shown)}
+    ${shown.usage && daysLeft(shown.usage)} ${personForm(shown)}
     <h2>Access</h2>
     <p>
       ${
@@ -208,7 +323,10 @@ export const personPage = (shown: IPersonPage) => {
       canChangeUser(viewer.role, person.role, {
         isActive: !person.is_active,
       }) &&
-      html`<form method="post" action="/app/people/${person.id}/${change}">
+      html`<form
+        method="post"
+        action="${peopleAddress(shown.filter, `/${person.id}/${change}`)}"
+      >
         <button class="button button--quiet">
           ${person.is_active ? 'Deactivate' : 'Make active'}
         </button>
@@ -222,7 +340,10 @@ export const personPage = (shown: IPersonPage) => {
           They sign in with the Google account they came with first. If theirs
           is a new one, or it was somebody else's, disconnect it.
         </p>
-        <form method="post" action="/app/people/${person.id}/disconnect-google">
+        <form
+          method="post"
+          action="${peopleAddress(shown.filter, `/${person.id}/disconnect-google`)}"
+        >
           <button class="button button--quiet">Disconnect</button>
         </form>`
     }`;

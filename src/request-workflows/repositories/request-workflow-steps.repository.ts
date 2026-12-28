@@ -140,6 +140,42 @@ export class RequestWorkflowStepsRepository extends BaseRepository<
     return rows.map(this.mapToViewModel);
   }
 
+  // What `slackUserId` approved or rejected since `since`, the latest first.
+  // Deciding for the others of a level closes their steps too: one a request
+  // and answer.
+  public async findDecidedBy(
+    slackTeamId: string,
+    slackUserId: string,
+    since: Date,
+    limit: number,
+  ): Promise<IRequestWorkflowStepViewModel[]> {
+    const status = sql<string>`"step_data" ->> 'status'`;
+    const latest = this.selectInWorkspace(slackTeamId)
+      .where('completed_at', '>=', since.toISOString())
+      .where(
+        sql<string>`"step_data" ->> 'decided_by_slack_id'`,
+        '=',
+        slackUserId,
+      )
+      .where(status, 'in', [
+        RequestWorkflowStatus.Approved,
+        RequestWorkflowStatus.Rejected,
+      ])
+      .distinctOn(['request_id', status])
+      .selectAll()
+      .orderBy('request_id')
+      .orderBy(status)
+      .orderBy('completed_at', 'desc');
+    const rows = await latest.execute();
+
+    return rows
+      .map(this.mapToViewModel)
+      .sort((a, b) =>
+        (b.completed_at ?? '').localeCompare(a.completed_at ?? ''),
+      )
+      .slice(0, limit);
+  }
+
   public async countWaitingFor(
     slackTeamId: string,
     slackUserId: string,

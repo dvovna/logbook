@@ -1,4 +1,4 @@
-import { weekdayOf, weekLabelWithYear } from '@common/utils/date.utils';
+import { weekLabelWithYear } from '@common/utils/date.utils';
 import { getDisplayTime } from '@common/utils/time.utils';
 import { timesheetCellLockLabel } from 'src/labels/labels';
 import { MAX_TIMESHEET_ROWS } from 'src/time-entries/constants/timesheet';
@@ -8,8 +8,10 @@ import {
   ITimesheetWeek,
 } from 'src/time-entries/types/timesheet.types';
 import { cellKey } from 'src/time-entries/utils/timesheet-cell-key';
+import { dayName } from 'src/web/my-time/my-time.page';
 import { formError } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
+import { leave } from 'src/web/pages/panel';
 
 const SATURDAY = 5;
 
@@ -42,7 +44,7 @@ const cell = (
   { typed, shown, errors }: IWeekFormState,
 ) => {
   if (lock) {
-    return html`<td class="number">
+    return html`<td class="number" data-label="${dayName(date)}">
       ${hoursOf(minutes)}
       <small>${timesheetCellLockLabel(lock, entryCount)}</small>
     </td>`;
@@ -52,19 +54,28 @@ const cell = (
   const before = shown.has(key) ? shown.get(key)! : minutes || null;
   const error = errors.get(key);
 
-  return html`<td class="number">
+  return html`<td class="number" data-label="${dayName(date)}">
     <input type="hidden" name="was_${key}" value="${before ?? ''}" />
     <input
       type="text"
       inputmode="decimal"
       name="${key}"
       value="${typed.get(key) ?? hoursOf(before)}"
-      aria-label="${projectName}, ${weekdayOf(date)} ${Number(date.slice(8))}, hours"
-      ${error && html`aria-invalid="true" aria-describedby="e_${key}"`}
+      aria-label="${projectName}, ${dayName(date)}, hours"
+      ${error && html`aria-invalid="true" aria-describedby="e_${key}" autofocus`}
     />
     ${error && html`<small class="error" id="e_${key}">${error}</small>`}
   </td>`;
 };
+
+// Above the form too: the cell may be out of sight.
+const cellErrors = (messages: string[]) =>
+  html`<div class="error error--list" role="alert">
+    <p>Some hours need another look.</p>
+    <ul>
+      ${messages.map((message) => html`<li>${message}</li>`)}
+    </ul>
+  </div>`;
 
 export const weekFormPage = (
   { weekStart, days, rows, dayTotals, total }: ITimesheetWeek,
@@ -72,12 +83,19 @@ export const weekFormPage = (
   state: IWeekFormState,
 ) => {
   const inForm = new Set(rows.map(({ projectId }) => projectId));
+  const wrongCells = rows.flatMap(({ projectId, projectName, cells }) =>
+    cells.flatMap(({ date, lock }) => {
+      const text = !lock && state.errors.get(cellKey(projectId, date));
+
+      return text ? [`${projectName}, ${dayName(date)}: ${text}`] : [];
+    }),
+  );
   const others = projects.filter(({ id }) => !inForm.has(id));
 
   return html`<p class="lead">
       Week of ${weekLabelWithYear(weekStart)}, hours a day
     </p>
-    ${formError(state.error)}
+    ${wrongCells.length ? cellErrors(wrongCells) : formError(state.error)}
     <form method="post" action="/app/my-time/edit">
       <input type="hidden" name="week" value="${weekStart}" />
       ${state.added.map(
@@ -91,7 +109,7 @@ export const weekFormPage = (
               role="region"
               aria-label="The week"
             >
-              <table class="list week-form">
+              <table class="list list--week week-form">
                 <thead>
                   <tr>
                     <th scope="col">Project</th>
@@ -101,7 +119,7 @@ export const weekFormPage = (
                           scope="col"
                           class="number ${i >= SATURDAY && 'weekend'}"
                         >
-                          ${weekdayOf(day)} ${Number(day.slice(8))}
+                          ${dayName(day)}
                         </th>`,
                     )}
                   </tr>
@@ -126,8 +144,11 @@ export const weekFormPage = (
                       Saved so far <small>${getDisplayTime(total)}</small>
                     </th>
                     ${dayTotals.map(
-                      (minutes) =>
-                        html`<td class="number">
+                      (minutes, i) =>
+                        html`<td
+                          class="number"
+                          data-label="${dayName(days[i])}"
+                        >
                           ${minutes ? getDisplayTime(minutes) : '–'}
                         </td>`,
                     )}
@@ -174,7 +195,7 @@ export const weekFormPage = (
             The form holds ${MAX_TIMESHEET_ROWS} projects at once.
           </p>`
         }
-        <a href="/app/my-time?week=${weekStart}">Back</a>
+        ${leave(`/app/my-time?week=${weekStart}`)}
       </div>
     </form>`;
 };

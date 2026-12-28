@@ -7,6 +7,7 @@ import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import IVacationPolicyViewModel from '@modules/vacation-policies/types/vacation-policy.interface';
 import { formError } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
+import { leave } from 'src/web/pages/panel';
 
 // As typed.
 export interface IPolicyForm {
@@ -136,7 +137,7 @@ export const policyPage = (
           policy &&
           html`<a href="/app/policies/${policy.id}/holidays">Holidays</a>`
         }
-        <a href="/app/policies">All policies</a>
+        ${leave('/app/policies')}
       </div>
     </form>`;
 

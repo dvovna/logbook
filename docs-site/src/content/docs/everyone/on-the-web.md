@@ -20,7 +20,9 @@ There is no password. You stay signed in for 7 days on that browser. Your name i
 
 Google knows you by the email your admin sees under **People**. If yours in Slack is another one, sign in with Slack once and click **Connect Google** on **Account**.
 
-On a phone, HR, admins and managers find **People**, **Teams** and the other pages for managing under **More**. The pages are light or dark, as your device is set.
+HR, admins and managers find **People**, **Teams** and the other pages for managing under **More**.
+
+Forms open over the page you are on, in a window or in a panel at its edge. **×**, **Cancel** or a click beside it closes it, and asks first if you changed something. The pages are light or dark, as your device is set.
 
 "Logbook doesn't know this account. Ask your admin." means that you signed in with another account or to another Slack workspace, or that you are deactivated in Logbook.
 
@@ -40,14 +42,14 @@ Your own time off you always see in full.
 
 ## My time off
 
-What you have left and used in your vacation year, in calendar and in working days, and your next time off. **Your year** draws the vacation year as a strip with your time off on it: a dashed one waits for approval, and the thin line is today. Under it are all your requests with their status. A rejected one shows the reason.
+How many days you can still take in your vacation year, and your next time off. The big number is working days; a request also has to fit into the calendar days beneath it, which count the weekends inside it. What waits for approval is already taken off. **Your year** draws the vacation year as a strip with your time off on it: a dashed one waits for approval, and the thin line is today. Under it are all your requests with their status, and whom one that waits is waiting for. A rejected one shows the reason.
 
-- **Request time off** asks for the first and the last day, the type and a comment, with what you have left beside it. The same rules hold as in [Slack](/logbook/docs/everyone/request-time-off/).
-- **Cancel** beside a request takes it back: one that waits, or approved time off before its first day.
+- **Request time off** asks for the first and the last day, the type and a comment, and says what you have left. The same rules hold as in [Slack](/logbook/docs/everyone/request-time-off/).
+- **Cancel** beside a request takes it back, after a question: one that waits, or approved time off before its first day.
 
 ## My time
 
-A week of your hours by project and day, and its entries with their status. The arrows beside the week move by a week, and **This week** comes back.
+A week of your hours by project and day, and its entries with their status. If earlier weeks hold time that was rejected or never sent, a line above says so and opens the oldest of them. The arrows beside the week move by a week, and **This week** comes back.
 
 While the workspace has no project, admins, HR, managers and finance see a **Create a project** button on **My time** instead of the week. Members see **My time** once there is a project, or from the start when time off is turned off.
 
@@ -57,14 +59,17 @@ While the workspace has no project, admins, HR, managers and finance see a **Cre
 - A project that isn't there yet: choose it at the bottom and click **Add**.
 - **Save** keeps the hours as drafts. **Save and send for approval** also submits the whole week.
 - A day that can't be changed is text, with the reason under it.
+- Hours that can't be saved are listed above the form, by project and day.
 - **Saved so far** adds up what is saved, not what you have typed since.
 
 ## Approvals
 
 For managers, HR and admins. The number in the navigation says how much waits for you.
 
-- Time off shows who asks, the dates, what they have left afterwards and who else is away. **Approve** decides at once. **Reject** opens a field for the reason, which they read.
+- Time off shows who asks, the dates, what they have left afterwards and who else is away. **Approve** decides at once. **Reject** opens a window for the reason, which they read.
 - Time shows each entry, 50 on a page. **Approve all** takes everything that waited when you opened the page, those on the other pages too, and nothing that came or changed since.
+
+**Your decisions of the last 30 days** lists the time off you approved or rejected. A decision isn't taken back on the web: HR or an admin can change the request in Slack.
 
 If somebody decided first, in Slack or in another browser, the page says so and nothing changes.
 
@@ -74,7 +79,7 @@ If somebody decided first, in Slack or in another browser, the page says so and 
 
 ## Setting up
 
-HR and admins also have **People**, **Teams** and **Policies**, and managers and Finance have **Projects**, with what [their role](/logbook/docs/reference/roles-and-permissions/) may change.
+HR and admins also have **People**, **Teams** and **Policies**, and managers and Finance have **Projects**, with what [their role](/logbook/docs/reference/roles-and-permissions/) may change. **People** finds a person by name, email or team, **25 without a team** opens those, and a person's panel says how many days they have left.
 
 Reports, billing, rates, clients, receipts, imports from files, the second approval and the list of everyone's requests are in Slack only.
 

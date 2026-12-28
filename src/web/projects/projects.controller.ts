@@ -38,7 +38,13 @@ import {
 import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
-import { NoticeName, noticeOf, withNotice } from 'src/web/pages/notices';
+import { placeOf } from 'src/web/pages/panel';
+import {
+  NoticeName,
+  noticeOf,
+  withNotice,
+  nameSubject,
+} from 'src/web/pages/notices';
 import {
   IProjectForm,
   projectFields,
@@ -69,23 +75,13 @@ export class ProjectsController {
   ) {}
 
   @Get()
-  public async list(@Req() req: Request): Promise<string> {
-    const user = req.user!;
-    const [projects, features] = await Promise.all([
-      this.projectsService.findAllWithClientNames(user.slack_team_id),
-      this.frame.read(user),
-    ]);
-
+  public async list(
+    @Query('done') done: unknown,
+    @Req() req: Request,
+  ): Promise<string> {
     return page({
-      title: 'Projects',
-      user,
-      features,
-      current: WebPage.Projects,
-      action: mayChange(user) && {
-        path: '/app/projects/new',
-        label: 'Create a project',
-      },
-      body: projectsPage(projects.sort((a, b) => a.name.localeCompare(b.name))),
+      ...(await this.readList(req.user!)),
+      notice: noticeOf(done, req),
     });
   }
 
@@ -131,7 +127,7 @@ export class ProjectsController {
     @Res() res: Response,
   ) {
     await this.send(res, req.user!, await this.find(req.user!, id), {
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
     });
   }
 
@@ -150,12 +146,12 @@ export class ProjectsController {
     assertMayChange(user);
 
     try {
-      await this.projectsService.update(
+      const saved = await this.projectsService.update(
         { id, slackTeamId: user.slack_team_id, includeArchived: true },
         { ...parsed(formSchema, form), billable: form.billable },
         user,
       );
-      this.done(res, id, 'saved');
+      this.closed(res, saved, 'saved');
     } catch (error) {
       await this.send(res, user, project, { form, error: refusalOf(error) });
     }
@@ -172,8 +168,7 @@ export class ProjectsController {
     const user = req.user!;
 
     assertMayAssign(user);
-    await this.find(user, id);
-
+    const project = await this.find(user, id);
     const current = await this.assignmentsService.getAssignments({
       projectId: id,
       slackTeamId: user.slack_team_id,
@@ -191,7 +186,7 @@ export class ProjectsController {
       teamIds,
       userIds,
     });
-    this.done(res, id, 'saved');
+    this.closed(res, project, 'saved');
   }
 
   @Post(':id/archive')
@@ -277,11 +272,15 @@ export class ProjectsController {
       .type('html')
       .send(
         page({
-          title: 'Create a project',
-          user,
-          features: await this.frame.read(user),
-          current: WebPage.Projects,
-          body: projectFields('new', form, error),
+          ...(await this.readList(user)),
+          over: {
+            title: 'Create a project',
+            kind: 'drawer',
+            closes: PATH,
+            again: !!error,
+            unsaved: !!error,
+            body: projectFields('new', form, error),
+          },
         }),
       );
   }
@@ -300,8 +299,8 @@ export class ProjectsController {
       notice,
     }: { form?: IProjectForm; error?: string | null; notice?: string | null },
   ) {
-    const [features, assignments] = await Promise.all([
-      this.frame.read(user),
+    const [list, assignments] = await Promise.all([
+      this.readList(user),
       mayAssign(user) ? this.assignmentsOf(project) : null,
     ]);
 
@@ -310,19 +309,42 @@ export class ProjectsController {
       .type('html')
       .send(
         page({
-          title: project.name,
-          user,
-          features,
-          current: WebPage.Projects,
-          notice,
-          body: projectPage({
-            project,
-            form: mayChange(user) ? form : null,
-            assignments,
-            error,
-          }),
+          ...list,
+          over: {
+            title: project.name,
+            kind: 'drawer',
+            closes: `${PATH}#${placeOf(project.id)}`,
+            notice,
+            again: !!error || !!notice,
+            unsaved: !!error,
+            body: projectPage({
+              project,
+              form: mayChange(user) ? form : null,
+              assignments,
+              error,
+            }),
+          },
         }),
       );
+  }
+
+  private async readList(user: IUserViewModel) {
+    const [projects, features] = await Promise.all([
+      this.projectsService.findAllWithClientNames(user.slack_team_id),
+      this.frame.read(user),
+    ]);
+
+    return {
+      title: 'Projects',
+      user,
+      features,
+      current: WebPage.Projects,
+      action: mayChange(user) && {
+        path: `${PATH}/new`,
+        label: 'Create a project',
+      },
+      body: projectsPage(projects.sort((a, b) => a.name.localeCompare(b.name))),
+    };
   }
 
   private async assignmentsOf({
@@ -352,6 +374,16 @@ export class ProjectsController {
         ),
       },
     };
+  }
+
+  // Back to the list: the form is done.
+  private closed(
+    res: Response,
+    { id, name }: { id: string; name: string },
+    notice: NoticeName,
+  ) {
+    nameSubject(res, notice, name);
+    res.redirect(303, withNotice(PATH, notice, placeOf(id)));
   }
 
   private done(res: Response, id: string, notice: NoticeName) {

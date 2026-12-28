@@ -18,9 +18,19 @@ import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
-import { NoticeName, noticeOf, withNotice } from 'src/web/pages/notices';
+import { placeOf } from 'src/web/pages/panel';
 import {
+  NoticeName,
+  noticeOf,
+  withNotice,
+  nameSubject,
+} from 'src/web/pages/notices';
+import {
+  IPeopleFilter,
   IPersonForm,
+  NO_TEAM,
+  PEOPLE_PATH,
+  peopleAddress,
   peoplePage,
   personPage,
 } from 'src/web/people/people.page';
@@ -36,10 +46,12 @@ import {
   IPersonParams,
   PeopleSetupService,
 } from 'src/workspace-setup/services/people-setup.service';
+import { personLabel } from 'src/labels/labels';
 import { assertCanChangeUser } from '@modules/users/utils/admin-role.utils';
 import { carryoverDaysSchema } from '@modules/users/utils/carryover-days.schema';
 import { isIsoDate } from '@common/utils/date.utils';
 import { GoogleAccountsService } from 'src/accounts/google-accounts.service';
+import { VacationsUsageService } from '@modules/vacation-requests/services/vacation-usage.service';
 import { z } from 'zod';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { Pages } from 'src/web/web-controller.decorator';
@@ -68,34 +80,18 @@ export class PeopleController {
     private readonly peopleSetup: PeopleSetupService,
     private readonly sessions: WebSessionsService,
     private readonly googleAccounts: GoogleAccountsService,
+    private readonly usageService: VacationsUsageService,
     private readonly frame: FrameService,
   ) {}
 
   @Get()
-  public async list(@Req() req: Request): Promise<string> {
-    const user = req.user!;
-    const slackTeamId = user.slack_team_id;
-    const [people, teams, features] = await Promise.all([
-      this.usersService.findMany({ slackTeamId, includeInactive: true }),
-      this.teamsService.findMany({ slackTeamId }),
-      this.frame.read(user),
-    ]);
+  public async list(
+    @Query('done') done: unknown,
+    @Req() req: Request,
+  ): Promise<string> {
+    const { shown } = await this.readList(req.user!, filterIn(req));
 
-    return page({
-      title: 'People',
-      user,
-      features,
-      current: WebPage.People,
-      action: features.withoutSlack && {
-        path: '/app/people/new',
-        label: 'Add someone',
-      },
-      body: peoplePage(
-        people,
-        new Map(teams.map(({ id, name }) => [id, name])),
-        !!features.withoutSlack,
-      ),
-    });
+    return page({ ...shown, notice: noticeOf(done, req) });
   }
 
   @Get('new')
@@ -127,7 +123,7 @@ export class PeopleController {
         this.addOnce(paramsOf(form), req.user!),
       );
 
-      this.done(res, id, 'added');
+      this.closed(res, id, 'added', form.name);
     } catch (error) {
       const message = refusalOf(error);
 
@@ -154,7 +150,7 @@ export class PeopleController {
         start: person.contract_start_date?.slice(0, 10) ?? '',
         carryover: String(person.carryover_days ?? 0),
       },
-      notice: noticeOf(done),
+      notice: noticeOf(done, req),
     });
   }
 
@@ -180,7 +176,7 @@ export class PeopleController {
         await this.sessions.endAll(person);
       }
 
-      this.done(res, id, 'saved');
+      this.closed(res, id, 'saved', personLabel(person));
     } catch (error) {
       const message = refusalOf(error);
 
@@ -308,41 +304,112 @@ export class PeopleController {
       notice?: string | null;
     },
   ) {
-    const [teams, features, hasGoogle] = await Promise.all([
-      this.teamsService.findMany({ slackTeamId: viewer.slack_team_id }),
-      this.frame.read(viewer),
-      !!person && this.googleAccounts.isConnected(person),
-    ]);
+    const filter = filterIn(res.req);
+    const [{ shown: list, teams, features }, hasGoogle, usage] =
+      await Promise.all([
+        this.readList(viewer, filter),
+        !!person && this.googleAccounts.isConnected(person),
+        person?.is_active
+          ? this.usageService.getCurrentVacationPeriodUsage(person)
+          : null,
+      ]);
 
     res
       .status(error ? 400 : 200)
       .type('html')
       .send(
         page({
-          title: person ? person.name || person.email : 'Add someone',
-          user: viewer,
-          features,
-          current: WebPage.People,
-          notice,
-          body: personPage({
-            person,
-            form,
-            shown,
-            teams,
-            viewer,
-            withoutSlack: !!features.withoutSlack,
-            timeOff: features.timeOff,
-            hasGoogle,
-            error,
-          }),
+          ...list,
+          over: {
+            title: person ? person.name || person.email : 'Add someone',
+            kind: 'drawer',
+            closes: peopleAddress(
+              filter,
+              '',
+              person ? placeOf(person.id) : undefined,
+            ),
+            notice,
+            again: !!error || !!notice,
+            unsaved: !!error,
+            body: personPage({
+              person,
+              form,
+              shown,
+              teams,
+              viewer,
+              withoutSlack: !!features.withoutSlack,
+              timeOff: features.timeOff,
+              hasGoogle,
+              usage: features.timeOff ? usage : null,
+              filter,
+              error,
+            }),
+          },
         }),
       );
   }
 
+  private async readList(user: IUserViewModel, filter: IPeopleFilter) {
+    const slackTeamId = user.slack_team_id;
+    const [people, teams, features] = await Promise.all([
+      this.usersService.findMany({ slackTeamId, includeInactive: true }),
+      this.teamsService.findMany({ slackTeamId }),
+      this.frame.read(user),
+    ]);
+
+    return {
+      teams,
+      features,
+      shown: {
+        title: 'People',
+        user,
+        features,
+        current: WebPage.People,
+        action: features.withoutSlack && {
+          path: `${PEOPLE_PATH}/new`,
+          label: 'Add someone',
+        },
+        body: peoplePage(
+          people,
+          new Map(
+            [...teams]
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map(({ id, name }) => [id, name]),
+          ),
+          !!features.withoutSlack,
+          filter,
+        ),
+      },
+    };
+  }
+
+  // Back to the list: the form is done.
+  private closed(res: Response, id: string, notice: NoticeName, name: string) {
+    nameSubject(res, notice, name);
+    res.redirect(
+      303,
+      withNotice(peopleAddress(filterIn(res.req)), notice, placeOf(id)),
+    );
+  }
+
   private done(res: Response, id: string, notice: NoticeName) {
-    res.redirect(303, withNotice(`/app/people/${id}`, notice));
+    res.redirect(
+      303,
+      withNotice(peopleAddress(filterIn(res.req), `/${id}`), notice),
+    );
   }
 }
+
+const MAX_SEARCH_LENGTH = 100;
+
+const filterIn = ({ query }: Request): IPeopleFilter => ({
+  search:
+    typeof query.search === 'string'
+      ? query.search.trim().slice(0, MAX_SEARCH_LENGTH)
+      : '',
+  team:
+    query.team === NO_TEAM || isUuid(query.team) ? (query.team as string) : '',
+});
 
 const formIn = (body: FormBody, prefix = ''): IPersonForm => ({
   name: textIn(body, `${prefix}name`),

@@ -10,21 +10,31 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { RequestWorkflowStepsService } from '@modules/request-workflows/services/request-workflow-steps.service';
+import { UsersService } from '@modules/users/services/users.service';
+import { IVacationRequestViewModel } from '@modules/vacation-requests/types/vacation-request.interface';
+import { personLabel } from 'src/labels/labels';
 import { FrameService } from 'src/web/pages/frame.service';
 import { VacationRequestsService } from '@modules/vacation-requests/services/vacation-requests.service';
 import { VacationsUsageService } from '@modules/vacation-requests/services/vacation-usage.service';
 import { FormBody, OneAtATime, refusalOf, textIn } from 'src/web/pages/form';
-import { noticeOf, withNotice } from 'src/web/pages/notices';
-import { ITimeOffForm, requestPage } from 'src/web/time-off/request.page';
+import { noticeOf, withNotice, nameSubject } from 'src/web/pages/notices';
+import { ITimeOffForm, requestForm } from 'src/web/time-off/request.page';
 import { TimeOffChangesService } from 'src/time-off-logging/services/time-off-changes.service';
 import VacationRequestStatus from '@common/enums/vacation-status.enum';
 import VacationType from '@common/enums/vacation-type.enum';
-import { getDateOnly, isIsoDate } from '@common/utils/date.utils';
+import {
+  formatDateRange,
+  getDateOnly,
+  isIsoDate,
+} from '@common/utils/date.utils';
 import { ValidationError } from '@common/errors/validation.error';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { SameOriginGuard } from 'src/web/web.guards';
+import { html } from 'src/web/pages/html';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
+import { leave, popup } from 'src/web/pages/panel';
 import { timeOffPage } from 'src/web/time-off/time-off.page';
 import { FAR_AHEAD } from 'src/web/time-off/time-off-year';
 import { Pages } from 'src/web/web-controller.decorator';
@@ -44,6 +54,15 @@ const pageNumberOf = (value: unknown) => {
 };
 
 const PATH = '/app/time-off';
+const TITLE = 'My time off';
+const REQUEST_TITLE = 'Request time off';
+const REQUEST_POPUP = 'request';
+const EMPTY_FORM: ITimeOffForm = {
+  from: '',
+  to: '',
+  type: VacationType.AnnualLeave,
+  comment: '',
+};
 // A request of the same days and type made this recently is the same form sent
 // again (a double click, a reload).
 const SAME_FORM_MS = 2 * 60_000;
@@ -56,6 +75,8 @@ export class TimeOffController {
     private readonly usageService: VacationsUsageService,
     private readonly vacationRequestsService: VacationRequestsService,
     private readonly timeOffChanges: TimeOffChangesService,
+    private readonly stepsService: RequestWorkflowStepsService,
+    private readonly usersService: UsersService,
     private readonly frame: FrameService,
   ) {}
 
@@ -73,48 +94,41 @@ export class TimeOffController {
       return res.redirect(303, '/app');
     }
 
-    const usageRead = this.usageService.getCurrentVacationPeriodUsage(user);
-    const [usage, timeOff, requests] = await Promise.all([
-      usageRead,
-      usageRead.then(({ periodStart }) =>
-        this.vacationRequestsService.findMany({
-          slackTeamId: user.slack_team_id,
-          userId: user.id,
-          statuses: OPEN_STATUSES,
-          overlapping: {
-            startDate: getDateOnly(periodStart),
-            endDate: FAR_AHEAD,
-          },
-        }),
-      ),
-      this.vacationRequestsService.search({
-        filters: { slackTeamId: user.slack_team_id, userId: user.id },
-        page: pageNumberOf(pageNumber),
-        orderBy: ['start_date:desc'],
-      }),
-    ]);
+    const { usage, body } = await this.overview(user, pageNumberOf(pageNumber));
 
     return res.type('html').send(
       page({
-        title: 'My time off',
+        title: TITLE,
         user,
         features,
         current: WebPage.TimeOff,
-        action: { path: `${PATH}/request`, label: 'Request time off' },
-        notice: noticeOf(done),
-        body: timeOffPage(usage, requests, timeOff),
+        action: { popup: REQUEST_POPUP, label: REQUEST_TITLE },
+        notice: noticeOf(done, req),
+        body: html`${body}
+        ${popup(REQUEST_POPUP, {
+          title: REQUEST_TITLE,
+          kind: 'dialog',
+          body: requestForm(
+            EMPTY_FORM,
+            usage,
+            null,
+            html`<button
+              type="button"
+              class="link"
+              popovertarget="${REQUEST_POPUP}"
+              popovertargetaction="hide"
+            >
+              Cancel
+            </button>`,
+          ),
+        })}`,
       }),
     );
   }
 
   @Get('request')
   public async showForm(@Req() req: Request, @Res() res: Response) {
-    await this.sendForm(
-      req.user!,
-      { from: '', to: '', type: VacationType.AnnualLeave, comment: '' },
-      null,
-      res,
-    );
+    await this.sendForm(req.user!, EMPTY_FORM, null, res);
   }
 
   @Post('request')
@@ -156,7 +170,7 @@ export class TimeOffController {
 
     const user = req.user!;
 
-    await this.oneAtATime.run(user.id, async () => {
+    const canceled = await this.oneAtATime.run(user.id, async () => {
       const request = await this.vacationRequestsService.findOne({
         id,
         slackTeamId: user.slack_team_id,
@@ -171,8 +185,85 @@ export class TimeOffController {
           user,
         );
       }
+
+      return request;
     });
+    nameSubject(
+      res,
+      'canceled',
+      canceled && formatDateRange(canceled.start_date, canceled.end_date),
+    );
     res.redirect(303, withNotice(PATH, 'canceled'));
+  }
+
+  private async overview(user: IUserViewModel, pageNumber: number) {
+    const usageRead = this.usageService.getCurrentVacationPeriodUsage(user);
+    const [usage, timeOff, requests] = await Promise.all([
+      usageRead,
+      usageRead.then(({ periodStart }) =>
+        this.vacationRequestsService.findMany({
+          slackTeamId: user.slack_team_id,
+          userId: user.id,
+          statuses: OPEN_STATUSES,
+          overlapping: {
+            startDate: getDateOnly(periodStart),
+            endDate: FAR_AHEAD,
+          },
+        }),
+      ),
+      this.vacationRequestsService.search({
+        filters: { slackTeamId: user.slack_team_id, userId: user.id },
+        page: pageNumber,
+        orderBy: ['start_date:desc'],
+      }),
+    ]);
+
+    return {
+      usage,
+      body: timeOffPage(
+        usage,
+        requests,
+        timeOff,
+        await this.approversOf(requests.items, user),
+      ),
+    };
+  }
+
+  // The names of those who were asked and haven't answered.
+  private async approversOf(
+    requests: IVacationRequestViewModel[],
+    { slack_team_id: slackTeamId }: IUserViewModel,
+  ): Promise<Map<string, string[]>> {
+    const requestIds = requests
+      .filter(({ status }) => status === VacationRequestStatus.Pending)
+      .map(({ id }) => id);
+
+    if (!requestIds.length) {
+      return new Map();
+    }
+
+    const steps = await this.stepsService.findMany({
+      slackTeamId,
+      requestIds,
+      processed: true,
+      completed: false,
+    });
+    const people = await this.usersService.findMany({
+      slackTeamId,
+      slackIds: steps.map(({ slack_user_id }) => slack_user_id),
+    });
+    const names = new Map(
+      people.map((person) => [person.slack_id, personLabel(person)]),
+    );
+
+    return new Map(
+      requestIds.map((id) => [
+        id,
+        steps
+          .filter(({ request_id }) => request_id === id)
+          .flatMap(({ slack_user_id }) => names.get(slack_user_id) ?? []),
+      ]),
+    );
   }
 
   private async create(
@@ -232,9 +323,9 @@ export class TimeOffController {
     error: string | null,
     res: Response,
   ) {
-    const [features, usage] = await Promise.all([
+    const [features, { usage, body }] = await Promise.all([
       this.frame.read(user),
-      this.usageService.getCurrentVacationPeriodUsage(user),
+      this.overview(user, 1),
     ]);
 
     if (!features.timeOff) {
@@ -248,11 +339,20 @@ export class TimeOffController {
       .type('html')
       .send(
         page({
-          title: 'Request time off',
+          title: TITLE,
           user,
           features,
           current: WebPage.TimeOff,
-          body: requestPage(form, usage, error),
+          action: { path: `${PATH}/request`, label: REQUEST_TITLE },
+          body,
+          over: {
+            title: REQUEST_TITLE,
+            kind: 'dialog',
+            closes: PATH,
+            again: !!error,
+            unsaved: !!error,
+            body: requestForm(form, usage, error, leave(PATH)),
+          },
         }),
       );
   }

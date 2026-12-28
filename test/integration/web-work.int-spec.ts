@@ -411,6 +411,8 @@ describe('Working on the web', () => {
       expect(wrong.status).toBe(400);
       expect(wrong.text).toContain('Use 15-minute steps');
       expect(wrong.text).toContain('Some hours need another look.');
+      // Above the form too, by its project and day.
+      expect(wrong.text).toMatch(/<li>[^<]*, Mon 15: Use 15-minute steps/);
       expect(wrong.text).toContain('value="7.1"');
       expect(wrong.text).toContain('value="3"');
       expect(await entries()).toEqual([]);

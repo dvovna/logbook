@@ -89,8 +89,9 @@ describe('One’s own records on the web', () => {
         '1–5 Jun 2026 Annual leave 5 5 Approved',
       ]);
       expect(textOf(page)).toContain(
-        'Annual leave 19 days left 5 used In working days: 15 left, 5 used ' +
-          'Bonus days 2 days left 0 used ' +
+        'Annual leave 15 working days left 5 taken, planned or asked for ' +
+          'With the weekends in between: at most 19 calendar days. ' +
+          'Bonus days 2 days left 0 taken, planned or asked for ' +
           'Next time off Nothing planned ' +
           'Your year Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec ' +
           'Annual leave, 1–5 Jun 2026 ' +
