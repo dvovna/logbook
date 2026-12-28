@@ -20,7 +20,9 @@ There is no password. You stay signed in for 7 days on that browser. Your name i
 
 Google knows you by the email your admin sees under **People**. If yours in Slack is another one, sign in with Slack once and click **Connect Google** on **Account**.
 
-On a phone, HR, admins and managers find **People**, **Teams** and the other pages for managing under **More**. The pages are light or dark, as your device is set.
+HR, admins and managers find **People**, **Teams** and the other pages for managing under **More**.
+
+Forms open over the page you are on, in a window or in a panel at its edge. **×**, **Cancel** or a click beside it closes it without saving. The pages are light or dark, as your device is set.
 
 "Logbook doesn't know this account. Ask your admin." means that you signed in with another account or to another Slack workspace, or that you are deactivated in Logbook.
 
@@ -42,7 +44,7 @@ Your own time off you always see in full.
 
 What you have left and used in your vacation year, in calendar and in working days, and your next time off. **Your year** draws the vacation year as a strip with your time off on it: a dashed one waits for approval, and the thin line is today. Under it are all your requests with their status. A rejected one shows the reason.
 
-- **Request time off** asks for the first and the last day, the type and a comment, with what you have left beside it. The same rules hold as in [Slack](/logbook/docs/everyone/request-time-off/).
+- **Request time off** asks for the first and the last day, the type and a comment, and says what you have left. The same rules hold as in [Slack](/logbook/docs/everyone/request-time-off/).
 - **Cancel** beside a request takes it back: one that waits, or approved time off before its first day.
 
 ## My time
@@ -63,7 +65,7 @@ While the workspace has no project, admins, HR, managers and finance see a **Cre
 
 For managers, HR and admins. The number in the navigation says how much waits for you.
 
-- Time off shows who asks, the dates, what they have left afterwards and who else is away. **Approve** decides at once. **Reject** opens a field for the reason, which they read.
+- Time off shows who asks, the dates, what they have left afterwards and who else is away. **Approve** decides at once. **Reject** opens a window for the reason, which they read.
 - Time shows each entry, 50 on a page. **Approve all** takes everything that waited when you opened the page, those on the other pages too, and nothing that came or changed since.
 
 If somebody decided first, in Slack or in another browser, the page says so and nothing changes.

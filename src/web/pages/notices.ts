@@ -41,5 +41,6 @@ export const noticeOf = (name: unknown): string | null =>
     ? NOTICES[name as NoticeName]
     : null;
 
-export const withNotice = (path: string, name: NoticeName) =>
-  `${path}?done=${name}`;
+// `place`: where in the page to come back to.
+export const withNotice = (path: string, name: NoticeName, place?: string) =>
+  `${path}?done=${name}${place ? `#${place}` : ''}`;

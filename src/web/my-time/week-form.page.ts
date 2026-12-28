@@ -174,7 +174,7 @@ export const weekFormPage = (
             The form holds ${MAX_TIMESHEET_ROWS} projects at once.
           </p>`
         }
-        <a href="/app/my-time?week=${weekStart}">Back</a>
+        <a href="/app/my-time?week=${weekStart}">Cancel</a>
       </div>
     </form>`;
 };

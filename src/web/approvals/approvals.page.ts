@@ -11,6 +11,7 @@ import {
 } from 'src/time-entries/types/time-entries-list.types';
 import { avatar } from 'src/web/pages/avatar';
 import { html } from 'src/web/pages/html';
+import { popup, popupButton } from 'src/web/pages/panel';
 
 interface IApprovals {
   // Null while time off is turned off.
@@ -24,7 +25,8 @@ interface IApprovals {
 const PATH = '/app/approvals';
 
 // `what`: the request or entry, for those who hear the buttons one by one.
-const decide = (path: string, what: string, seen?: string) => {
+const decide = (path: string, id: string, what: string, seen?: string) => {
+  const popupId = `reject-${id}`;
   const seenField =
     seen && html`<input type="hidden" name="seen" value="${seen}" />`;
 
@@ -35,21 +37,24 @@ const decide = (path: string, what: string, seen?: string) => {
         Approve
       </button>
     </form>
-    <details class="reject">
-      <summary aria-label="Reject ${what}">Reject</summary>
-      <form method="post" action="${path}/reject" class="stack">
-        ${seenField}
-        <label
-          >Reason, for them to read
+    ${popupButton(popupId, 'Reject', { kind: 'button--quiet', name: `Reject ${what}` })}
+    ${popup(popupId, {
+      title: 'Reject',
+      kind: 'dialog',
+      body: html`<p>${what}</p>
+        <form method="post" action="${path}/reject" class="stack">
+          ${seenField}
+          <label for="${popupId}-reason">Reason, for them to read</label>
           <input
+            id="${popupId}-reason"
             type="text"
             name="reason"
+            autofocus
             maxlength="${MAX_REJECTION_REASON_LENGTH}"
           />
-        </label>
-        <button class="button button--quiet">Reject</button>
-      </form>
-    </details>
+          <div><button class="button button--danger">Reject</button></div>
+        </form>`,
+    })}
   </div>`;
 };
 
@@ -96,7 +101,7 @@ const timeOffItem = ({
         </p>`
       }
     </div>
-    ${decide(`${PATH}/time-off/${id}`, `${name}, ${dates}`)}
+    ${decide(`${PATH}/time-off/${id}`, id, `${name}, ${dates}`)}
   </li>`;
 };
 
@@ -113,6 +118,7 @@ const timeItem = (entry: ITimeEntryListItem) =>
     </div>
     ${decide(
       `${PATH}/time/${entry.id}`,
+      entry.id,
       `${entry.user_name}, ${formatDay(entry.work_date)}, ${entry.project_name}`,
       entry.updated_at,
     )}
@@ -142,20 +148,22 @@ export const approvalsPage = ({
         entries.items.length > 0 &&
         waiting.count > 1 &&
         waiting.changedAt &&
-        html`<details class="reject">
-          <summary>Approve all ${waiting.count}</summary>
-          <form method="post" action="${PATH}/time">
+        html`${popupButton('approve-all', `Approve all ${waiting.count}`, { kind: 'button--quiet' })}
+        ${popup('approve-all', {
+          title: `Approve ${waiting.count} entries`,
+          kind: 'dialog',
+          body: html`<form method="post" action="${PATH}/time" class="stack">
             <input type="hidden" name="seen" value="${waiting.changedAt}" />
             <p>
               ${
                 entries.totalCount > pageSize
                   ? 'Those on the other pages too.'
-                  : 'Everything below.'
+                  : 'Everything on this page.'
               }
             </p>
             <button class="button">Approve ${waiting.count} entries</button>
-          </form>
-        </details>`
+          </form>`,
+        })}`
       }
     </div>
     ${

@@ -153,8 +153,9 @@ export class MyTimeController {
     state: IWeekFormState,
     res: Response,
   ) {
-    const [features, { week, projects }] = await Promise.all([
+    const [features, shown, { week, projects }] = await Promise.all([
       this.frame.read(user),
+      this.weekService.getWeek(user, weekStart),
       this.weekService.getForm(user, weekStart, state.added),
     ]);
 
@@ -163,11 +164,19 @@ export class MyTimeController {
       .type('html')
       .send(
         page({
-          title: 'Fill in the week',
+          title: 'My time',
           user,
           features,
           current: WebPage.MyTime,
-          body: weekFormPage(week, projects, state),
+          body: myTimePage(shown),
+          over: {
+            title: 'Fill in the week',
+            kind: 'wide',
+            closes: `/app/my-time?week=${weekStart}`,
+            // An error, or a project was added.
+            again: state !== EMPTY_STATE,
+            body: weekFormPage(week, projects, state),
+          },
         }),
       );
   }

@@ -136,7 +136,7 @@ export const policyPage = (
           policy &&
           html`<a href="/app/policies/${policy.id}/holidays">Holidays</a>`
         }
-        <a href="/app/policies">All policies</a>
+        <a href="/app/policies">Cancel</a>
       </div>
     </form>`;
 

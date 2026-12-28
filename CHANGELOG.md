@@ -4,6 +4,10 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### On the web
+- The colours are calmer: a white page with a quiet blue, and pale colours for the types of leave. The navigation is above the page, and the pages for managing are under **More**.
+- Forms open over the page instead of on one of their own: asking for time off, rejecting and filling in the week in a window, and a person, a team, a project or a policy in a panel at the edge. Saving closes it and comes back to the same place in the list.
+
 ## [0.14.0] - 2026-12-28
 
 The web pages get a new look, and My time off shows your year. Slack is as it was. Update step: none, only the new image.

@@ -307,7 +307,7 @@ describe('Setting up on the web', () => {
         const [team] = await teams();
 
         expect(response.headers.location).toBe(
-          `/app/teams/${team.id}?done=created`,
+          `/app/teams?done=created#at-${team.id}`,
         );
         expect(team).toMatchObject({
           name: 'Design',

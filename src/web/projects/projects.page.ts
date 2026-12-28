@@ -1,6 +1,7 @@
 import IProjectViewModel from 'src/projects/types/project.types';
 import { checkList, formError, IChoice } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
+import { placeOf } from 'src/web/pages/panel';
 
 export interface IProjectForm {
   name: string;
@@ -24,9 +25,9 @@ const list = (projects: INamedProject[]) =>
   html`<ul class="rows">
     ${projects.map(
       ({ id, name, client_name: clientName }) =>
-        html`<li>
+        html`<li id="${placeOf(id)}">
           <span
-            ><a href="/app/projects/${id}">${name}</a>
+            ><a href="/app/projects/${id}#${placeOf(id)}">${name}</a>
             ${clientName && html`<small>${clientName}</small>`}</span
           >
         </li>`,
@@ -73,7 +74,7 @@ export const projectFields = (
       </label>
       <div class="actions">
         <button class="button">${id === 'new' ? 'Create' : 'Save'}</button>
-        <a href="/app/projects">All projects</a>
+        <a href="/app/projects${id !== 'new' && `#${placeOf(id)}`}">Cancel</a>
       </div>
     </form>`;
 
@@ -100,8 +101,7 @@ export const projectPage = ({
       form
         ? projectFields(project.id, form, error)
         : html`${formError(error)}
-            <p>${project.description}</p>
-            <p><a href="/app/projects">All projects</a></p>`
+            <p>${project.description}</p>`
     }
     ${
       assignments &&

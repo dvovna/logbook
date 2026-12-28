@@ -33,9 +33,9 @@ describe('People on the web', () => {
     await workspace.addUser({ name: 'Aaron', is_active: false });
 
     const { text } = await client.get('/app/people');
-    const names = [...text.matchAll(/\/app\/people\/[\w-]+">([^<]*)</g)].map(
-      ([, name]) => name,
-    );
+    const names = [
+      ...text.matchAll(/\/app\/people\/[\w-]+#at-[\w-]+"\s*>([^<]*)</g),
+    ].map(([, name]) => name);
 
     expect(names).toEqual(['Ada', 'Bob &lt;b&gt;', 'Aaron']);
   });
@@ -95,7 +95,9 @@ describe('People on the web', () => {
       carryover: '2',
     });
 
-    expect(response.headers.location).toBe(`/app/people/${bob.id}?done=saved`);
+    expect(response.headers.location).toBe(
+      `/app/people?done=saved#at-${bob.id}`,
+    );
     expect(await now(bob)).toMatchObject({
       name: bob.name,
       email: bob.email,
@@ -182,7 +184,9 @@ describe('People on the web', () => {
         start: '2026-06-01',
       });
 
-      expect(response.headers.location).toMatch(/\?done=added$/);
+      expect(response.headers.location).toMatch(
+        /^\/app\/people\?done=added#at-/,
+      );
 
       const cleo = (await workspace.rows('users')).find(
         ({ email }) => email === ADDED.email,

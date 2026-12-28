@@ -5,6 +5,7 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
 import { checkList, formError, IChoice, shownValue } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
+import { placeOf } from 'src/web/pages/panel';
 
 export const COMPANY_POLICY = 'company';
 export const NO_POLICY = 'none';
@@ -63,9 +64,11 @@ export const teamsPage = (
             <tbody>
               ${teams.map(
                 (team) =>
-                  html`<tr>
+                  html`<tr id="${placeOf(team.id)}">
                     <th scope="row">
-                      <a href="/app/teams/${team.id}">${team.name}</a>
+                      <a href="/app/teams/${team.id}#${placeOf(team.id)}"
+                        >${team.name}</a
+                      >
                     </th>
                     <td class="number" data-label="People">
                       ${people.filter(({ team_id }) => team_id === team.id).length}
@@ -159,7 +162,7 @@ export const teamPage = (shown: ITeamPage) => {
       }
       <div class="actions">
         <button class="button">${team ? 'Save' : 'Create'}</button>
-        <a href="/app/teams">All teams</a>
+        <a href="/app/teams${team && `#${placeOf(team.id)}`}">Cancel</a>
       </div>
     </form>`;
 };

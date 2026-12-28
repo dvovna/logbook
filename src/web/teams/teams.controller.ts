@@ -36,6 +36,7 @@ import {
 import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
+import { placeOf } from 'src/web/pages/panel';
 import { noticeOf, withNotice } from 'src/web/pages/notices';
 import {
   COMPANY_POLICY,
@@ -71,31 +72,15 @@ export class TeamsController {
   ) {}
 
   @Get()
-  public async list(@Req() req: Request): Promise<string> {
+  public async list(
+    @Query('done') done: unknown,
+    @Req() req: Request,
+  ): Promise<string> {
     const user = req.user!;
-    const { teams, people, policies, company, features } =
-      await this.read(user);
-    const policyName = (id: string | null | undefined) =>
-      policies.find((policy) => policy.id === id)?.name ?? 'None';
 
     return page({
-      title: 'Teams',
-      user,
-      features,
-      current: WebPage.Teams,
-      action: { path: '/app/teams/new', label: 'Create a team' },
-      body: teamsPage(
-        teams,
-        people,
-        features.timeOff
-          ? (team) =>
-              policyName(
-                team.rule_set_id
-                  ? company.vacation_policy_id
-                  : team.vacation_policy_id,
-              )
-          : null,
-      ),
+      ...listOf(user, await this.read(user)),
+      notice: noticeOf(done),
     });
   }
 
@@ -177,7 +162,7 @@ export class TeamsController {
 
       res.redirect(
         303,
-        withNotice(`${PATH}/${saved.id}`, team ? 'saved' : 'created'),
+        withNotice(PATH, team ? 'saved' : 'created', placeOf(saved.id)),
       );
     } catch (error) {
       await this.send(res, user, team, { form, error: refusalOf(error) });
@@ -320,8 +305,8 @@ export class TeamsController {
       notice,
     }: { form: ITeamForm; error?: string | null; notice?: string | null },
   ) {
-    const { teams, people, policies, company, features } =
-      await this.read(user);
+    const read = await this.read(user);
+    const { teams, people, policies, company, features } = read;
     // HR and Finance approve no team; HR someone chose in Slack stays.
     const mayApprove = ({ role, slack_id: slackId }: IUserViewModel) =>
       role === UserRole.Member ||
@@ -333,28 +318,61 @@ export class TeamsController {
       .type('html')
       .send(
         page({
-          title: team?.name ?? 'Create a team',
-          user,
-          features,
-          current: WebPage.Teams,
-          notice,
-          body: teamPage({
-            team,
-            form:
-              people.length > MAX_LISTED_PEOPLE
-                ? { ...form, members: null }
-                : form,
-            people,
-            approverChoices: people.filter(mayApprove),
-            teamNames: new Map(teams.map(({ id, name }) => [id, name])),
-            policies,
-            companyPolicy:
-              policies.find(({ id }) => id === company.vacation_policy_id)
-                ?.name ?? null,
-            timeOff: features.timeOff,
-            error,
-          }),
+          ...listOf(user, read),
+          over: {
+            title: team?.name ?? 'Create a team',
+            kind: 'drawer',
+            closes: `${PATH}${team ? `#${placeOf(team.id)}` : ''}`,
+            notice,
+            again: !!error,
+            body: teamPage({
+              team,
+              form:
+                people.length > MAX_LISTED_PEOPLE
+                  ? { ...form, members: null }
+                  : form,
+              people,
+              approverChoices: people.filter(mayApprove),
+              teamNames: new Map(teams.map(({ id, name }) => [id, name])),
+              policies,
+              companyPolicy:
+                policies.find(({ id }) => id === company.vacation_policy_id)
+                  ?.name ?? null,
+              timeOff: features.timeOff,
+              error,
+            }),
+          },
         }),
       );
   }
 }
+
+type TeamsRead = Awaited<ReturnType<TeamsController['read']>>;
+
+const listOf = (
+  user: IUserViewModel,
+  { teams, people, policies, company, features }: TeamsRead,
+) => {
+  const policyName = (id: string | null | undefined) =>
+    policies.find((policy) => policy.id === id)?.name ?? 'None';
+
+  return {
+    title: 'Teams',
+    user,
+    features,
+    current: WebPage.Teams,
+    action: { path: `${PATH}/new`, label: 'Create a team' },
+    body: teamsPage(
+      teams,
+      people,
+      features.timeOff
+        ? (team) =>
+            policyName(
+              team.rule_set_id
+                ? company.vacation_policy_id
+                : team.vacation_policy_id,
+            )
+        : null,
+    ),
+  };
+};

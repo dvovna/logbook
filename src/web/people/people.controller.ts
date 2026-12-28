@@ -18,6 +18,7 @@ import { UsersService } from '@modules/users/services/users.service';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
+import { placeOf } from 'src/web/pages/panel';
 import { NoticeName, noticeOf, withNotice } from 'src/web/pages/notices';
 import {
   IPersonForm,
@@ -44,6 +45,8 @@ import { z } from 'zod';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { Pages } from 'src/web/web-controller.decorator';
 import { PeopleAdminGuard, SameOriginGuard } from 'src/web/web.guards';
+
+const PATH = '/app/people';
 
 const formSchema = z.object({
   role: z.enum(Object.values(UserRole), 'Choose a role.'),
@@ -72,30 +75,13 @@ export class PeopleController {
   ) {}
 
   @Get()
-  public async list(@Req() req: Request): Promise<string> {
-    const user = req.user!;
-    const slackTeamId = user.slack_team_id;
-    const [people, teams, features] = await Promise.all([
-      this.usersService.findMany({ slackTeamId, includeInactive: true }),
-      this.teamsService.findMany({ slackTeamId }),
-      this.frame.read(user),
-    ]);
+  public async list(
+    @Query('done') done: unknown,
+    @Req() req: Request,
+  ): Promise<string> {
+    const { shown } = await this.readList(req.user!);
 
-    return page({
-      title: 'People',
-      user,
-      features,
-      current: WebPage.People,
-      action: features.withoutSlack && {
-        path: '/app/people/new',
-        label: 'Add someone',
-      },
-      body: peoplePage(
-        people,
-        new Map(teams.map(({ id, name }) => [id, name])),
-        !!features.withoutSlack,
-      ),
-    });
+    return page({ ...shown, notice: noticeOf(done) });
   }
 
   @Get('new')
@@ -127,7 +113,7 @@ export class PeopleController {
         this.addOnce(paramsOf(form), req.user!),
       );
 
-      this.done(res, id, 'added');
+      this.closed(res, id, 'added');
     } catch (error) {
       const message = refusalOf(error);
 
@@ -180,7 +166,7 @@ export class PeopleController {
         await this.sessions.endAll(person);
       }
 
-      this.done(res, id, 'saved');
+      this.closed(res, id, 'saved');
     } catch (error) {
       const message = refusalOf(error);
 
@@ -308,9 +294,8 @@ export class PeopleController {
       notice?: string | null;
     },
   ) {
-    const [teams, features, hasGoogle] = await Promise.all([
-      this.teamsService.findMany({ slackTeamId: viewer.slack_team_id }),
-      this.frame.read(viewer),
+    const [{ shown: list, teams, features }, hasGoogle] = await Promise.all([
+      this.readList(viewer),
       !!person && this.googleAccounts.isConnected(person),
     ]);
 
@@ -319,28 +304,65 @@ export class PeopleController {
       .type('html')
       .send(
         page({
-          title: person ? person.name || person.email : 'Add someone',
-          user: viewer,
-          features,
-          current: WebPage.People,
-          notice,
-          body: personPage({
-            person,
-            form,
-            shown,
-            teams,
-            viewer,
-            withoutSlack: !!features.withoutSlack,
-            timeOff: features.timeOff,
-            hasGoogle,
-            error,
-          }),
+          ...list,
+          over: {
+            title: person ? person.name || person.email : 'Add someone',
+            kind: 'drawer',
+            closes: `${PATH}${person ? `#${placeOf(person.id)}` : ''}`,
+            notice,
+            again: !!error || !!notice,
+            body: personPage({
+              person,
+              form,
+              shown,
+              teams,
+              viewer,
+              withoutSlack: !!features.withoutSlack,
+              timeOff: features.timeOff,
+              hasGoogle,
+              error,
+            }),
+          },
         }),
       );
   }
 
+  private async readList(user: IUserViewModel) {
+    const slackTeamId = user.slack_team_id;
+    const [people, teams, features] = await Promise.all([
+      this.usersService.findMany({ slackTeamId, includeInactive: true }),
+      this.teamsService.findMany({ slackTeamId }),
+      this.frame.read(user),
+    ]);
+
+    return {
+      teams,
+      features,
+      shown: {
+        title: 'People',
+        user,
+        features,
+        current: WebPage.People,
+        action: features.withoutSlack && {
+          path: `${PATH}/new`,
+          label: 'Add someone',
+        },
+        body: peoplePage(
+          people,
+          new Map(teams.map(({ id, name }) => [id, name])),
+          !!features.withoutSlack,
+        ),
+      },
+    };
+  }
+
+  // Back to the list: the form is done.
+  private closed(res: Response, id: string, notice: NoticeName) {
+    res.redirect(303, withNotice(PATH, notice, placeOf(id)));
+  }
+
   private done(res: Response, id: string, notice: NoticeName) {
-    res.redirect(303, withNotice(`/app/people/${id}`, notice));
+    res.redirect(303, withNotice(`${PATH}/${id}`, notice));
   }
 }
 

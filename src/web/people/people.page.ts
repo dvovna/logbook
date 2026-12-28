@@ -6,6 +6,7 @@ import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
 import { formError, shownValue } from 'src/web/pages/form';
 import { avatar } from 'src/web/pages/avatar';
 import { html } from 'src/web/pages/html';
+import { placeOf } from 'src/web/pages/panel';
 
 // As typed.
 export interface IPersonForm {
@@ -70,10 +71,12 @@ export const peoplePage = (
         <tbody>
           ${sorted.map(
             (person) =>
-              html`<tr>
+              html`<tr id="${placeOf(person.id)}">
                 <th scope="row" class="person">
                   ${avatar(personLabel(person))}
-                  <a href="/app/people/${person.id}">${personLabel(person)}</a>
+                  <a href="/app/people/${person.id}#${placeOf(person.id)}"
+                    >${personLabel(person)}</a
+                  >
                 </th>
                 <td>${person.email}</td>
                 <td>${person.team_id && teamNames.get(person.team_id)}</td>
@@ -178,7 +181,7 @@ const personForm = ({
       }
       <div class="actions">
         <button class="button">${person ? 'Save' : 'Add'}</button>
-        <a href="/app/people">All people</a>
+        <a href="/app/people${person && `#${placeOf(person.id)}`}">Cancel</a>
       </div>
     </form>`;
 };
