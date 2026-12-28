@@ -125,6 +125,17 @@ export const balance = (
     </p>`;
 };
 
+const waitsFor = (
+  { awaits_approvers: nobody }: IVacationRequestViewModel,
+  names: string[] = [],
+) => {
+  if (nobody) {
+    return 'Nobody can approve it yet. Ask your admin.';
+  }
+
+  return names.length ? `Waiting for ${names.join(', ')}` : null;
+};
+
 // Asks first: approved time off that is canceled has to be asked for again.
 const cancelButton = (request: IVacationRequestViewModel) => {
   const dates = formatDateRange(request.start_date, request.end_date);
@@ -167,7 +178,11 @@ const cancelButton = (request: IVacationRequestViewModel) => {
     })}`;
 };
 
-const requestRow = (request: IVacationRequestViewModel) =>
+const requestRow = (
+  request: IVacationRequestViewModel,
+  // Who is asked now, by request.
+  approvers: Map<string, string[]>,
+) =>
   html`<tr>
     <th scope="row" class="when">
       ${formatDateRange(request.start_date, request.end_date)}
@@ -179,18 +194,23 @@ const requestRow = (request: IVacationRequestViewModel) =>
       ${status(
         request.status,
         VACATION_STATUS_LABELS[request.status],
-        request.rejection_reason,
+        request.status === VacationRequestStatus.Pending
+          ? waitsFor(request, approvers.get(request.id))
+          : request.rejection_reason,
       )}
     </td>
     <td class="number">${isCancelable(request) && cancelButton(request)}</td>
   </tr>`;
 
-const requestsTable = ({
-  items,
-  totalCount,
-  page,
-  pageSize,
-}: ISearchResult<IVacationRequestViewModel>) => {
+const requestsTable = (
+  {
+    items,
+    totalCount,
+    page,
+    pageSize,
+  }: ISearchResult<IVacationRequestViewModel>,
+  approvers: Map<string, string[]>,
+) => {
   if (!totalCount) {
     return html`<p>You have no requests yet.</p>`;
   }
@@ -215,7 +235,7 @@ const requestsTable = ({
           </tr>
         </thead>
         <tbody>
-          ${items.map(requestRow)}
+          ${items.map((request) => requestRow(request, approvers))}
         </tbody>
       </table>
     </div>
@@ -247,10 +267,11 @@ export const timeOffPage = (
   requests: ISearchResult<IVacationRequestViewModel>,
   // Approved or waiting, from the start of the vacation year on.
   timeOff: IVacationRequestViewModel[],
+  approvers: Map<string, string[]>,
 ) =>
   html`${balance(usage, {
       beside: nextTimeOff(timeOff),
       under: yearStrip(timeOff, usage.periodStart, usage.periodEnd),
     })}
     <h2>Requests</h2>
-    ${requestsTable(requests)}`;
+    ${requestsTable(requests, approvers)}`;

@@ -26,7 +26,11 @@ import {
   nameSubject,
 } from 'src/web/pages/notices';
 import {
+  IPeopleFilter,
   IPersonForm,
+  NO_TEAM,
+  PEOPLE_PATH,
+  peopleAddress,
   peoplePage,
   personPage,
 } from 'src/web/people/people.page';
@@ -47,12 +51,11 @@ import { assertCanChangeUser } from '@modules/users/utils/admin-role.utils';
 import { carryoverDaysSchema } from '@modules/users/utils/carryover-days.schema';
 import { isIsoDate } from '@common/utils/date.utils';
 import { GoogleAccountsService } from 'src/accounts/google-accounts.service';
+import { VacationsUsageService } from '@modules/vacation-requests/services/vacation-usage.service';
 import { z } from 'zod';
 import { WebSessionsService } from 'src/web/sessions/web-sessions.service';
 import { Pages } from 'src/web/web-controller.decorator';
 import { PeopleAdminGuard, SameOriginGuard } from 'src/web/web.guards';
-
-const PATH = '/app/people';
 
 const formSchema = z.object({
   role: z.enum(Object.values(UserRole), 'Choose a role.'),
@@ -77,6 +80,7 @@ export class PeopleController {
     private readonly peopleSetup: PeopleSetupService,
     private readonly sessions: WebSessionsService,
     private readonly googleAccounts: GoogleAccountsService,
+    private readonly usageService: VacationsUsageService,
     private readonly frame: FrameService,
   ) {}
 
@@ -85,7 +89,7 @@ export class PeopleController {
     @Query('done') done: unknown,
     @Req() req: Request,
   ): Promise<string> {
-    const { shown } = await this.readList(req.user!);
+    const { shown } = await this.readList(req.user!, filterIn(req));
 
     return page({ ...shown, notice: noticeOf(done, req) });
   }
@@ -300,10 +304,15 @@ export class PeopleController {
       notice?: string | null;
     },
   ) {
-    const [{ shown: list, teams, features }, hasGoogle] = await Promise.all([
-      this.readList(viewer),
-      !!person && this.googleAccounts.isConnected(person),
-    ]);
+    const filter = filterIn(res.req);
+    const [{ shown: list, teams, features }, hasGoogle, usage] =
+      await Promise.all([
+        this.readList(viewer, filter),
+        !!person && this.googleAccounts.isConnected(person),
+        person?.is_active
+          ? this.usageService.getCurrentVacationPeriodUsage(person)
+          : null,
+      ]);
 
     res
       .status(error ? 400 : 200)
@@ -314,7 +323,11 @@ export class PeopleController {
           over: {
             title: person ? person.name || person.email : 'Add someone',
             kind: 'drawer',
-            closes: `${PATH}${person ? `#${placeOf(person.id)}` : ''}`,
+            closes: peopleAddress(
+              filter,
+              '',
+              person ? placeOf(person.id) : undefined,
+            ),
             notice,
             again: !!error || !!notice,
             unsaved: !!error,
@@ -327,6 +340,8 @@ export class PeopleController {
               withoutSlack: !!features.withoutSlack,
               timeOff: features.timeOff,
               hasGoogle,
+              usage: features.timeOff ? usage : null,
+              filter,
               error,
             }),
           },
@@ -334,7 +349,7 @@ export class PeopleController {
       );
   }
 
-  private async readList(user: IUserViewModel) {
+  private async readList(user: IUserViewModel, filter: IPeopleFilter) {
     const slackTeamId = user.slack_team_id;
     const [people, teams, features] = await Promise.all([
       this.usersService.findMany({ slackTeamId, includeInactive: true }),
@@ -351,13 +366,18 @@ export class PeopleController {
         features,
         current: WebPage.People,
         action: features.withoutSlack && {
-          path: `${PATH}/new`,
+          path: `${PEOPLE_PATH}/new`,
           label: 'Add someone',
         },
         body: peoplePage(
           people,
-          new Map(teams.map(({ id, name }) => [id, name])),
+          new Map(
+            [...teams]
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map(({ id, name }) => [id, name]),
+          ),
           !!features.withoutSlack,
+          filter,
         ),
       },
     };
@@ -366,13 +386,30 @@ export class PeopleController {
   // Back to the list: the form is done.
   private closed(res: Response, id: string, notice: NoticeName, name: string) {
     nameSubject(res, notice, name);
-    res.redirect(303, withNotice(PATH, notice, placeOf(id)));
+    res.redirect(
+      303,
+      withNotice(peopleAddress(filterIn(res.req)), notice, placeOf(id)),
+    );
   }
 
   private done(res: Response, id: string, notice: NoticeName) {
-    res.redirect(303, withNotice(`${PATH}/${id}`, notice));
+    res.redirect(
+      303,
+      withNotice(peopleAddress(filterIn(res.req), `/${id}`), notice),
+    );
   }
 }
+
+const MAX_SEARCH_LENGTH = 100;
+
+const filterIn = ({ query }: Request): IPeopleFilter => ({
+  search:
+    typeof query.search === 'string'
+      ? query.search.trim().slice(0, MAX_SEARCH_LENGTH)
+      : '',
+  team:
+    query.team === NO_TEAM || isUuid(query.team) ? (query.team as string) : '',
+});
 
 const formIn = (body: FormBody, prefix = ''): IPersonForm => ({
   name: textIn(body, `${prefix}name`),

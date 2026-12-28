@@ -11,6 +11,9 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 - **My time off** says how many working days you can still take, and the calendar days beneath it, instead of two numbers side by side.
 - **My time** says when earlier weeks hold time that was rejected or never sent. On a phone the week fits the screen, with a block for each project.
 - What a page says after a form names whom or what it is about: "Bob, 6–10 Jul 2026: approved."
+- **People** finds a person by name, email or team, and shows who has none. A person's panel says how many days they have left.
+- **Approvals** lists the time off you decided in the last 30 days, and **My time off** says whom a request waits for.
+- In a team's or a project's lists, those who are chosen come first.
 
 ## [0.14.0] - 2026-12-28
 

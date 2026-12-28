@@ -34,6 +34,7 @@ interface IUpdateParams {
 interface IFindParams {
   id?: string;
   requestId?: string;
+  requestIds?: string[];
   slackUserId?: string;
   slackUserIds?: string[];
   processed?: boolean;
@@ -189,6 +190,20 @@ export class RequestWorkflowStepsService {
     );
   }
 
+  // See RequestWorkflowStepsRepository.findDecidedBy.
+  public findDecidedBy(
+    approver: { slack_id: string; slack_team_id: string },
+    since: Date,
+    limit: number,
+  ) {
+    return this.requestWorkflowStepsRepository.findDecidedBy(
+      approver.slack_team_id,
+      approver.slack_id,
+      since,
+      limit,
+    );
+  }
+
   // How many steps findWaitingFor finds, counted in the database.
   public countWaitingFor(approver: {
     slack_id: string;
@@ -253,6 +268,7 @@ export class RequestWorkflowStepsService {
       slack_team_id: params.slackTeamId,
       ...(params.id ? { id: params.id } : {}),
       ...(params.requestId ? { request_id: params.requestId } : {}),
+      ...(params.requestIds ? { request_id: params.requestIds } : {}),
       ...(params.slackUserId ? { slack_user_id: params.slackUserId } : {}),
       ...(params.slackUserIds ? { slack_user_id: params.slackUserIds } : {}),
       ...(params.stepLevel !== undefined

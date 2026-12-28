@@ -119,15 +119,22 @@ export const checkList = ({
   checked: string[];
   // What was ticked when the form was first shown, if it came back.
   shown?: string[];
-}) =>
-  html`<fieldset class="checks">
+}) => {
+  // Who is chosen comes first: a list of hundreds shows a few at a time.
+  const chosen = new Set([...shown, ...checked]);
+  const ordered = [
+    ...items.filter(({ value }) => chosen.has(value)),
+    ...items.filter(({ value }) => !chosen.has(value)),
+  ];
+
+  return html`<fieldset class="checks">
     <legend>${legend}</legend>
     ${note && html`<p class="note">${note}</p>`}
     <input type="hidden" name="was_${field}" value="${shown.join(',')}" />
     ${
       items.length
         ? html`<div class="checks-list">
-            ${items.map(
+            ${ordered.map(
               ({ value, label, hint }) =>
                 html`<label class="choice">
                   <input
@@ -143,6 +150,7 @@ export const checkList = ({
         : html`<p>Nobody to choose yet.</p>`
     }
   </fieldset>`;
+};
 
 export interface IChoice {
   checked: string[];

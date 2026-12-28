@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import pluralize from 'pluralize';
-import { formatDateRange, formatDay } from '@common/utils/date.utils';
+import { DAY_MS, formatDateRange, formatDay } from '@common/utils/date.utils';
 import { personLabel } from 'src/labels/labels';
 import { RequestWorkflowService } from '@modules/request-workflows/services/request-workflow.service';
 import { RequestWorkflowStepsService } from '@modules/request-workflows/services/request-workflow-steps.service';
@@ -41,6 +41,8 @@ import { ApproverGuard, SameOriginGuard } from 'src/web/web.guards';
 
 const PATH = '/app/approvals';
 const ENTRIES_SHOWN = 50;
+const DECIDED_DAYS = 30;
+const DECIDED_SHOWN = 20;
 
 @Pages('app/approvals', ApproverGuard)
 export class ApprovalsController {
@@ -64,7 +66,7 @@ export class ApprovalsController {
   ): Promise<string> {
     const user = req.user!;
     const current = pageIn(pageNumber);
-    const [frame, steps, entries, waiting] = await Promise.all([
+    const [frame, steps, entries, waiting, decided] = await Promise.all([
       this.frame.read(user),
       this.stepsService.findWaitingFor(user),
       this.timeApprovals.listPending(user, {
@@ -72,6 +74,11 @@ export class ApprovalsController {
         pageSize: ENTRIES_SHOWN,
       }),
       this.timeApprovals.summarizePending(user),
+      this.stepsService.findDecidedBy(
+        user,
+        new Date(Date.now() - DECIDED_DAYS * DAY_MS),
+        DECIDED_SHOWN,
+      ),
     ]);
 
     return page({
@@ -82,6 +89,9 @@ export class ApprovalsController {
       notice: noticeOf(done, req),
       body: approvalsPage({
         steps: frame.timeOff ? steps : null,
+        decided: frame.timeOff ? decided : [],
+        decidedDays: DECIDED_DAYS,
+        changesInSlack: !frame.withoutSlack,
         entries,
         waiting,
         page: current,

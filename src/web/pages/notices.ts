@@ -91,4 +91,4 @@ export const noticeOf = (name: unknown, req?: Request): string | null => {
 
 // `place`: where in the page to come back to.
 export const withNotice = (path: string, name: NoticeName, place?: string) =>
-  `${path}?done=${name}${place ? `#${place}` : ''}`;
+  `${path}${path.includes('?') ? '&' : '?'}done=${name}${place ? `#${place}` : ''}`;

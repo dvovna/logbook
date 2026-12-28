@@ -4,7 +4,13 @@ import { formatDateRange, formatDay } from '@common/utils/date.utils';
 import { formatDays } from '@common/utils/format-days';
 import { getDisplayTime } from '@common/utils/time.utils';
 import { IRequestWorkflowStepViewModel } from '@modules/request-workflows/types/request-workflow-step.interface';
-import { personLabel, vacationTypeLabel } from 'src/labels/labels';
+import {
+  personLabel,
+  VACATION_STATUS_LABELS,
+  vacationTypeLabel,
+} from 'src/labels/labels';
+import VacationRequestStatus from '@common/enums/vacation-status.enum';
+import { status } from 'src/web/pages/status';
 import {
   ITimeEntryListData,
   ITimeEntryListItem,
@@ -17,6 +23,10 @@ interface IApprovals {
   // Null while time off is turned off.
   steps: IRequestWorkflowStepViewModel[] | null;
   entries: ITimeEntryListData;
+  // The viewer's own decisions on time off, the latest first.
+  decided: IRequestWorkflowStepViewModel[];
+  decidedDays: number;
+  changesInSlack: boolean;
   waiting: { count: number; changedAt: string | null };
   page: number;
   pageSize: number;
@@ -124,10 +134,63 @@ const timeItem = (entry: ITimeEntryListItem) =>
     )}
   </li>`;
 
+const decisions = (
+  steps: IRequestWorkflowStepViewModel[],
+  days: number,
+  changesInSlack: boolean,
+) =>
+  html`<h2>Your decisions of the last ${days} days</h2>
+    ${
+      changesInSlack &&
+      html`<p class="note">
+        One was wrong? HR or an admin can change the request in Slack.
+      </p>`
+    }
+    <div class="scroll" tabindex="0" role="region" aria-label="Your decisions">
+      <table class="list list--stacked">
+        <thead>
+          <tr>
+            <th scope="col">Person</th>
+            <th scope="col">Time off</th>
+            <th scope="col">Your answer</th>
+            <th scope="col">Given</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${steps.map(({ step_data: data, completed_at: decidedAt }) => {
+            const { snapshot } = data;
+
+            return html`<tr>
+              <th scope="row">
+                ${personLabel({ name: snapshot.user_name, email: snapshot.user_email })}
+              </th>
+              <td>
+                ${vacationTypeLabel(snapshot.type)},
+                ${formatDateRange(snapshot.start_date, snapshot.end_date)}
+              </td>
+              <td>
+                ${status(
+                  data.status,
+                  VACATION_STATUS_LABELS[
+                    data.status as unknown as VacationRequestStatus
+                  ],
+                  data.rejection_reason,
+                )}
+              </td>
+              <td>${decidedAt && formatDay(decidedAt)}</td>
+            </tr>`;
+          })}
+        </tbody>
+      </table>
+    </div>`;
+
 export const approvalsPage = ({
   steps,
   entries,
   waiting,
+  decided,
+  decidedDays,
+  changesInSlack,
   page,
   pageSize,
 }: IApprovals) =>
@@ -175,7 +238,8 @@ export const approvalsPage = ({
         : html`<p>
             ${page > 1 ? 'Nothing more waits for you.' : 'No time waits for you.'}
           </p>`
-    }`;
+    }
+    ${decided.length > 0 && decisions(decided, decidedDays, changesInSlack)}`;
 
 const pager = (page: number, more: boolean) =>
   (page > 1 || more) &&

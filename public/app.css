@@ -703,6 +703,24 @@ select {
   font: inherit;
 }
 
+/* Beside its button, not as wide as the page. */
+.filter:has(input[type='search']) {
+  flex: 1 1 24rem;
+}
+
+.filter input[type='search'] {
+  flex: 1 1 14rem;
+  width: auto;
+  max-width: 24rem;
+}
+
+.banner small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 /* What is left of the days */
 
 .balance {
@@ -1574,6 +1592,7 @@ input[type='text'],
 input[type='date'],
 input[type='email'],
 input[type='number'],
+input[type='search'],
 textarea {
   width: 100%;
   min-height: 2.75rem;

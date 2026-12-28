@@ -42,7 +42,7 @@ Your own time off you always see in full.
 
 ## My time off
 
-How many days you can still take in your vacation year, and your next time off. The big number is working days; a request also has to fit into the calendar days beneath it, which count the weekends inside it. What waits for approval is already taken off. **Your year** draws the vacation year as a strip with your time off on it: a dashed one waits for approval, and the thin line is today. Under it are all your requests with their status. A rejected one shows the reason.
+How many days you can still take in your vacation year, and your next time off. The big number is working days; a request also has to fit into the calendar days beneath it, which count the weekends inside it. What waits for approval is already taken off. **Your year** draws the vacation year as a strip with your time off on it: a dashed one waits for approval, and the thin line is today. Under it are all your requests with their status, and whom one that waits is waiting for. A rejected one shows the reason.
 
 - **Request time off** asks for the first and the last day, the type and a comment, and says what you have left. The same rules hold as in [Slack](/logbook/docs/everyone/request-time-off/).
 - **Cancel** beside a request takes it back, after a question: one that waits, or approved time off before its first day.
@@ -69,6 +69,8 @@ For managers, HR and admins. The number in the navigation says how much waits fo
 - Time off shows who asks, the dates, what they have left afterwards and who else is away. **Approve** decides at once. **Reject** opens a window for the reason, which they read.
 - Time shows each entry, 50 on a page. **Approve all** takes everything that waited when you opened the page, those on the other pages too, and nothing that came or changed since.
 
+**Your decisions of the last 30 days** lists the time off you approved or rejected. A decision isn't taken back on the web: HR or an admin can change the request in Slack.
+
 If somebody decided first, in Slack or in another browser, the page says so and nothing changes.
 
 ## Reminders
@@ -77,7 +79,7 @@ If somebody decided first, in Slack or in another browser, the page says so and 
 
 ## Setting up
 
-HR and admins also have **People**, **Teams** and **Policies**, and managers and Finance have **Projects**, with what [their role](/logbook/docs/reference/roles-and-permissions/) may change.
+HR and admins also have **People**, **Teams** and **Policies**, and managers and Finance have **Projects**, with what [their role](/logbook/docs/reference/roles-and-permissions/) may change. **People** finds a person by name, email or team, **25 without a team** opens those, and a person's panel says how many days they have left.
 
 Reports, billing, rates, clients, receipts, imports from files, the second approval and the list of everyone's requests are in Slack only.
 
