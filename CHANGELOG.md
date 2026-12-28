@@ -4,6 +4,10 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-28
+
+Calmer web pages whose forms open over the page, and answers to what people asked for most: how many days are left, who decides, and what was decided. Slack is as it was. Update step: none, only the new image.
+
 ### On the web
 - The colours are calmer: a white page with a quiet blue, and pale colours for the types of leave. The navigation is above the page, and the pages for managing are under **More**.
 - Forms open over the page instead of on one of their own: asking for time off, rejecting and filling in the week in a window, and a person, a team, a project or a policy in a panel at the edge. Saving closes it and comes back to the same place in the list, and closing asks first if something was changed.
@@ -14,6 +18,9 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 - **People** finds a person by name, email or team, and shows who has none. A person's panel says how many days they have left.
 - **Approvals** lists the time off you decided in the last 30 days, and **My time off** says whom a request waits for.
 - In a team's or a project's lists, those who are chosen come first.
+
+### Running it
+- Update step: none, only the new image.
 
 ## [0.14.0] - 2026-12-28
 
@@ -459,6 +466,7 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.15.0]: https://github.com/dvovna/logbook/releases/tag/v0.15.0
 [0.14.0]: https://github.com/dvovna/logbook/releases/tag/v0.14.0
 [0.13.1]: https://github.com/dvovna/logbook/releases/tag/v0.13.1
 [0.13.0]: https://github.com/dvovna/logbook/releases/tag/v0.13.0

@@ -37,6 +37,7 @@ Every release has a section in [CHANGELOG.md](https://github.com/dvovna/logbook/
 | 0.13.0 | None: only the new image. |
 | 0.13.1 | None: only the new image. |
 | 0.14.0 | None: only the new image. |
+| 0.15.0 | None: only the new image. |
 
 When you skip releases, take the steps of every release in between. The migrations of all of them apply in one push.
 
@@ -46,7 +47,7 @@ When you skip releases, take the steps of every release in between. The migratio
 2. Check out the new release's tag in your copy of the source, and install its tools:
    ```bash
    git fetch --tags
-   git checkout v0.14.0
+   git checkout v0.15.0
    pnpm install
    ```
    Use the tag of the version you update to.
@@ -62,7 +63,7 @@ When you skip releases, take the steps of every release in between. The migratio
    ```
    With `docker run`, pull the new tag, stop and remove the old container, and start it again with the same command as at [install](/logbook/docs/self-hosting/install/#4-run):
    ```bash
-   docker pull ghcr.io/dvovna/logbook:0.14
+   docker pull ghcr.io/dvovna/logbook:0.15
    docker stop logbook && docker rm logbook
    ```
 
