@@ -11,8 +11,9 @@ import {
   vacationTypeLabel,
 } from 'src/labels/labels';
 import { isCancelable } from '@modules/vacation-requests/utils/request-cancel.utils';
-import { html } from 'src/web/pages/html';
+import { Html, html } from 'src/web/pages/html';
 import { status } from 'src/web/pages/status';
+import { nextTimeOff, yearStrip } from 'src/web/time-off/time-off-year';
 
 // `left` is null where nothing limits the days.
 const daysTile = ({
@@ -44,12 +45,11 @@ const daysTile = ({
     ${note && html`<p class="note">${note}</p>`}
   </div>`;
 
-export const balance = ({
-  usage,
-  limits,
-  periodStart,
-  periodEnd,
-}: IVacationPeriodUsageData) => {
+export const balance = (
+  { usage, limits, periodStart, periodEnd }: IVacationPeriodUsageData,
+  // What the page shows beside the tiles and under them.
+  { beside, under }: { beside?: Html; under?: Html } = {},
+) => {
   const annual = usage[VacationType.AnnualLeave];
   const bonus = usage[VacationType.BonusDay];
   const name = (type: VacationType) => VACATION_TYPE_LABELS[type].balance;
@@ -76,7 +76,9 @@ export const balance = ({
           used: bonus.used,
         })
       }
+      ${beside}
     </section>
+    ${under}
     ${
       !limits &&
       html`<p>
@@ -185,7 +187,12 @@ const requestsTable = ({
 export const timeOffPage = (
   usage: IVacationPeriodUsageData,
   requests: ISearchResult<IVacationRequestViewModel>,
+  // Approved or waiting, from the start of the vacation year on.
+  timeOff: IVacationRequestViewModel[],
 ) =>
-  html`${balance(usage)}
+  html`${balance(usage, {
+      beside: nextTimeOff(timeOff),
+      under: yearStrip(timeOff, usage.periodStart, usage.periodEnd),
+    })}
     <h2>Requests</h2>
     ${requestsTable(requests)}`;

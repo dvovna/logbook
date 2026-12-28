@@ -19,16 +19,21 @@ import { ITimeOffForm, requestPage } from 'src/web/time-off/request.page';
 import { TimeOffChangesService } from 'src/time-off-logging/services/time-off-changes.service';
 import VacationRequestStatus from '@common/enums/vacation-status.enum';
 import VacationType from '@common/enums/vacation-type.enum';
-import { isIsoDate } from '@common/utils/date.utils';
+import { getDateOnly, isIsoDate } from '@common/utils/date.utils';
 import { ValidationError } from '@common/errors/validation.error';
 import { IUserViewModel } from '@modules/users/types/user.interface';
 import { SameOriginGuard } from 'src/web/web.guards';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { timeOffPage } from 'src/web/time-off/time-off.page';
+import { FAR_AHEAD } from 'src/web/time-off/time-off-year';
 import { Pages } from 'src/web/web-controller.decorator';
 
 const MAX_PAGE = 10_000;
+const OPEN_STATUSES = [
+  VacationRequestStatus.Pending,
+  VacationRequestStatus.Approved,
+];
 
 const pageNumberOf = (value: unknown) => {
   const number = typeof value === 'string' ? Number(value) : 1;
@@ -68,8 +73,20 @@ export class TimeOffController {
       return res.redirect(303, '/app');
     }
 
-    const [usage, requests] = await Promise.all([
-      this.usageService.getCurrentVacationPeriodUsage(user),
+    const usageRead = this.usageService.getCurrentVacationPeriodUsage(user);
+    const [usage, timeOff, requests] = await Promise.all([
+      usageRead,
+      usageRead.then(({ periodStart }) =>
+        this.vacationRequestsService.findMany({
+          slackTeamId: user.slack_team_id,
+          userId: user.id,
+          statuses: OPEN_STATUSES,
+          overlapping: {
+            startDate: getDateOnly(periodStart),
+            endDate: FAR_AHEAD,
+          },
+        }),
+      ),
       this.vacationRequestsService.search({
         filters: { slackTeamId: user.slack_team_id, userId: user.id },
         page: pageNumberOf(pageNumber),
@@ -85,7 +102,7 @@ export class TimeOffController {
         current: WebPage.TimeOff,
         action: { path: `${PATH}/request`, label: 'Request time off' },
         notice: noticeOf(done),
-        body: timeOffPage(usage, requests),
+        body: timeOffPage(usage, requests, timeOff),
       }),
     );
   }
@@ -195,7 +212,7 @@ export class TimeOffController {
     const requests = await this.vacationRequestsService.findMany({
       slackTeamId: user.slack_team_id,
       userId: user.id,
-      statuses: [VacationRequestStatus.Pending, VacationRequestStatus.Approved],
+      statuses: OPEN_STATUSES,
       overlapping: { startDate: from, endDate: to },
     });
 

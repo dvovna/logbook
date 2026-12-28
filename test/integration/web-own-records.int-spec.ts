@@ -91,6 +91,9 @@ describe('One’s own records on the web', () => {
       expect(textOf(page)).toContain(
         'Annual leave 19 days left 5 used In working days: 15 left, 5 used ' +
           'Bonus days 2 days left 0 used ' +
+          'Next time off Nothing planned ' +
+          'Your year Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec ' +
+          'Annual leave, 1–5 Jun 2026 ' +
           'Your vacation year: 1 Jan – 31 Dec 2026.',
       );
       expect(page).not.toMatch(/Bob/);

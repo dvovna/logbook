@@ -1,28 +1,7 @@
-/* The web pages (src/web): the landing's palette (site/styles.css) and fonts.
-   The fonts come with the app (public/fonts), as the pages load nothing from
-   another host. */
+/* The web pages (src/web). The fonts come with the app (public/fonts), as the
+   pages load nothing from another host. */
 /* optional, not swap: a font that comes late waits for the next page, so that
    the text never changes under the reader. */
-@font-face {
-  font-family: 'Newsreader';
-  font-weight: 200 800;
-  font-display: optional;
-  src: url('/fonts/newsreader-latin-ext.woff2') format('woff2');
-  unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
-    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0;
-}
-
-@font-face {
-  font-family: 'Newsreader';
-  font-weight: 200 800;
-  font-display: optional;
-  src: url('/fonts/newsreader-latin.woff2') format('woff2');
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
-    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2212;
-}
-
 @font-face {
   font-family: 'IBM Plex Sans';
   font-weight: 100 700;
@@ -53,74 +32,120 @@
 
 :root {
   color-scheme: light dark;
-  --paper: #f4efe4;
-  --sheet: #fbf8f1;
-  --tint: #eee7d8;
+  --paper: #eef2ef;
+  --sheet: #fff;
+  --tint: #e6ede8;
+  --head: #f4f7f5;
   --input: #fff;
-  --ink: #23201b;
-  --ink-soft: #4a443b;
-  --ink-hover: #3a352d;
-  --muted: #6b6457;
-  --rule: #ddd3bf;
-  --rule-strong: #cfc6b4;
+  --ink: #12261d;
+  --ink-soft: #3c5046;
+  --muted: #56675e;
+  --rule: #e3e9e5;
+  --rule-strong: #cfdad3;
   /* The edge of a field: 3:1 on the paper. */
-  --field: #8c8371;
-  --accent: #a8432a;
-  --accent-hover: #8c3722;
-  --accent-tint: #f3e0d7;
-  --approve: #2a6144;
-  --approve-tint: #dce9dd;
-  --wait: #6d4c0c;
-  --wait-tint: #f3e4bd;
-  --today: rgb(168 67 42 / 10%);
+  --field: #76887e;
+  /* The edge of a sheet: its shadow is enough on light paper. */
+  --edge: transparent;
+  --shadow: 0 1px 2px rgb(18 38 29 / 6%), 0 6px 20px rgb(18 38 29 / 5%);
+  /* The navigation and the balance: the same in the dark. */
+  --brand: #11382a;
+  --brand-soft: #1c4b39;
+  --brand-rule: #3c6b57;
+  --brand-ink: #e9f3ed;
+  --brand-muted: #a3c2b3;
+  --lime: #d5f26b;
+  --lime-ink: #16300a;
+  --button: #11382a;
+  --button-hover: #1f5a43;
+  --button-ink: #fff;
+  --accent: #b0390f;
+  --accent-tint: #fde3d8;
+  --danger: #b0390f;
+  --danger-hover: #8f2d0b;
+  --approve: #0f6b46;
+  --approve-tint: #d9f0e3;
+  --approve-fill: #0f6b46;
+  --approve-hover: #0b5236;
+  --wait: #6b4a00;
+  --wait-tint: #fcecbf;
+  --today: rgb(15 107 70 / 9%);
   /* Kinds of time off: a fill and the text on it. */
-  --annual: #c5dccb;
-  --annual-ink: #1d4a33;
-  --bonus: #d9d3ea;
-  --bonus-ink: #42356e;
-  --sick: #f1d9a2;
-  --sick-ink: #5f430a;
-  --unpaid: #c9dce7;
-  --unpaid-ink: #234759;
-  --away: #dcd4c3;
-  --away-ink: #453f35;
-  --radius: 6px;
-  --serif: 'Newsreader', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --annual: #147d53;
+  --annual-ink: #fff;
+  --bonus: #7453bb;
+  --bonus-ink: #fff;
+  --sick: #f2b134;
+  --sick-ink: #3d2a00;
+  --unpaid: #2773a7;
+  --unpaid-ink: #fff;
+  --away: #5f7167;
+  --away-ink: #fff;
+  --radius: 12px;
   --sans: 'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #1a1815;
-    --sheet: #23201c;
-    --tint: #2e2a24;
-    --input: #1a1815;
-    --ink: #ede6d9;
-    --ink-soft: #cfc6b6;
-    --ink-hover: #d5ccbc;
-    --muted: #a69d8d;
-    --rule: #38332b;
-    --rule-strong: #4a4439;
-    --field: #857b6a;
-    --accent: #e8957a;
-    --accent-hover: #f0ab95;
-    --accent-tint: #45281f;
-    --approve: #93c9a8;
-    --approve-tint: #233a2c;
-    --wait: #e6c374;
-    --wait-tint: #3f331a;
-    --today: rgb(232 149 122 / 14%);
-    --annual: #2c4f3b;
-    --annual-ink: #cde8d5;
-    --bonus: #443b66;
-    --bonus-ink: #e0d9f5;
-    --sick: #5a4517;
-    --sick-ink: #f6e2b0;
-    --unpaid: #2b4a5b;
-    --unpaid-ink: #d0e5f0;
-    --away: #474136;
-    --away-ink: #e4dccd;
+    --paper: #0c1511;
+    --sheet: #14211b;
+    --tint: #203128;
+    --head: #1a2a22;
+    --input: #0c1511;
+    --ink: #e6f0ea;
+    --ink-soft: #c0d0c7;
+    --muted: #97aa9f;
+    --rule: #22332a;
+    --rule-strong: #35493f;
+    --field: #6f8479;
+    --edge: #22332a;
+    --shadow: none;
+    --button: #d5f26b;
+    --button-hover: #e3f99a;
+    --button-ink: #16300a;
+    --accent: #ff9d78;
+    --accent-tint: #46261a;
+    --approve: #7fd6ab;
+    --approve-tint: #17402d;
+    --approve-fill: #147d53;
+    --approve-hover: #1a7050;
+    --wait: #f0c766;
+    --wait-tint: #40330f;
+    --today: rgb(213 242 107 / 11%);
+    --sick: #d99c24;
+    --sick-ink: #231700;
+    --away: #4c5d54;
   }
+}
+
+/* A person's colour, by their name (avatar.ts). */
+.avatar--0 {
+  background: #ffd9c7;
+  color: #8a3412;
+}
+
+.avatar--1 {
+  background: #cfe9ff;
+  color: #134d77;
+}
+
+.avatar--2 {
+  background: #e6dcff;
+  color: #4b2f8f;
+}
+
+.avatar--3 {
+  background: #fce5a6;
+  color: #694800;
+}
+
+.avatar--4 {
+  background: #c9f0d9;
+  color: #0d5636;
+}
+
+.avatar--5 {
+  background: #ffd3e4;
+  color: #85174a;
 }
 
 *,
@@ -150,21 +175,21 @@ body {
 h1,
 h2,
 .brand {
-  font-family: var(--serif);
-  font-weight: 500;
+  font-weight: 650;
   line-height: 1.15;
   text-wrap: balance;
 }
 
 h1 {
   margin: 0;
-  font-size: clamp(1.9rem, 1.5rem + 1.6vw, 2.5rem);
-  letter-spacing: -0.01em;
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.25rem);
+  letter-spacing: -0.025em;
 }
 
 h2 {
   margin: 2.5rem 0 0.75rem;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
+  letter-spacing: -0.012em;
 }
 
 a {
@@ -174,12 +199,12 @@ a {
 }
 
 a:hover {
-  color: var(--accent);
+  color: var(--approve);
   text-decoration-color: currentcolor;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--approve);
   outline-offset: 2px;
 }
 
@@ -189,8 +214,8 @@ a:hover {
   top: -4rem;
   z-index: 20;
   padding: 0.75rem 1rem;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--button);
+  color: var(--button-ink);
 }
 
 .skip:focus {
@@ -199,6 +224,8 @@ a:hover {
 
 .brand {
   font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   text-decoration: none;
 }
 
@@ -212,6 +239,8 @@ a:hover {
   gap: 0.75rem 1.5rem;
   align-items: center;
   justify-content: space-between;
+  /* As high as its button, with one or without. */
+  min-height: 2.875rem;
   margin-bottom: 1.5rem;
 }
 
@@ -223,9 +252,10 @@ main .notice + * {
 
 .panel {
   padding: 1.25rem;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--sheet);
+  box-shadow: var(--shadow);
 }
 
 .avatar {
@@ -236,8 +266,6 @@ main .notice + * {
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
-  background: var(--away);
-  color: var(--away-ink);
   font: 600 0.75rem var(--sans);
   letter-spacing: 0.02em;
 }
@@ -250,7 +278,29 @@ main .notice + * {
   grid-template-columns: 1fr auto;
   align-items: center;
   padding: 0.75rem 1rem 0.5rem;
-  border-bottom: 1px solid var(--rule);
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+.side :focus-visible {
+  outline-color: var(--lime);
+}
+
+.side .brand:hover,
+.side .me:hover {
+  color: #fff;
+}
+
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: 0.7rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .side ul {
@@ -290,22 +340,23 @@ main .notice + * {
 
 .side nav a:hover,
 .more summary:hover {
-  background: var(--tint);
+  background: var(--brand-soft);
   color: inherit;
 }
 
 .side nav a[aria-current],
 .more summary.current {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-weight: 600;
 }
 
 .side .count {
   margin-left: 0.4rem;
   padding: 0.05rem 0.4rem;
   border-radius: 1rem;
-  background: var(--accent);
-  color: var(--paper);
+  background: #ff8a5c;
+  color: #3a1200;
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -315,7 +366,7 @@ main .notice + * {
   top: 0.75rem;
   right: 4rem;
   padding: 0 0.75rem;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--brand-rule);
 }
 
 .more-groups {
@@ -325,14 +376,15 @@ main .notice + * {
   z-index: 10;
   min-width: 13rem;
   padding: 0.5rem;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--brand-rule);
   border-radius: var(--radius);
-  background: var(--sheet);
+  background: var(--brand);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 30%);
 }
 
 .group {
   margin: 0.5rem 0.5rem 0.25rem;
-  color: var(--muted);
+  color: var(--brand-muted);
   font-size: 0.8125rem;
 }
 
@@ -350,13 +402,18 @@ main .notice + * {
 
 .me small {
   display: block;
-  color: var(--muted);
+  color: var(--brand-muted);
   font-size: 0.8125rem;
 }
 
+.me .avatar {
+  background: var(--lime);
+  color: var(--lime-ink);
+}
+
 .me[aria-current] .avatar {
-  background: var(--ink);
-  color: var(--paper);
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
 }
 
 main {
@@ -365,6 +422,14 @@ main {
 }
 
 @media (max-width: 59.99rem) {
+  .side nav > ul .icon {
+    display: none;
+  }
+
+  .more-groups > ul .icon {
+    display: block;
+  }
+
   .side nav > ul a {
     padding: 0 0.4rem;
     font-size: 0.875rem;
@@ -400,8 +465,6 @@ main {
     height: 100vh;
     padding: 1.75rem 1rem 1rem;
     overflow-y: auto;
-    border-right: 1px solid var(--rule);
-    border-bottom: 0;
   }
 
   .side .brand {
@@ -437,6 +500,7 @@ main {
     padding: 0;
     border: 0;
     background: none;
+    box-shadow: none;
   }
 
   .group {
@@ -473,6 +537,11 @@ main {
   }
 }
 
+body:has(> .message) {
+  min-height: 100vh;
+  background: var(--brand);
+}
+
 .message {
   max-width: 30rem;
   margin: 0 auto;
@@ -480,11 +549,10 @@ main {
 }
 
 .message .brand {
-  display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  justify-content: center;
   margin: 0 0 1.5rem;
+  color: var(--lime);
+  font-size: 2rem;
+  text-align: center;
 }
 
 .message .panel {
@@ -493,7 +561,7 @@ main {
 
 .message h1 {
   margin-bottom: 1rem;
-  font-size: 1.9rem;
+  font-size: 1.75rem;
 }
 
 .message .panel > :last-child {
@@ -531,49 +599,55 @@ main {
   align-items: center;
   min-height: 2.75rem;
   padding: 0 1.1rem;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--button);
   border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--paper);
-  font: 500 1rem var(--sans);
+  background: var(--button);
+  color: var(--button-ink);
+  font: 550 1rem var(--sans);
   text-decoration: none;
   cursor: pointer;
 }
 
 .button:hover {
-  background: var(--ink-hover);
-  color: var(--paper);
+  border-color: var(--button-hover);
+  background: var(--button-hover);
+  color: var(--button-ink);
 }
 
 .button--quiet {
   border-color: var(--field);
-  background: transparent;
+  background: var(--sheet);
   color: var(--ink);
 }
 
 .button--quiet:hover {
+  border-color: var(--field);
   background: var(--tint);
   color: var(--ink);
 }
 
 .button--approve {
-  border-color: var(--approve);
-  background: var(--approve-tint);
-  color: var(--approve);
+  border-color: var(--approve-fill);
+  background: var(--approve-fill);
+  color: #fff;
 }
 
 .button--approve:hover {
-  background: var(--approve);
-  color: var(--paper);
+  border-color: var(--approve-hover);
+  background: var(--approve-hover);
+  color: #fff;
 }
 
 .button--danger {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
 }
 
 .button--danger:hover {
-  background: var(--accent-hover);
+  border-color: var(--danger-hover);
+  background: var(--danger-hover);
+  color: #fff;
 }
 
 .period {
@@ -586,9 +660,11 @@ main {
 .period-steps {
   display: flex;
   align-items: center;
-  border: 1px solid var(--field);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
-  font-weight: 500;
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
 
@@ -627,9 +703,10 @@ main {
   max-width: 36rem;
   margin: 0 0 1rem;
   padding: 1.25rem;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--sheet);
+  box-shadow: var(--shadow);
 }
 
 .facts dt {
@@ -680,22 +757,23 @@ select {
   gap: 1rem;
 }
 
-.tile h2 {
+.tile h2,
+.next h2,
+.year h2 {
   margin: 0;
-  color: var(--ink-soft);
-  font: 500 1rem var(--sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 
 .tile .figure {
   margin: 0.5rem 0 0.75rem;
-  color: var(--ink-soft);
 }
 
 .tile strong {
   margin-right: 0.25rem;
-  color: var(--ink);
-  font: 500 3.25rem/1 var(--serif);
-  letter-spacing: -0.02em;
+  font: 680 3.75rem/1 var(--sans);
+  letter-spacing: -0.045em;
 }
 
 .tile .note {
@@ -703,29 +781,127 @@ select {
   font-size: 0.9375rem;
 }
 
+/* What people come for: the days they have left. */
+.tile:first-child {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+.tile:first-child .note {
+  color: #cfe3d8;
+}
+
+.tile:first-child strong {
+  color: var(--lime);
+}
+
 progress {
+  --bar: var(--tint);
+  --done: var(--approve);
+
   display: block;
   width: 100%;
   height: 0.5rem;
   overflow: hidden;
   border: 0;
   border-radius: 1rem;
-  background: var(--tint);
+  background: var(--bar);
   appearance: none;
 }
 
+.tile:first-child progress {
+  --bar: #2b5a46;
+  --done: var(--lime);
+}
+
 progress::-webkit-progress-bar {
-  background: var(--tint);
+  background: var(--bar);
 }
 
 progress::-webkit-progress-value {
   border-radius: 1rem;
-  background: var(--approve);
+  background: var(--done);
 }
 
 progress::-moz-progress-bar {
   border-radius: 1rem;
-  background: var(--approve);
+  background: var(--done);
+}
+
+.next p {
+  margin: 0.35rem 0 0;
+}
+
+.next .day {
+  margin: 0.6rem 0 0.5rem;
+  font-size: 1.75rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* The vacation year, a strip from its first day to its last */
+
+.year {
+  margin: 1rem 0;
+}
+
+.year svg {
+  display: block;
+  width: 100%;
+  height: 4rem;
+  margin-top: 0.75rem;
+}
+
+.year text {
+  fill: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.year-days {
+  fill: var(--tint);
+}
+
+.year-month {
+  stroke: var(--sheet);
+  stroke-width: 2;
+}
+
+.year-today {
+  fill: var(--ink);
+}
+
+.year-off {
+  fill: var(--away);
+}
+
+.year-off--annual_leave {
+  fill: var(--annual);
+}
+
+.year-off--bonus_day {
+  fill: var(--bonus);
+}
+
+.year-off--sick_leave {
+  fill: var(--sick);
+}
+
+.year-off--unpaid_leave {
+  fill: var(--unpaid);
+}
+
+.year-off--pending {
+  fill: var(--sheet);
+  stroke: var(--annual);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 2;
+}
+
+@media (max-width: 40rem) {
+  .year text {
+    font-size: 0.6875rem;
+  }
 }
 
 /* Tables: a wide one scrolls in its own box, which has to hold the unseen
@@ -734,9 +910,10 @@ progress::-moz-progress-bar {
 .scroll {
   position: relative;
   overflow-x: auto;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--sheet);
+  box-shadow: var(--shadow);
 }
 
 table {
@@ -766,7 +943,7 @@ th {
 .away-today ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 2.25rem;
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -777,6 +954,17 @@ th {
   gap: 0.75rem;
   align-items: center;
   min-width: 0;
+  padding: 0.8rem 1.25rem 0.8rem 0.8rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+}
+
+.away-today .avatar {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 0.875rem;
 }
 
 .away-today b {
@@ -856,10 +1044,29 @@ th {
   background: var(--sheet);
 }
 
+.calendar .who {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.calendar .who > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.calendar .avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.6875rem;
+}
+
 .calendar tbody .team {
   height: 2.5rem;
   border-top-color: var(--rule-strong);
-  background-color: var(--tint);
+  background-color: var(--head);
 }
 
 .calendar tbody th.team {
@@ -875,7 +1082,7 @@ th {
 }
 
 .calendar thead .today {
-  color: var(--accent);
+  color: var(--approve);
   font-weight: 600;
 }
 
@@ -899,7 +1106,7 @@ th {
   padding: 0 0.5rem;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--away);
   color: var(--away-ink);
   font-size: 0.8125rem;
@@ -935,6 +1142,11 @@ th {
 .bar--pending {
   border: 1.5px dashed currentcolor;
   background: var(--sheet);
+  color: var(--approve);
+}
+
+.bar--pending.bar--sick_leave {
+  color: var(--wait);
 }
 
 .absences {
@@ -1017,6 +1229,11 @@ main details:not(.reject) > summary {
   .calendar thead tr:first-child > td {
     width: 8rem;
   }
+
+  /* The name needs the room. */
+  .calendar .avatar {
+    display: none;
+  }
 }
 
 /* Records, a line each */
@@ -1039,7 +1256,7 @@ main details:not(.reject) > summary {
 .list thead th,
 .list thead td {
   border-top: 0;
-  background: var(--tint);
+  background: var(--head);
   color: var(--ink-soft);
   font-size: 0.875rem;
   font-weight: 500;
@@ -1047,7 +1264,7 @@ main details:not(.reject) > summary {
 }
 
 .list tbody tr:hover {
-  background: color-mix(in srgb, var(--tint) 45%, transparent);
+  background: var(--head);
 }
 
 .list .number {
@@ -1245,8 +1462,9 @@ p.error {
   margin: 0 0 1.5rem;
   padding: 0.75rem 1rem;
   background: var(--sheet);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 /* Forms: a label close to its field, the fields apart. */
@@ -1310,10 +1528,11 @@ p.error {
   max-width: 36rem;
   margin: 0 0 1rem;
   padding: 0;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--sheet);
   list-style: none;
+  box-shadow: var(--shadow);
 }
 
 .rows li {
@@ -1390,7 +1609,7 @@ input[aria-invalid='true'] {
 }
 
 .link:hover {
-  color: var(--accent);
+  color: var(--approve);
 }
 
 .years a {
@@ -1414,7 +1633,6 @@ input[aria-invalid='true'] {
   gap: 0.5rem 1.5rem;
   align-items: center;
   justify-content: space-between;
-  max-width: 60rem;
   margin: 2.5rem 0 0.75rem;
 }
 
@@ -1427,7 +1645,6 @@ input[aria-invalid='true'] {
 .cards {
   display: grid;
   gap: 0.75rem;
-  max-width: 60rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1485,7 +1702,8 @@ input[aria-invalid='true'] {
   padding: 0 1.1rem;
   border: 1px solid var(--field);
   border-radius: var(--radius);
-  font-weight: 500;
+  background: var(--sheet);
+  font-weight: 550;
   cursor: pointer;
 }
 
@@ -1568,10 +1786,11 @@ input[aria-invalid='true'] {
 .steps li {
   position: relative;
   padding: 1.25rem 1.25rem 0.5rem 3.5rem;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--sheet);
   counter-increment: step;
+  box-shadow: var(--shadow);
 }
 
 .steps li::before {
