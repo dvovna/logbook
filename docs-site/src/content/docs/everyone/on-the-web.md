@@ -40,7 +40,7 @@ Your own time off you always see in full.
 
 ## My time off
 
-What you have left and used in your vacation year, in calendar and in working days, and all your requests with their status. A rejected one shows the reason.
+What you have left and used in your vacation year, in calendar and in working days, and your next time off. **Your year** draws the vacation year as a strip with your time off on it: a dashed one waits for approval, and the thin line is today. Under it are all your requests with their status. A rejected one shows the reason.
 
 - **Request time off** asks for the first and the last day, the type and a comment, with what you have left beside it. The same rules hold as in [Slack](/logbook/docs/everyone/request-time-off/).
 - **Cancel** beside a request takes it back: one that waits, or approved time off before its first day.

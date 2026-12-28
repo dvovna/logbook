@@ -4,6 +4,10 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### On the web
+- The pages have a new look: a dark green navigation with icons, white sheets, stronger colours for the types of leave, and a colour for each person. The dark theme goes with it.
+- **My time off** shows your next time off, and your vacation year as a strip with your time off on it.
+
 ## [0.13.1] - 2026-12-24
 
 The web says how to start logging time. Slack is as it was. Update step: none, only the new image.

@@ -164,7 +164,13 @@ const teamRows = (
     ${shown.map(
       (person) =>
         html`<tr>
-          <th scope="row">${person.name}${person.isViewer && ' (you)'}</th>
+          <th scope="row">
+            <span class="who"
+              >${avatar(person.name)}<span
+                >${person.name}${person.isViewer && ' (you)'}</span
+              ></span
+            >
+          </th>
           ${cellsOf(person, days, holidays)}
         </tr>`,
     )}

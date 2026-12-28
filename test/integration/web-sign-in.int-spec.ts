@@ -290,7 +290,7 @@ describe('Signing in on the web', () => {
   it('asks for fonts that are there', async () => {
     const page = await new WebClient(t).get('/app/sign-in');
     const fonts = [...page.text.matchAll(/href="(\/fonts\/[^"]+)"/g)];
-    expect(fonts).toHaveLength(2);
+    expect(fonts).toHaveLength(1);
 
     // The test app serves no files of public/.
     for (const [, path] of fonts) {

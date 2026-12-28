@@ -11,6 +11,7 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { personLabel } from 'src/labels/labels';
 import { avatar } from 'src/web/pages/avatar';
 import { Html, html } from 'src/web/pages/html';
+import { ICONS } from 'src/web/pages/icons';
 
 export enum WebPage {
   Calendar = 'calendar',
@@ -32,6 +33,7 @@ const MORE_GROUPS = ['Manage', 'Settings'] as const;
 interface IPageLink {
   title: string;
   path: string;
+  icon?: Html;
   // None: Account, which the person's own name opens.
   group?: 'Mine' | (typeof MORE_GROUPS)[number];
   shown: (user: IUserViewModel, features: IWorkspaceFeatures) => boolean;
@@ -47,18 +49,21 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
   [WebPage.Calendar]: {
     title: 'Who is away',
     path: '/app/calendar',
+    icon: ICONS.calendar,
     group: 'Mine',
     shown: (_user, { timeOff }) => timeOff,
   },
   [WebPage.TimeOff]: {
     title: 'My time off',
     path: '/app/time-off',
+    icon: ICONS.sun,
     group: 'Mine',
     shown: (_user, { timeOff }) => timeOff,
   },
   [WebPage.MyTime]: {
     title: 'My time',
     path: '/app/my-time',
+    icon: ICONS.clock,
     group: 'Mine',
     shown: (user, features) =>
       showsTime(features) || needsFirstProject(user, features),
@@ -66,30 +71,35 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
   [WebPage.Approvals]: {
     title: 'Approvals',
     path: '/app/approvals',
+    icon: ICONS.check,
     group: 'Mine',
     shown: ({ role }) => MANAGER_ROLES.includes(role),
   },
   [WebPage.Projects]: {
     title: 'Projects',
     path: '/app/projects',
+    icon: ICONS.folder,
     group: 'Manage',
     shown: ({ role }) => PROJECT_ROLES.includes(role),
   },
   [WebPage.People]: {
     title: 'People',
     path: '/app/people',
+    icon: ICONS.person,
     group: 'Manage',
     shown: ({ role }) => ADMIN_AND_HR_ROLES.includes(role),
   },
   [WebPage.Teams]: {
     title: 'Teams',
     path: '/app/teams',
+    icon: ICONS.people,
     group: 'Manage',
     shown: ({ role }) => ADMIN_AND_HR_ROLES.includes(role),
   },
   [WebPage.Policies]: {
     title: 'Policies',
     path: '/app/policies',
+    icon: ICONS.document,
     group: 'Manage',
     shown: ({ role }, { timeOff }) =>
       timeOff && ADMIN_AND_HR_ROLES.includes(role),
@@ -97,12 +107,14 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
   [WebPage.Export]: {
     title: 'Export',
     path: '/app/export',
+    icon: ICONS.download,
     group: 'Settings',
     shown: ({ role }) => role === UserRole.Admin,
   },
   [WebPage.Settings]: {
     title: 'Settings',
     path: '/app/settings',
+    icon: ICONS.sliders,
     group: 'Settings',
     shown: ({ role }) => role === UserRole.Admin,
   },
@@ -113,8 +125,8 @@ export const WEB_PAGES: Record<WebPage, IPageLink> = {
   },
 };
 
-// Every page's fonts, asked for with the page, before its stylesheet names them.
-const FONTS = ['plex-sans-latin', 'newsreader-latin'];
+// Every page's font, asked for with the page, before its stylesheet names it.
+const FONTS = ['plex-sans-latin'];
 
 const document = (title: string, body: Html) =>
   `<!doctype html>${html`<html lang="en">
@@ -165,7 +177,7 @@ const pageLinks = (ids: WebPage[], { features, current }: INavigation) =>
           <a
             href="${WEB_PAGES[id].path}"
             ${id === current && html`aria-current="page"`}
-            >${WEB_PAGES[id].title}${
+            >${WEB_PAGES[id].icon}${WEB_PAGES[id].title}${
               id === WebPage.Approvals &&
               features.waiting > 0 &&
               html` <span class="count">${features.waiting}</span>`
@@ -258,9 +270,7 @@ export const messagePage = ({ title, body }: { title: string; body: Html }) =>
   document(
     title,
     html`<main class="message">
-      <p class="brand">
-        <img src="/favicon.svg" alt="" width="32" height="32" /> Logbook
-      </p>
+      <p class="brand">Logbook</p>
       <div class="panel">
         <h1>${title}</h1>
         ${body}
