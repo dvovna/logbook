@@ -44,7 +44,9 @@ import {
   holidaysPage,
   IHolidayImport,
   IPolicyForm,
+  policiesAddress,
   policiesPage,
+  PoliciesSort,
   POLICY_COLUMNS,
   policyPage,
 } from 'src/web/policies/policies.page';
@@ -80,10 +82,7 @@ export class PoliciesController {
     @Req() req: Request,
   ): Promise<string> {
     return page({
-      ...(await this.readList(
-        req.user!,
-        sortIn(req.query.sort, POLICY_COLUMNS),
-      )),
+      ...(await this.readList(req.user!, sortOf(req))),
       notice: noticeOf(done, req),
     });
   }
@@ -185,8 +184,11 @@ export class PoliciesController {
       res.redirect(
         303,
         policy
-          ? withNotice(PATH, 'saved')
-          : withNotice(`${PATH}/${saved.id}/holidays`, 'created'),
+          ? withNotice(policiesAddress(sortOf(req)), 'saved')
+          : withNotice(
+              policiesAddress(sortOf(req), `/${saved.id}/holidays`),
+              'created',
+            ),
       );
     } catch (error) {
       await this.send(res, user, policy, { form, error: refusalOf(error) });
@@ -243,12 +245,14 @@ export class PoliciesController {
     const year = yearIn(textIn(body, 'year'));
     const countryCode = countryIn(textIn(body, 'country'));
 
+    let imported: number;
+
     try {
       if (!countryCode) {
         throw new ValidationError('Choose a country.');
       }
 
-      await this.holidayImport.import(
+      imported = await this.holidayImport.import(
         {
           policyId: policy.id,
           countryCode,
@@ -269,7 +273,13 @@ export class PoliciesController {
       return;
     }
 
-    res.redirect(303, `${PATH}/${id}/holidays?year=${year}&done=imported`);
+    res.redirect(
+      303,
+      withNotice(
+        policiesAddress(sortOf(req), `/${id}/holidays`, { year }),
+        imported ? 'imported' : 'nothing-imported',
+      ),
+    );
   }
 
   private async write(
@@ -355,24 +365,21 @@ export class PoliciesController {
       .type('html')
       .send(
         page({
-          ...(await this.readList(user)),
+          ...(await this.readList(user, sortOf(res.req))),
           over: {
             title: policy?.name ?? 'Create a policy',
             kind: 'drawer',
-            closes: PATH,
+            closes: policiesAddress(sortOf(res.req)),
             notice,
             again: !!error,
             unsaved: !!error,
-            body: policyPage(policy, form, error),
+            body: policyPage(policy, form, error, sortOf(res.req)),
           },
         }),
       );
   }
 
-  private async readList(
-    user: IUserViewModel,
-    sort: Parameters<typeof policiesPage>[2] = null,
-  ) {
+  private async readList(user: IUserViewModel, sort: PoliciesSort) {
     const slackTeamId = user.slack_team_id;
     const [policies, company, features] = await Promise.all([
       this.policiesService.findMany({ slackTeamId }),
@@ -414,7 +421,7 @@ export class PoliciesController {
     },
   ) {
     const [list, holidays] = await Promise.all([
-      this.readList(user),
+      this.readList(user, sortOf(res.req)),
       this.holidaysService.findMany({
         slackTeamId: user.slack_team_id,
         vacationPolicyId: policy.id,
@@ -430,7 +437,7 @@ export class PoliciesController {
           over: {
             title: `Holidays of ${policy.name}`,
             kind: 'drawer',
-            closes: PATH,
+            closes: policiesAddress(sortOf(res.req)),
             notice,
             again,
             nothingToLose: true,
@@ -442,6 +449,7 @@ export class PoliciesController {
                 .filter(({ date }) => date.startsWith(String(year)))
                 .sort((a, b) => a.date.localeCompare(b.date)),
               toImport,
+              sort: sortOf(res.req),
               error,
             }),
           },
@@ -449,6 +457,8 @@ export class PoliciesController {
       );
   }
 }
+
+const sortOf = ({ query }: Request) => sortIn(query.sort, POLICY_COLUMNS);
 
 const offeredYears = () => {
   const now = new Date().getUTCFullYear();

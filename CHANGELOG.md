@@ -5,7 +5,10 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### On the web
-- Tables sort by a click on a column's title, and a second click turns the order round: people, teams, policies, your requests, the entries of a week and your decisions. On a phone the titles are a **Sort by** line above the list.
+- Tables sort by a click on a column's title, and a second click turns the order round: people, teams, projects, policies, your requests, the entries of a week and your decisions. On a phone the titles are a **Sort by** line above the list.
+- **Who is away** goes straight to a month.
+- Deactivating someone asks first, and rejecting says that the reason is optional and what happens without one.
+- Importing public holidays says so when the calendar has none for the country and year.
 
 ## [0.15.0] - 2026-12-28
 

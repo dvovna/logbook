@@ -57,14 +57,19 @@ const decide = (path: string, id: string, what: string, seen?: string) => {
       body: html`<p>${what}</p>
         <form method="post" action="${path}/reject" class="stack">
           ${seenField}
-          <label for="${popupId}-reason">Reason, for them to read</label>
+          <label for="${popupId}-reason">Reason (optional)</label>
           <input
             id="${popupId}-reason"
             type="text"
             name="reason"
             autofocus
+            aria-describedby="${popupId}-note"
             maxlength="${MAX_REJECTION_REASON_LENGTH}"
           />
+          <p class="note" id="${popupId}-note">
+            They read it in the message. Without one they only learn that it was
+            rejected.
+          </p>
           <div><button class="button button--danger">Reject</button></div>
         </form>`,
     })}

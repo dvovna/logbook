@@ -7,7 +7,13 @@ import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import IVacationPolicyViewModel from '@modules/vacation-policies/types/vacation-policy.interface';
 import { formError } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
-import { addressOf, ISort, sorted, sortHeaders } from 'src/web/pages/sort';
+import {
+  addressOf,
+  ISort,
+  sorted,
+  sortHeaders,
+  sortParam,
+} from 'src/web/pages/sort';
 import { leave } from 'src/web/pages/panel';
 
 // As typed.
@@ -28,11 +34,21 @@ export const POLICY_COLUMNS = [
   'carryover',
 ] as const;
 
+// Null: by name.
+export type PoliciesSort = ISort<(typeof POLICY_COLUMNS)[number]> | null;
+
+// `path`: after /app/policies. The order stays while a panel is open over the
+// list, and after it.
+export const policiesAddress = (
+  sort: PoliciesSort,
+  path = '',
+  query: Record<string, string | number> = {},
+) => addressOf(`/app/policies${path}`, { ...query, sort: sortParam(sort) });
+
 export const policiesPage = (
   policies: IVacationPolicyViewModel[],
   companyPolicyId: string | null,
-  // Null: by name.
-  sort: ISort<(typeof POLICY_COLUMNS)[number]> | null,
+  sort: PoliciesSort,
 ) => {
   const header = sortHeaders(
     sort ?? { column: 'name', descending: false },
@@ -70,7 +86,9 @@ export const policiesPage = (
                   (policy) =>
                     html`<tr>
                       <th scope="row">
-                        <a href="/app/policies/${policy.id}">${policy.name}</a>
+                        <a href="${policiesAddress(sort, `/${policy.id}`)}"
+                          >${policy.name}</a
+                        >
                       </th>
                       <td class="number">
                         ${formatDays(policy.vacation_days)}
@@ -82,7 +100,7 @@ export const policiesPage = (
                       </td>
                       <td>
                         <a
-                          href="/app/policies/${policy.id}/holidays"
+                          href="${policiesAddress(sort, `/${policy.id}/holidays`)}"
                           aria-label="Holidays of ${policy.name}"
                           >Holidays</a
                         >
@@ -132,11 +150,12 @@ export const policyPage = (
   policy: IVacationPolicyViewModel | null,
   form: IPolicyForm,
   error: string | null,
+  sort: PoliciesSort,
 ) =>
   html`${formError(error)}
     <form
       method="post"
-      action="/app/policies/${policy?.id ?? 'new'}"
+      action="${policiesAddress(sort, `/${policy?.id ?? 'new'}`)}"
       class="stack"
     >
       <label for="name">Name</label>
@@ -159,9 +178,11 @@ export const policyPage = (
         <button class="button">${policy ? 'Save' : 'Create'}</button>
         ${
           policy &&
-          html`<a href="/app/policies/${policy.id}/holidays">Holidays</a>`
+          html`<a href="${policiesAddress(sort, `/${policy.id}/holidays`)}"
+            >Holidays</a
+          >`
         }
-        ${leave('/app/policies')}
+        ${leave(policiesAddress(sort))}
       </div>
     </form>`;
 
@@ -177,6 +198,7 @@ export const holidaysPage = ({
   years,
   holidays,
   toImport,
+  sort,
   error,
 }: {
   policy: IVacationPolicyViewModel;
@@ -184,9 +206,13 @@ export const holidaysPage = ({
   years: number[];
   holidays: IHolidayViewModel[];
   toImport: IHolidayImport;
+  sort: PoliciesSort;
   error: string | null;
 }) => {
-  const path = `/app/policies/${policy.id}/holidays`;
+  const itsPath = `/${policy.id}/holidays`;
+  const path = policiesAddress(sort, itsPath);
+  const yearAt = (each: number) =>
+    policiesAddress(sort, itsPath, { year: each });
   const country = COUNTRIES.find(({ code }) => code === toImport.country);
 
   return html`${formError(error)}
@@ -194,7 +220,7 @@ export const holidaysPage = ({
       ${years.map(
         (each) =>
           html`<a
-            href="${path}?year=${each}"
+            href="${yearAt(each)}"
             ${each === year && html`aria-current="page"`}
             >${each}</a
           >`,
@@ -242,10 +268,15 @@ export const holidaysPage = ({
             }
             <div class="actions">
               <button class="button">Import</button>
-              <a href="${path}?year=${year}">Another country</a>
+              <a href="${yearAt(year)}">Another country</a>
             </div>
           </form>`
-        : html`<form method="get" action="${path}" class="filter">
+        : html`<form
+            method="get"
+            action="/app/policies${itsPath}"
+            class="filter"
+          >
+            ${sort && html`<input type="hidden" name="sort" value="${sortParam(sort)}" />`}
             <input type="hidden" name="year" value="${year}" />
             <label for="country">Country</label>
             <select id="country" name="country">
@@ -258,6 +289,6 @@ export const holidaysPage = ({
           </form>`
     }
     <p>
-      <a href="/app/policies/${policy.id}">The policy</a>
+      <a href="${policiesAddress(sort, `/${policy.id}`)}">The policy</a>
     </p>`;
 };

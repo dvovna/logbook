@@ -198,4 +198,30 @@ describe('Panels over the web pages', () => {
       (await client.get('/app/my-time?week=2026-06-08')).text,
     ).not.toContain('of earlier weeks');
   });
+
+  it('asks before it deactivates someone', async () => {
+    const bob = await workspace.addUser({ name: 'Bob' });
+    const { text } = await client.get(`/app/people/${bob.id}`);
+
+    expect(text).toMatch(/popovertarget="deactivate"/);
+    expect(text).toMatch(/id="deactivate"\s+popover/);
+    expect(text).toContain('Deactivate Bob?');
+
+    await client.post(`/app/people/${bob.id}/deactivate`);
+
+    // Nothing to lose the other way.
+    expect((await client.get(`/app/people/${bob.id}`)).text).not.toContain(
+      'popovertarget="deactivate"',
+    );
+  });
+
+  it('says so when a calendar has no holidays to import', async () => {
+    const policy = await workspace.addVacationPolicy({ name: 'Standard' });
+    const url = `/app/policies/${policy.id}/holidays`;
+    const answer = await client.post(url, { year: '2026', country: 'DE' });
+
+    expect(answer.headers.location).toBe(
+      `${url}?year=2026&done=nothing-imported`,
+    );
+  });
 });

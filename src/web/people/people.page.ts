@@ -11,7 +11,7 @@ import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
 import { formError, shownValue } from 'src/web/pages/form';
 import { avatar } from 'src/web/pages/avatar';
 import { html } from 'src/web/pages/html';
-import { leave, placeOf } from 'src/web/pages/panel';
+import { leave, placeOf, popup, popupButton } from 'src/web/pages/panel';
 import {
   addressOf,
   ISort,
@@ -70,6 +70,7 @@ export const PEOPLE_COLUMNS = [
 type PeopleColumn = (typeof PEOPLE_COLUMNS)[number];
 
 export const NO_TEAM = 'none';
+const DEACTIVATE = 'deactivate';
 export const PEOPLE_PATH = '/app/people';
 
 // `path`: after /app/people.
@@ -332,6 +333,36 @@ const daysLeft = ({ usage, limits }: IVacationPeriodUsageData) => {
   </section>`;
 };
 
+// Deactivating asks first: it signs the person out at once.
+const accessButton = (person: IUserViewModel, action: string) => {
+  if (!person.is_active) {
+    return html`<form method="post" action="${action}">
+      <button class="button button--quiet">Make active</button>
+    </form>`;
+  }
+
+  return html`${popupButton(DEACTIVATE, 'Deactivate', { kind: 'button--quiet' })}
+  ${popup(DEACTIVATE, {
+    title: `Deactivate ${personLabel(person)}?`,
+    kind: 'dialog',
+    body: html`<p>
+        They are signed out everywhere. Requests that wait for their approval go
+        to someone else. You can make them active again.
+      </p>
+      <form method="post" action="${action}" class="actions">
+        <button class="button button--danger">Deactivate</button>
+        <button
+          type="button"
+          class="button button--quiet"
+          popovertarget="${DEACTIVATE}"
+          popovertargetaction="hide"
+        >
+          Keep active
+        </button>
+      </form>`,
+  })}`;
+};
+
 export const personPage = (shown: IPersonPage) => {
   const { person, viewer } = shown;
 
@@ -357,14 +388,10 @@ export const personPage = (shown: IPersonPage) => {
       canChangeUser(viewer.role, person.role, {
         isActive: !person.is_active,
       }) &&
-      html`<form
-        method="post"
-        action="${peopleAddress(shown.filter, `/${person.id}/${change}`)}"
-      >
-        <button class="button button--quiet">
-          ${person.is_active ? 'Deactivate' : 'Make active'}
-        </button>
-      </form>`
+      accessButton(
+        person,
+        peopleAddress(shown.filter, `/${person.id}/${change}`),
+      )
     }
     ${
       shown.hasGoogle &&

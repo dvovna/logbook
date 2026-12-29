@@ -172,4 +172,46 @@ describe('Sorting on the web', () => {
       'Mon, 15 Jun 2026',
     ]);
   });
+
+  it('sorts projects, those without a client last, and keeps it in a panel', async () => {
+    const ada = await workspace.addUser({ name: 'Ada', role: UserRole.Admin });
+    const acme = await workspace.addClient({ name: 'Acme' });
+    const zed = await workspace.addClient({ name: 'Zed' });
+
+    await workspace.addProject({ name: 'App', client_id: zed.id });
+    await workspace.addProject({ name: 'Internal' });
+    const site = await workspace.addProject({
+      name: 'Site',
+      client_id: acme.id,
+    });
+    client = await signedIn(t, workspace, ada);
+
+    const projects = async (sort: string) =>
+      firstCells(await get(`/app/projects?sort=${sort}`), 'Projects');
+
+    expect(await projects('')).toEqual(['App', 'Internal', 'Site']);
+    expect(await projects('client')).toEqual(['Site', 'App', 'Internal']);
+
+    const saved = await client.post(`/app/projects/${site.id}?sort=client`, {
+      name: 'Site',
+    });
+
+    expect(saved.headers.location).toBe(
+      `/app/projects?sort=client&done=saved#at-${site.id}`,
+    );
+  });
+
+  it('keeps the order of the policies through their panels', async () => {
+    const ada = await workspace.addUser({ name: 'Ada', role: UserRole.Admin });
+    const { id } = await workspace.addVacationPolicy({ name: 'Junior' });
+
+    client = await signedIn(t, workspace, ada);
+
+    const holidays = await get(`/app/policies/${id}/holidays?sort=-working`);
+
+    expect(holidays).toContain(
+      `href="/app/policies/${id}/holidays?year=2027&amp;sort=-working"`,
+    );
+    expect(holidays).toContain('href="/app/policies?sort=-working"');
+  });
 });
