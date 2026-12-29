@@ -35,11 +35,20 @@ import { html } from 'src/web/pages/html';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { leave, popup } from 'src/web/pages/panel';
-import { timeOffPage } from 'src/web/time-off/time-off.page';
+import {
+  LATEST_FIRST,
+  REQUEST_COLUMNS,
+  RequestsSort,
+  timeOffPage,
+} from 'src/web/time-off/time-off.page';
+import { sortIn } from 'src/web/pages/sort';
 import { FAR_AHEAD } from 'src/web/time-off/time-off-year';
 import { Pages } from 'src/web/web-controller.decorator';
 
 const MAX_PAGE = 10_000;
+const REQUEST_COLUMN_NAMES = Object.keys(
+  REQUEST_COLUMNS,
+) as (keyof typeof REQUEST_COLUMNS)[];
 const OPEN_STATUSES = [
   VacationRequestStatus.Pending,
   VacationRequestStatus.Approved,
@@ -94,7 +103,11 @@ export class TimeOffController {
       return res.redirect(303, '/app');
     }
 
-    const { usage, body } = await this.overview(user, pageNumberOf(pageNumber));
+    const { usage, body } = await this.overview(
+      user,
+      pageNumberOf(pageNumber),
+      sortIn(req.query.sort, REQUEST_COLUMN_NAMES) ?? LATEST_FIRST,
+    );
 
     return res.type('html').send(
       page({
@@ -196,7 +209,11 @@ export class TimeOffController {
     res.redirect(303, withNotice(PATH, 'canceled'));
   }
 
-  private async overview(user: IUserViewModel, pageNumber: number) {
+  private async overview(
+    user: IUserViewModel,
+    pageNumber: number,
+    sort: RequestsSort,
+  ) {
     const usageRead = this.usageService.getCurrentVacationPeriodUsage(user);
     const [usage, timeOff, requests] = await Promise.all([
       usageRead,
@@ -214,7 +231,10 @@ export class TimeOffController {
       this.vacationRequestsService.search({
         filters: { slackTeamId: user.slack_team_id, userId: user.id },
         page: pageNumber,
-        orderBy: ['start_date:desc'],
+        orderBy: [
+          `${REQUEST_COLUMNS[sort.column]}:${sort.descending ? 'desc' : 'asc'}`,
+          ...(sort.column === 'dates' ? [] : ['start_date:desc']),
+        ],
       }),
     ]);
 
@@ -225,6 +245,7 @@ export class TimeOffController {
         requests,
         timeOff,
         await this.approversOf(requests.items, user),
+        sort,
       ),
     };
   }
@@ -325,7 +346,7 @@ export class TimeOffController {
   ) {
     const [features, { usage, body }] = await Promise.all([
       this.frame.read(user),
-      this.overview(user, 1),
+      this.overview(user, 1, LATEST_FIRST),
     ]);
 
     if (!features.timeOff) {

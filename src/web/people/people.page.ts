@@ -12,6 +12,13 @@ import { formError, shownValue } from 'src/web/pages/form';
 import { avatar } from 'src/web/pages/avatar';
 import { html } from 'src/web/pages/html';
 import { leave, placeOf } from 'src/web/pages/panel';
+import {
+  addressOf,
+  ISort,
+  sorted,
+  sortHeaders,
+  sortParam,
+} from 'src/web/pages/sort';
 
 // As typed.
 export interface IPersonForm {
@@ -48,24 +55,34 @@ export interface IPeopleFilter {
   search: string;
   // A team's ID, NO_TEAM or '' for everyone.
   team: string;
+  // Null: by name.
+  sort: ISort<PeopleColumn> | null;
 }
+
+export const PEOPLE_COLUMNS = [
+  'name',
+  'email',
+  'team',
+  'role',
+  'access',
+] as const;
+
+type PeopleColumn = (typeof PEOPLE_COLUMNS)[number];
 
 export const NO_TEAM = 'none';
 export const PEOPLE_PATH = '/app/people';
 
 // `path`: after /app/people.
 export const peopleAddress = (
-  { search, team }: IPeopleFilter,
+  { search, team, sort }: IPeopleFilter,
   path = '',
   place?: string,
-) => {
-  const query = new URLSearchParams({
-    ...(search ? { search } : {}),
-    ...(team ? { team } : {}),
-  }).toString();
-
-  return `${PEOPLE_PATH}${path}${query ? `?${query}` : ''}${place ? `#${place}` : ''}`;
-};
+) =>
+  addressOf(
+    `${PEOPLE_PATH}${path}`,
+    { search, team, sort: sortParam(sort) },
+    place,
+  );
 
 const isShown = (
   { name, email, team_id: teamId }: IUserViewModel,
@@ -75,7 +92,7 @@ const isShown = (
   `${name}\n${email}`.toLowerCase().includes(search.toLowerCase());
 
 const filterForm = (
-  { search, team }: IPeopleFilter,
+  { search, team, sort }: IPeopleFilter,
   teamNames: Map<string, string>,
 ) =>
   html`<form method="get" action="${PEOPLE_PATH}" class="filter" role="search">
@@ -101,8 +118,9 @@ const filterForm = (
           </option>`,
       )}
     </select>
+    ${sort && html`<input type="hidden" name="sort" value="${sortParam(sort)}" />`}
     <button class="button button--quiet">Show</button>
-    ${(search || team) && html`<a href="${PEOPLE_PATH}">Everyone</a>`}
+    ${(search || team) && html`<a href="${peopleAddress({ search: '', team: '', sort })}">Everyone</a>`}
   </form>`;
 
 export const peoplePage = (
@@ -111,13 +129,30 @@ export const peoplePage = (
   withoutSlack: boolean,
   filter: IPeopleFilter,
 ) => {
-  const sorted = people
+  const byName = people
     .filter((person) => isShown(person, filter))
-    .sort(
-      (a, b) =>
-        Number(b.is_active) - Number(a.is_active) ||
-        personLabel(a).localeCompare(personLabel(b)),
-    );
+    .sort((a, b) => personLabel(a).localeCompare(personLabel(b)));
+  const inOrder = sorted(byName, filter.sort, {
+    name: (person) => personLabel(person),
+    email: ({ email }) => email,
+    team: ({ team_id: teamId }) => (teamId && teamNames.get(teamId)) || '',
+    role: ({ role }) => ROLE_DISPLAY_NAME[role],
+    access: ({ is_active: isActive }) => Number(!isActive),
+  });
+  // Who left comes last, unless that is what it is sorted by.
+  const listed =
+    filter.sort?.column === 'access'
+      ? inOrder
+      : inOrder.sort((a, b) => Number(b.is_active) - Number(a.is_active));
+  const header = sortHeaders(
+    filter.sort ?? { column: 'name', descending: false },
+    (sort) =>
+      addressOf(PEOPLE_PATH, {
+        search: filter.search,
+        team: filter.team,
+        sort,
+      }),
+  );
 
   const withoutTeam = people.filter(
     ({ is_active, team_id }) => is_active && !team_id,
@@ -130,29 +165,28 @@ export const peoplePage = (
     ${
       withoutTeam > 0 &&
       html`<p class="note">
-        <a href="${peopleAddress({ search: '', team: NO_TEAM })}"
+        <a
+          href="${peopleAddress({ search: '', team: NO_TEAM, sort: filter.sort })}"
           >${withoutTeam} without a team</a
         >: their requests go to HR or an admin.
       </p>`
     }
     <div class="toolbar">
       ${filterForm(filter, teamNames)}
-      ${sorted.length < people.length && html`<span class="note">${sorted.length} of ${people.length} people</span>`}
+      ${listed.length < people.length && html`<span class="note">${listed.length} of ${people.length} people</span>`}
     </div>
-    ${sorted.length === 0 && html`<p>Nobody like that.</p>`}
+    ${listed.length === 0 && html`<p>Nobody like that.</p>`}
     <div class="scroll" tabindex="0" role="region" aria-label="People">
       <table class="list list--stacked list--people">
         <thead>
           <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Email</th>
-            <th scope="col">Team</th>
-            <th scope="col">Role</th>
-            <th scope="col">Access</th>
+            ${header('name', 'Name')} ${header('email', 'Email')}
+            ${header('team', 'Team')} ${header('role', 'Role')}
+            ${header('access', 'Access')}
           </tr>
         </thead>
         <tbody>
-          ${sorted.map(
+          ${listed.map(
             (person) =>
               html`<tr id="${placeOf(person.id)}">
                 <th scope="row" class="person">

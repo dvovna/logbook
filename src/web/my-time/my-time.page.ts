@@ -16,6 +16,7 @@ import {
 } from 'src/time-entries/types/timesheet.types';
 import { html } from 'src/web/pages/html';
 import { periodNav } from 'src/web/pages/period';
+import { addressOf, ISort, sorted, sortHeaders } from 'src/web/pages/sort';
 import { status } from 'src/web/pages/status';
 
 const SATURDAY = 5;
@@ -123,16 +124,23 @@ const openBefore = ({ count, weekStart }: ITimesheetOpenBefore) =>
     >
   </p>`;
 
+export const ENTRY_COLUMNS = ['day', 'project', 'hours', 'status'] as const;
+
+// The table is far down its page.
+const ENTRIES = 'entries';
+
 export const myTimePage = (
   { week, entries, billedIds }: ITimesheetWeekWithEntries,
   before: ITimesheetOpenBefore | null,
+  // Null: by day.
+  sort: ISort<(typeof ENTRY_COLUMNS)[number]> | null = null,
 ) => {
   const names = new Map(
     week.rows.map(({ projectId, projectName }) => [projectId, projectName]),
   );
   const nameOf = ({ project_id }: ITimeEntryViewModel) =>
     names.get(project_id) ?? '';
-  const shown = entries
+  const byDay = entries
     .filter((entry) => entry.status !== TimeEntryStatus.Cancelled)
     .sort(
       (a, b) =>
@@ -140,6 +148,17 @@ export const myTimePage = (
         nameOf(a).localeCompare(nameOf(b)) ||
         a.created_at.localeCompare(b.created_at),
     );
+  const shown = sorted(byDay, sort, {
+    day: (entry) => entry.work_date,
+    project: nameOf,
+    hours: (entry) => entry.minutes,
+    status: (entry) => TIME_ENTRY_STATUS_LABELS[entry.status].label,
+  });
+  const header = sortHeaders(
+    sort ?? { column: 'day', descending: false },
+    (each) =>
+      addressOf('/app/my-time', { week: week.weekStart, sort: each }, ENTRIES),
+  );
 
   return html`<div class="toolbar">
       ${periodNav({
@@ -159,15 +178,14 @@ export const myTimePage = (
     ${
       shown.length
         ? html`${weekTable(week)}
-            <h2>Entries</h2>
+            <h2 id="${ENTRIES}">Entries</h2>
             <div class="scroll" tabindex="0" role="region" aria-label="Entries">
               <table class="list list--stacked list--entries">
                 <thead>
                   <tr>
-                    <th scope="col">Day</th>
-                    <th scope="col">Project</th>
-                    <th scope="col" class="number">Hours</th>
-                    <th scope="col">Status</th>
+                    ${header('day', 'Day')} ${header('project', 'Project')}
+                    ${header('hours', 'Hours', { isNumber: true })}
+                    ${header('status', 'Status')}
                   </tr>
                 </thead>
                 <tbody>

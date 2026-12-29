@@ -39,11 +39,13 @@ import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { noticeOf, withNotice, nameSubject } from 'src/web/pages/notices';
+import { sortIn } from 'src/web/pages/sort';
 import {
   holidaysPage,
   IHolidayImport,
   IPolicyForm,
   policiesPage,
+  POLICY_COLUMNS,
   policyPage,
 } from 'src/web/policies/policies.page';
 import { Pages } from 'src/web/web-controller.decorator';
@@ -78,7 +80,10 @@ export class PoliciesController {
     @Req() req: Request,
   ): Promise<string> {
     return page({
-      ...(await this.readList(req.user!)),
+      ...(await this.readList(
+        req.user!,
+        sortIn(req.query.sort, POLICY_COLUMNS),
+      )),
       notice: noticeOf(done, req),
     });
   }
@@ -364,7 +369,10 @@ export class PoliciesController {
       );
   }
 
-  private async readList(user: IUserViewModel) {
+  private async readList(
+    user: IUserViewModel,
+    sort: Parameters<typeof policiesPage>[2] = null,
+  ) {
     const slackTeamId = user.slack_team_id;
     const [policies, company, features] = await Promise.all([
       this.policiesService.findMany({ slackTeamId }),
@@ -381,6 +389,7 @@ export class PoliciesController {
       body: policiesPage(
         policies.sort((a, b) => a.name.localeCompare(b.name)),
         company.vacation_policy_id,
+        sort,
       ),
     };
   }

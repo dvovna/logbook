@@ -19,6 +19,7 @@ import { IUserViewModel } from '@modules/users/types/user.interface';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { placeOf } from 'src/web/pages/panel';
+import { sortIn } from 'src/web/pages/sort';
 import {
   NoticeName,
   noticeOf,
@@ -29,6 +30,7 @@ import {
   IPeopleFilter,
   IPersonForm,
   NO_TEAM,
+  PEOPLE_COLUMNS,
   PEOPLE_PATH,
   peopleAddress,
   peoplePage,
@@ -409,6 +411,7 @@ const filterIn = ({ query }: Request): IPeopleFilter => ({
       : '',
   team:
     query.team === NO_TEAM || isUuid(query.team) ? (query.team as string) : '',
+  sort: sortIn(query.sort, PEOPLE_COLUMNS),
 });
 
 const formIn = (body: FormBody, prefix = ''): IPersonForm => ({

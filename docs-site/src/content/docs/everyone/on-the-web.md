@@ -24,6 +24,8 @@ HR, admins and managers find **People**, **Teams** and the other pages for manag
 
 Forms open over the page you are on, in a window or in a panel at its edge. **×**, **Cancel** or a click beside it closes it, and asks first if you changed something. The pages are light or dark, as your device is set.
 
+A click on a column's title sorts a table by it, and another click turns the order round. On a phone the titles are the **Sort by** line above the list.
+
 "Logbook doesn't know this account. Ask your admin." means that you signed in with another account or to another Slack workspace, or that you are deactivated in Logbook.
 
 ## Who is away

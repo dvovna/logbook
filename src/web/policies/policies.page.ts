@@ -7,6 +7,7 @@ import { Accrual } from '@modules/vacation-policies/enums/accrual.enum';
 import IVacationPolicyViewModel from '@modules/vacation-policies/types/vacation-policy.interface';
 import { formError } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
+import { addressOf, ISort, sorted, sortHeaders } from 'src/web/pages/sort';
 import { leave } from 'src/web/pages/panel';
 
 // As typed.
@@ -19,11 +20,27 @@ export interface IPolicyForm {
   accrual: string;
 }
 
+export const POLICY_COLUMNS = [
+  'name',
+  'calendar',
+  'working',
+  'bonus',
+  'carryover',
+] as const;
+
 export const policiesPage = (
   policies: IVacationPolicyViewModel[],
   companyPolicyId: string | null,
-) =>
-  html`${
+  // Null: by name.
+  sort: ISort<(typeof POLICY_COLUMNS)[number]> | null,
+) => {
+  const header = sortHeaders(
+    sort ?? { column: 'name', descending: false },
+    (each) => addressOf('/app/policies', { sort: each }),
+  );
+  const isNumber = true;
+
+  return html`${
     policies.length
       ? html`<div
             class="scroll"
@@ -34,16 +51,22 @@ export const policiesPage = (
             <table class="list">
               <thead>
                 <tr>
-                  <th scope="col">Policy</th>
-                  <th scope="col" class="number">Calendar days</th>
-                  <th scope="col" class="number">Working days</th>
-                  <th scope="col" class="number">Bonus days</th>
-                  <th scope="col" class="number">Carry over</th>
+                  ${header('name', 'Policy')}
+                  ${header('calendar', 'Calendar days', { isNumber })}
+                  ${header('working', 'Working days', { isNumber })}
+                  ${header('bonus', 'Bonus days', { isNumber })}
+                  ${header('carryover', 'Carry over', { isNumber })}
                   <th scope="col">Holidays</th>
                 </tr>
               </thead>
               <tbody>
-                ${policies.map(
+                ${sorted(policies, sort, {
+                  name: ({ name }) => name,
+                  calendar: (policy) => policy.vacation_days,
+                  working: (policy) => policy.working_days,
+                  bonus: (policy) => policy.bonus_days,
+                  carryover: (policy) => policy.carryover_days,
+                }).map(
                   (policy) =>
                     html`<tr>
                       <th scope="row">
@@ -92,6 +115,7 @@ export const policiesPage = (
           </form>`
       : html`<p>No policies yet: nothing limits people's days.</p>`
   }`;
+};
 
 const days = (field: keyof IPolicyForm, label: string, form: IPolicyForm) =>
   html`<label for="${field}">${label}</label>

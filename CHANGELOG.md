@@ -4,6 +4,9 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### On the web
+- Tables sort by a click on a column's title, and a second click turns the order round: people, teams, policies, your requests, the entries of a week and your decisions. On a phone the titles are a **Sort by** line above the list.
+
 ## [0.15.0] - 2026-12-28
 
 Calmer web pages whose forms open over the page, and answers to what people asked for most: how many days are left, who decides, and what was decided. Slack is as it was. Update step: none, only the new image.

@@ -84,7 +84,7 @@ describe('One’s own records on the web', () => {
       const page = await open('/app/time-off');
 
       expect(rows(page)).toEqual([
-        'Dates Type Days Working days Status',
+        'Dates ↓ Type Days Working days Status',
         '6 Jul 2026 Bonus day 1 1 Rejected Release &lt;week&gt;',
         '1–5 Jun 2026 Annual leave 5 5 Approved',
       ]);
@@ -187,7 +187,7 @@ describe('One’s own records on the web', () => {
         'App Acme 5h 30m 1h – – – 6h 30m',
         'Hiring – 45m – – – 45m',
         'Total 5h 30m 1h 45m – – – 7h 15m',
-        'Day Project Hours Status',
+        'Day ↑ Project Hours Status',
         'Mon, 15 Jun 2026 App Login 5h 30m Approved',
         'Tue, 16 Jun 2026 App 1h Rejected Wrong project',
         'Tue, 16 Jun 2026 Hiring 45m Draft',
