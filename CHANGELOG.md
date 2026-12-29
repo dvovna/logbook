@@ -4,11 +4,18 @@ Notable changes per release. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-29
+
+The web's tables sort by their columns, and the calendar goes straight to a month. Slack is as it was. Update step: none, only the new image.
+
 ### On the web
 - Tables sort by a click on a column's title, and a second click turns the order round: people, teams, projects, policies, your requests, the entries of a week and your decisions. On a phone the titles are a **Sort by** line above the list.
 - **Who is away** goes straight to a month.
 - Deactivating someone asks first, and rejecting says that the reason is optional and what happens without one.
 - Importing public holidays says so when the calendar has none for the country and year.
+
+### Running it
+- Update step: none, only the new image.
 
 ## [0.15.0] - 2026-12-28
 
@@ -472,6 +479,7 @@ The first release. A self-hosted Slack app, one deployment for one or more works
 - CSV imports of vacation history and team membership.
 - The workspace's members are imported on install and synced once a day, so someone whose join Slack never delivered still comes in.
 
+[0.16.0]: https://github.com/dvovna/logbook/releases/tag/v0.16.0
 [0.15.0]: https://github.com/dvovna/logbook/releases/tag/v0.15.0
 [0.14.0]: https://github.com/dvovna/logbook/releases/tag/v0.14.0
 [0.13.1]: https://github.com/dvovna/logbook/releases/tag/v0.13.1
