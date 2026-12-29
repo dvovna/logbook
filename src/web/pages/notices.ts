@@ -33,6 +33,8 @@ const NOTICES = {
     'Added. Tell them to sign in with Google: nobody gets an email about it.',
   created: 'Created.',
   imported: 'The public holidays are imported.',
+  'nothing-imported':
+    'The calendar has no public holidays for this country and year.',
   archived: 'Archived. Time logged on it stays.',
   restored: 'Active again.',
 } as const;

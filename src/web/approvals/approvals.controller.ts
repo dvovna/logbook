@@ -25,7 +25,10 @@ import { TimeEntriesService } from 'src/time-entries/services/time-entries.servi
 import { TimeEntryStatus } from 'src/time-entries/enums/time-entry-status.enum';
 import { isRefusal } from '@common/errors/refusals';
 import { TimeEntryRejectionService } from 'src/time-entries/services/time-entry-rejection.service';
-import { approvalsPage } from 'src/web/approvals/approvals.page';
+import {
+  approvalsPage,
+  DECISION_COLUMNS,
+} from 'src/web/approvals/approvals.page';
 import { FormBody, OneAtATime, textIn } from 'src/web/pages/form';
 import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
@@ -36,6 +39,7 @@ import {
   withNotice,
   nameSubject,
 } from 'src/web/pages/notices';
+import { sortIn } from 'src/web/pages/sort';
 import { Pages } from 'src/web/web-controller.decorator';
 import { ApproverGuard, SameOriginGuard } from 'src/web/web.guards';
 
@@ -91,6 +95,7 @@ export class ApprovalsController {
         steps: frame.timeOff ? steps : null,
         decided: frame.timeOff ? decided : [],
         decidedDays: DECIDED_DAYS,
+        sort: sortIn(req.query.sort, DECISION_COLUMNS),
         changesInSlack: !frame.withoutSlack,
         entries,
         waiting,

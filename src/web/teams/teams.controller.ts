@@ -37,13 +37,17 @@ import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { placeOf } from 'src/web/pages/panel';
+import { sortIn } from 'src/web/pages/sort';
 import { noticeOf, withNotice, nameSubject } from 'src/web/pages/notices';
 import {
   COMPANY_POLICY,
   ITeamForm,
   NO_POLICY,
+  TEAM_COLUMNS,
   teamPage,
+  teamsAddress,
   teamsPage,
+  TeamsSort,
 } from 'src/web/teams/teams.page';
 import { Pages } from 'src/web/web-controller.decorator';
 import { PeopleAdminGuard, SameOriginGuard } from 'src/web/web.guards';
@@ -79,7 +83,7 @@ export class TeamsController {
     const user = req.user!;
 
     return page({
-      ...listOf(user, await this.read(user)),
+      ...listOf(user, await this.read(user), sortOf(req)),
       notice: noticeOf(done, req),
     });
   }
@@ -163,7 +167,11 @@ export class TeamsController {
       nameSubject(res, team ? 'saved' : 'created', saved.name);
       res.redirect(
         303,
-        withNotice(PATH, team ? 'saved' : 'created', placeOf(saved.id)),
+        withNotice(
+          teamsAddress(sortOf(req)),
+          team ? 'saved' : 'created',
+          placeOf(saved.id),
+        ),
       );
     } catch (error) {
       await this.send(res, user, team, { form, error: refusalOf(error) });
@@ -306,6 +314,7 @@ export class TeamsController {
       notice,
     }: { form: ITeamForm; error?: string | null; notice?: string | null },
   ) {
+    const sort = sortOf(res.req);
     const read = await this.read(user);
     const { teams, people, policies, company, features } = read;
     // HR and Finance approve no team; HR someone chose in Slack stays.
@@ -319,11 +328,11 @@ export class TeamsController {
       .type('html')
       .send(
         page({
-          ...listOf(user, read),
+          ...listOf(user, read, sort),
           over: {
             title: team?.name ?? 'Create a team',
             kind: 'drawer',
-            closes: `${PATH}${team ? `#${placeOf(team.id)}` : ''}`,
+            closes: teamsAddress(sort, '', team ? placeOf(team.id) : undefined),
             notice,
             again: !!error,
             unsaved: !!error,
@@ -341,6 +350,7 @@ export class TeamsController {
                 policies.find(({ id }) => id === company.vacation_policy_id)
                   ?.name ?? null,
               timeOff: features.timeOff,
+              sort,
               error,
             }),
           },
@@ -349,11 +359,14 @@ export class TeamsController {
   }
 }
 
+const sortOf = ({ query }: Request) => sortIn(query.sort, TEAM_COLUMNS);
+
 type TeamsRead = Awaited<ReturnType<TeamsController['read']>>;
 
 const listOf = (
   user: IUserViewModel,
   { teams, people, policies, company, features }: TeamsRead,
+  sort: TeamsSort,
 ) => {
   const policyName = (id: string | null | undefined) =>
     policies.find((policy) => policy.id === id)?.name ?? 'None';
@@ -375,6 +388,7 @@ const listOf = (
                 : team.vacation_policy_id,
             )
         : null,
+      sort,
     ),
   };
 };

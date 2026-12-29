@@ -24,11 +24,13 @@ HR, admins and managers find **People**, **Teams** and the other pages for manag
 
 Forms open over the page you are on, in a window or in a panel at its edge. **×**, **Cancel** or a click beside it closes it, and asks first if you changed something. The pages are light or dark, as your device is set.
 
+A click on a column's title sorts a table by it, and another click turns the order round. On a phone the titles are the **Sort by** line above the list.
+
 "Logbook doesn't know this account. Ask your admin." means that you signed in with another account or to another Slack workspace, or that you are deactivated in Logbook.
 
 ## Who is away
 
-**Away today** names who is away and until when. Under it are five weeks from this Monday, with a row for each person with time off, under their team, and for you. The others are a line such as **22 more people**; click it to see their names. The arrows beside the dates move by five weeks, and **This week** comes back. Each type of leave has its colour, named under the table; a dashed one waits for approval, and days with stripes are holidays. **As a list** says the same in words.
+**Away today** names who is away and until when. Under it are five weeks from this Monday, with a row for each person with time off, under their team, and for you. The others are a line such as **22 more people**; click it to see their names. The arrows beside the dates move by five weeks, **Month** with **Show** goes to a month, and **This week** comes back. Each type of leave has its colour, named under the table; a dashed one waits for approval, and days with stripes are holidays. **As a list** says the same in words.
 
 What you see depends on your role:
 
@@ -66,7 +68,7 @@ While the workspace has no project, admins, HR, managers and finance see a **Cre
 
 For managers, HR and admins. The number in the navigation says how much waits for you.
 
-- Time off shows who asks, the dates, what they have left afterwards and who else is away. **Approve** decides at once. **Reject** opens a window for the reason, which they read.
+- Time off shows who asks, the dates, what they have left afterwards and who else is away. **Approve** decides at once. **Reject** opens a window for the reason, which they read; without one they only learn that it was rejected.
 - Time shows each entry, 50 on a page. **Approve all** takes everything that waited when you opened the page, those on the other pages too, and nothing that came or changed since.
 
 **Your decisions of the last 30 days** lists the time off you approved or rejected. A decision isn't taken back on the web: HR or an admin can change the request in Slack.

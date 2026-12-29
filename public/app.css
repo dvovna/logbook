@@ -703,6 +703,15 @@ select {
   font: inherit;
 }
 
+/* On a phone a label would end a line without its list, which says itself
+   what it holds. */
+@media (max-width: 40rem) {
+  .toolbar .filter label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
 /* Beside its button, not as wide as the page. */
 .filter:has(input[type='search']) {
   flex: 1 1 24rem;
@@ -1223,6 +1232,38 @@ main details:not(.reject) > summary {
   white-space: nowrap;
 }
 
+/* A title that sorts: the arrow has its place before it is there, so that
+   nothing moves. */
+.sort {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  /* Not by the line of the arrow, which may be empty. */
+  vertical-align: top;
+  text-decoration: none;
+}
+
+.sort span {
+  width: 0.75rem;
+}
+
+.sort:hover {
+  text-decoration: underline;
+}
+
+.list th[aria-sort] .sort {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.number .sort {
+  flex-direction: row-reverse;
+}
+
+main h2[id] {
+  scroll-margin-top: 5.5rem;
+}
+
 .list tbody tr:hover {
   background: var(--head);
 }
@@ -1332,16 +1373,48 @@ main details:not(.reject) > summary {
     color: var(--muted);
   }
 
-  .list--entries th {
+  /* The titles, as what to sort by. */
+  .list--stacked thead:has(.sort) {
+    display: block;
+    background: var(--head);
+  }
+
+  .list--stacked thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    padding: 0.35rem 1rem;
+  }
+
+  .list--stacked thead tr::before {
+    color: var(--muted);
+    content: 'Sort by';
+    font-size: 0.875rem;
+  }
+
+  .list--stacked thead tr > th {
+    background: none;
+    font-weight: 500;
+  }
+
+  .list--stacked .sort {
+    min-height: 2.75rem;
+  }
+
+  .list--stacked th:not([aria-sort]) .sort span {
+    display: none;
+  }
+
+  .list--entries tbody th {
     order: -2;
   }
 
-  .list--entries .number {
+  .list--entries tbody .number {
     order: -1;
     align-self: start;
   }
 
-  .list--people tr {
+  .list--people tbody tr {
     position: relative;
     padding-left: 3.75rem;
   }

@@ -6,6 +6,13 @@ import { personLabel, ROLE_DISPLAY_NAME } from 'src/labels/labels';
 import { checkList, formError, IChoice, shownValue } from 'src/web/pages/form';
 import { html } from 'src/web/pages/html';
 import { leave, placeOf } from 'src/web/pages/panel';
+import {
+  addressOf,
+  ISort,
+  sorted,
+  sortHeaders,
+  sortParam,
+} from 'src/web/pages/sort';
 
 export const COMPANY_POLICY = 'company';
 export const NO_POLICY = 'none';
@@ -37,16 +44,40 @@ interface ITeamPage {
   policies: INamed[];
   companyPolicy: string | null;
   timeOff: boolean;
+  // Of the list under the panel.
+  sort: TeamsSort;
   error: string | null;
 }
+
+export const TEAM_COLUMNS = ['name', 'people', 'approvers', 'policy'] as const;
+
+// Null: by name.
+export type TeamsSort = ISort<(typeof TEAM_COLUMNS)[number]> | null;
+
+// `path`: after /app/teams. The order stays while a panel is open over the
+// list, and after it.
+export const teamsAddress = (sort: TeamsSort, path = '', place?: string) =>
+  addressOf(`/app/teams${path}`, { sort: sortParam(sort) }, place);
 
 export const teamsPage = (
   teams: ITeamViewModel[],
   people: IUserViewModel[],
   policyOf: ((team: ITeamViewModel) => string) | null,
+  sort: TeamsSort,
 ) => {
   const names = new Map(
     people.map((person) => [person.slack_id, personLabel(person)]),
+  );
+  const sizeOf = (team: ITeamViewModel) =>
+    people.filter(({ team_id }) => team_id === team.id).length;
+  const approversOf = (team: ITeamViewModel) =>
+    (team.manager_approvers ?? [])
+      .map((id) => names.get(id))
+      .filter(Boolean)
+      .join(', ');
+  const header = sortHeaders(
+    sort ?? { column: 'name', descending: false },
+    (each) => addressOf('/app/teams', { sort: each }),
   );
 
   return html`${
@@ -55,31 +86,30 @@ export const teamsPage = (
           <table class="list list--stacked">
             <thead>
               <tr>
-                <th scope="col">Team</th>
-                <th scope="col" class="number">People</th>
-                <th scope="col">Approvers</th>
-                ${policyOf && html`<th scope="col">Policy</th>`}
+                ${header('name', 'Team')}
+                ${header('people', 'People', { isNumber: true })}
+                ${header('approvers', 'Approvers')}
+                ${policyOf && header('policy', 'Policy')}
               </tr>
             </thead>
             <tbody>
-              ${teams.map(
+              ${sorted(teams, sort, {
+                name: ({ name }) => name,
+                people: sizeOf,
+                approvers: approversOf,
+                policy: (team) => policyOf?.(team) ?? '',
+              }).map(
                 (team) =>
                   html`<tr id="${placeOf(team.id)}">
                     <th scope="row">
-                      <a href="/app/teams/${team.id}#${placeOf(team.id)}"
+                      <a
+                        href="${teamsAddress(sort, `/${team.id}`, placeOf(team.id))}"
                         >${team.name}</a
                       >
                     </th>
-                    <td class="number" data-label="People">
-                      ${people.filter(({ team_id }) => team_id === team.id).length}
-                    </td>
+                    <td class="number" data-label="People">${sizeOf(team)}</td>
                     <td data-label="Approvers">
-                      ${
-                        (team.manager_approvers ?? [])
-                          .map((id) => names.get(id))
-                          .filter(Boolean)
-                          .join(', ') || 'Nobody yet'
-                      }
+                      ${approversOf(team) || 'Nobody yet'}
                     </td>
                     ${policyOf && html`<td data-label="Policy">${policyOf(team)}</td>`}
                   </tr>`,
@@ -113,11 +143,23 @@ const policySelect = ({ form, policies, companyPolicy }: ITeamPage) =>
     </select>`;
 
 export const teamPage = (shown: ITeamPage) => {
-  const { team, form, people, approverChoices, teamNames, timeOff, error } =
-    shown;
+  const {
+    team,
+    form,
+    people,
+    approverChoices,
+    teamNames,
+    timeOff,
+    sort,
+    error,
+  } = shown;
 
   return html`${formError(error)}
-    <form method="post" action="/app/teams/${team?.id ?? 'new'}" class="stack">
+    <form
+      method="post"
+      action="${teamsAddress(sort, `/${team?.id ?? 'new'}`)}"
+      class="stack"
+    >
       <label for="name">Name</label>
       <input id="name" name="name" required value="${form.name}" />
       <label for="description">Description (optional)</label>
@@ -162,7 +204,7 @@ export const teamPage = (shown: ITeamPage) => {
       }
       <div class="actions">
         <button class="button">${team ? 'Save' : 'Create'}</button>
-        ${leave(`/app/teams${team ? `#${placeOf(team.id)}` : ''}`)}
+        ${leave(teamsAddress(sort, '', team ? placeOf(team.id) : undefined))}
       </div>
     </form>`;
 };

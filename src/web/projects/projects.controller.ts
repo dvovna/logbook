@@ -39,6 +39,7 @@ import { FrameService } from 'src/web/pages/frame.service';
 import { isUuid } from 'src/web/pages/ids';
 import { page, WebPage } from 'src/web/pages/layout';
 import { placeOf } from 'src/web/pages/panel';
+import { sortIn } from 'src/web/pages/sort';
 import {
   NoticeName,
   noticeOf,
@@ -49,7 +50,10 @@ import {
   IProjectForm,
   projectFields,
   projectPage,
+  projectsAddress,
   projectsPage,
+  ProjectsSort,
+  PROJECT_COLUMNS,
 } from 'src/web/projects/projects.page';
 import { Pages } from 'src/web/web-controller.decorator';
 import { ProjectsGuard, SameOriginGuard } from 'src/web/web.guards';
@@ -80,7 +84,7 @@ export class ProjectsController {
     @Req() req: Request,
   ): Promise<string> {
     return page({
-      ...(await this.readList(req.user!)),
+      ...(await this.readList(req.user!, sortOf(req))),
       notice: noticeOf(done, req),
     });
   }
@@ -272,14 +276,14 @@ export class ProjectsController {
       .type('html')
       .send(
         page({
-          ...(await this.readList(user)),
+          ...(await this.readList(user, sortOf(res.req))),
           over: {
             title: 'Create a project',
             kind: 'drawer',
-            closes: PATH,
+            closes: projectsAddress(sortOf(res.req)),
             again: !!error,
             unsaved: !!error,
-            body: projectFields('new', form, error),
+            body: projectFields('new', form, error, sortOf(res.req)),
           },
         }),
       );
@@ -299,8 +303,9 @@ export class ProjectsController {
       notice,
     }: { form?: IProjectForm; error?: string | null; notice?: string | null },
   ) {
+    const sort = sortOf(res.req);
     const [list, assignments] = await Promise.all([
-      this.readList(user),
+      this.readList(user, sort),
       mayAssign(user) ? this.assignmentsOf(project) : null,
     ]);
 
@@ -313,7 +318,7 @@ export class ProjectsController {
           over: {
             title: project.name,
             kind: 'drawer',
-            closes: `${PATH}#${placeOf(project.id)}`,
+            closes: projectsAddress(sort, '', placeOf(project.id)),
             notice,
             again: !!error || !!notice,
             unsaved: !!error,
@@ -321,6 +326,7 @@ export class ProjectsController {
               project,
               form: mayChange(user) ? form : null,
               assignments,
+              sort,
               error,
             }),
           },
@@ -328,7 +334,7 @@ export class ProjectsController {
       );
   }
 
-  private async readList(user: IUserViewModel) {
+  private async readList(user: IUserViewModel, sort: ProjectsSort) {
     const [projects, features] = await Promise.all([
       this.projectsService.findAllWithClientNames(user.slack_team_id),
       this.frame.read(user),
@@ -343,7 +349,10 @@ export class ProjectsController {
         path: `${PATH}/new`,
         label: 'Create a project',
       },
-      body: projectsPage(projects.sort((a, b) => a.name.localeCompare(b.name))),
+      body: projectsPage(
+        projects.sort((a, b) => a.name.localeCompare(b.name)),
+        sort,
+      ),
     };
   }
 
@@ -383,13 +392,21 @@ export class ProjectsController {
     notice: NoticeName,
   ) {
     nameSubject(res, notice, name);
-    res.redirect(303, withNotice(PATH, notice, placeOf(id)));
+    res.redirect(
+      303,
+      withNotice(projectsAddress(sortOf(res.req)), notice, placeOf(id)),
+    );
   }
 
   private done(res: Response, id: string, notice: NoticeName) {
-    res.redirect(303, withNotice(`${PATH}/${id}`, notice));
+    res.redirect(
+      303,
+      withNotice(projectsAddress(sortOf(res.req), `/${id}`), notice),
+    );
   }
 }
+
+const sortOf = ({ query }: Request) => sortIn(query.sort, PROJECT_COLUMNS);
 
 const mayChange = ({ role }: IUserViewModel) => RATE_ROLES.includes(role);
 

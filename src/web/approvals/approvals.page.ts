@@ -10,6 +10,7 @@ import {
   vacationTypeLabel,
 } from 'src/labels/labels';
 import VacationRequestStatus from '@common/enums/vacation-status.enum';
+import { addressOf, ISort, sorted, sortHeaders } from 'src/web/pages/sort';
 import { status } from 'src/web/pages/status';
 import {
   ITimeEntryListData,
@@ -26,6 +27,8 @@ interface IApprovals {
   // The viewer's own decisions on time off, the latest first.
   decided: IRequestWorkflowStepViewModel[];
   decidedDays: number;
+  // Null: the latest first.
+  sort: DecisionsSort;
   changesInSlack: boolean;
   waiting: { count: number; changedAt: string | null };
   page: number;
@@ -54,14 +57,19 @@ const decide = (path: string, id: string, what: string, seen?: string) => {
       body: html`<p>${what}</p>
         <form method="post" action="${path}/reject" class="stack">
           ${seenField}
-          <label for="${popupId}-reason">Reason, for them to read</label>
+          <label for="${popupId}-reason">Reason (optional)</label>
           <input
             id="${popupId}-reason"
             type="text"
             name="reason"
             autofocus
+            aria-describedby="${popupId}-note"
             maxlength="${MAX_REJECTION_REASON_LENGTH}"
           />
+          <p class="note" id="${popupId}-note">
+            They read it in the message. Without one they only learn that it was
+            rejected.
+          </p>
           <div><button class="button button--danger">Reject</button></div>
         </form>`,
     })}
@@ -134,12 +142,25 @@ const timeItem = (entry: ITimeEntryListItem) =>
     )}
   </li>`;
 
+export const DECISION_COLUMNS = ['person', 'dates', 'answer', 'given'] as const;
+
+type DecisionsSort = ISort<(typeof DECISION_COLUMNS)[number]> | null;
+
+// The table is far down its page.
+const DECISIONS = 'decisions';
+
 const decisions = (
   steps: IRequestWorkflowStepViewModel[],
   days: number,
   changesInSlack: boolean,
-) =>
-  html`<h2>Your decisions of the last ${days} days</h2>
+  sort: DecisionsSort,
+) => {
+  const header = sortHeaders(
+    sort ?? { column: 'given', descending: true },
+    (each) => addressOf(PATH, { sort: each }, DECISIONS),
+  );
+
+  return html`<h2 id="${DECISIONS}">Your decisions of the last ${days} days</h2>
     ${
       changesInSlack &&
       html`<p class="note">
@@ -150,14 +171,23 @@ const decisions = (
       <table class="list list--stacked">
         <thead>
           <tr>
-            <th scope="col">Person</th>
-            <th scope="col">Time off</th>
-            <th scope="col">Your answer</th>
-            <th scope="col">Given</th>
+            ${header('person', 'Person')}
+            ${header('dates', 'Time off', { descendingFirst: true })}
+            ${header('answer', 'Your answer')}
+            ${header('given', 'Given', { descendingFirst: true })}
           </tr>
         </thead>
         <tbody>
-          ${steps.map(({ step_data: data, completed_at: decidedAt }) => {
+          ${sorted(steps, sort, {
+            person: ({ step_data: { snapshot } }) =>
+              personLabel({
+                name: snapshot.user_name,
+                email: snapshot.user_email,
+              }),
+            dates: ({ step_data: { snapshot } }) => snapshot.start_date,
+            answer: ({ step_data: data }) => data.status,
+            given: ({ completed_at: decidedAt }) => decidedAt ?? '',
+          }).map(({ step_data: data, completed_at: decidedAt }) => {
             const { snapshot } = data;
 
             return html`<tr>
@@ -183,6 +213,7 @@ const decisions = (
         </tbody>
       </table>
     </div>`;
+};
 
 export const approvalsPage = ({
   steps,
@@ -190,6 +221,7 @@ export const approvalsPage = ({
   waiting,
   decided,
   decidedDays,
+  sort,
   changesInSlack,
   page,
   pageSize,
@@ -239,7 +271,7 @@ export const approvalsPage = ({
             ${page > 1 ? 'Nothing more waits for you.' : 'No time waits for you.'}
           </p>`
     }
-    ${decided.length > 0 && decisions(decided, decidedDays, changesInSlack)}`;
+    ${decided.length > 0 && decisions(decided, decidedDays, changesInSlack, sort)}`;
 
 const pager = (page: number, more: boolean) =>
   (page > 1 || more) &&

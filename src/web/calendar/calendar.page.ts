@@ -1,9 +1,12 @@
 import {
+  DAY_MS,
+  formatDate,
   formatDateRange,
   formatDayMonth,
+  getDateOnly,
   weekdayOf,
 } from '@common/utils/date.utils';
-import { shiftWeek, todayIso } from '@common/utils/period-presets';
+import { shiftWeek, todayIso, weekStartOf } from '@common/utils/period-presets';
 import {
   CALENDAR_WEEKS,
   ICalendar,
@@ -18,6 +21,49 @@ import { periodNav } from 'src/web/pages/period';
 const DAYS_A_WEEK = 5;
 // The rest are in the table: in a holiday season half the company is away.
 const MAX_AWAY_TODAY = 8;
+
+const MONTHS_BACK = 3;
+const MONTHS_AHEAD = 12;
+
+// The first Monday to show for a month: of its first working day's week.
+const startOfMonth = (month: Date) => {
+  const day = month.getUTCDay();
+  // A month that begins on a weekend begins with the Monday after it.
+  const skipped = day === 6 ? 2 : day === 0 ? 1 : 0;
+
+  return weekStartOf(getDateOnly(new Date(month.getTime() + skipped * DAY_MS)));
+};
+
+// The months around today, and the one on show when it is another.
+const monthChoices = (from: string) => {
+  const today = new Date(todayIso());
+  const months = Array.from(
+    { length: MONTHS_BACK + 1 + MONTHS_AHEAD },
+    (_, i) =>
+      new Date(
+        Date.UTC(
+          today.getUTCFullYear(),
+          today.getUTCMonth() - MONTHS_BACK + i,
+          1,
+        ),
+      ),
+  ).map((month) => ({
+    start: startOfMonth(month),
+    label: monthOf(month),
+    isShown: startOfMonth(month) === from,
+  }));
+
+  return months.some(({ isShown }) => isShown)
+    ? months
+    : [
+        { start: from, label: `From ${formatDayMonth(from)}`, isShown: true },
+        ...months,
+      ];
+};
+
+// 'Aug 2026'
+const monthOf = (month: Date) =>
+  formatDate(month).split(' ').slice(1).join(' ');
 
 const linkTo = (
   { teamId, everyone }: Pick<ICalendar, 'teamId' | 'everyone'>,
@@ -333,24 +379,32 @@ export const calendarPage = (calendar: ICalendar): Html => {
         },
         now: { href: linkTo(calendar, null), label: 'This week' },
       })}
-      ${
-        choices.length > 1 &&
-        html`<form method="get" action="/app/calendar" class="filter">
-          <input type="hidden" name="from" value="${from}" />
-          ${everyone && html`<input type="hidden" name="everyone" value="1" />`}
-          <label for="team">Team</label>
-          <select id="team" name="team">
-            <option value="">All teams</option>
-            ${choices.map(
-              ({ id, name }) =>
-                html`<option value="${id}" ${id === teamId && html`selected`}>
-                  ${name}
-                </option>`,
-            )}
-          </select>
-          <button class="button button--quiet">Show</button>
-        </form>`
-      }
+      <form method="get" action="/app/calendar" class="filter">
+        ${everyone && html`<input type="hidden" name="everyone" value="1" />`}
+        <label for="from">Month</label>
+        <select id="from" name="from">
+          ${monthChoices(from).map(
+            ({ start, label, isShown }) =>
+              html`<option value="${start}" ${isShown && html`selected`}>
+                ${label}
+              </option>`,
+          )}
+        </select>
+        ${
+          choices.length > 1 &&
+          html`<label for="team">Team</label>
+            <select id="team" name="team">
+              <option value="">All teams</option>
+              ${choices.map(
+                ({ id, name }) =>
+                  html`<option value="${id}" ${id === teamId && html`selected`}>
+                    ${name}
+                  </option>`,
+              )}
+            </select>`
+        }
+        <button class="button button--quiet">Show</button>
+      </form>
     </div>
     ${awayToday(calendar)} ${teams.length > 0 && calendarTable(calendar)}
     ${legend(calendar)}

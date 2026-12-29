@@ -14,6 +14,7 @@ import {
 import { isCancelable } from '@modules/vacation-requests/utils/request-cancel.utils';
 import { Html, html } from 'src/web/pages/html';
 import { popup } from 'src/web/pages/panel';
+import { addressOf, ISort, sortHeaders, sortParam } from 'src/web/pages/sort';
 import { status } from 'src/web/pages/status';
 import { nextTimeOff, yearStrip } from 'src/web/time-off/time-off-year';
 
@@ -202,6 +203,23 @@ const requestRow = (
     <td class="number">${isCancelable(request) && cancelButton(request)}</td>
   </tr>`;
 
+// The columns of the requests, by the table's own: the database sorts them,
+// as the page shows a part.
+export const REQUEST_COLUMNS = {
+  dates: 'start_date',
+  type: 'type',
+  days: 'days',
+  working: 'working_days',
+  status: 'status',
+} as const;
+
+export type RequestsSort = ISort<keyof typeof REQUEST_COLUMNS>;
+
+export const LATEST_FIRST: RequestsSort = { column: 'dates', descending: true };
+
+// The table is far down its page.
+const REQUESTS = 'requests';
+
 const requestsTable = (
   {
     items,
@@ -210,12 +228,23 @@ const requestsTable = (
     pageSize,
   }: ISearchResult<IVacationRequestViewModel>,
   approvers: Map<string, string[]>,
+  sort: RequestsSort,
 ) => {
   if (!totalCount) {
     return html`<p>You have no requests yet.</p>`;
   }
 
   const more = page * pageSize < totalCount;
+  const isLatestFirst = sort.column === LATEST_FIRST.column && sort.descending;
+  const header = sortHeaders(sort, (each) =>
+    addressOf('/app/time-off', { sort: each }, REQUESTS),
+  );
+  const pageAt = (number: number) =>
+    addressOf(
+      '/app/time-off',
+      { page: number, sort: isLatestFirst ? '' : sortParam(sort) },
+      REQUESTS,
+    );
 
   return html`<div
       class="scroll"
@@ -226,11 +255,11 @@ const requestsTable = (
       <table class="list list--stacked">
         <thead>
           <tr>
-            <th scope="col">Dates</th>
-            <th scope="col">Type</th>
-            <th scope="col" class="number">Days</th>
-            <th scope="col" class="number">Working days</th>
-            <th scope="col">Status</th>
+            ${header('dates', 'Dates', { descendingFirst: true })}
+            ${header('type', 'Type')}
+            ${header('days', 'Days', { isNumber: true })}
+            ${header('working', 'Working days', { isNumber: true })}
+            ${header('status', 'Status')}
             <td></td>
           </tr>
         </thead>
@@ -244,18 +273,14 @@ const requestsTable = (
       html`<p class="actions pager">
         ${
           page > 1 &&
-          html`<a
-            class="button button--quiet"
-            href="/app/time-off?page=${page - 1}"
-            >Newer</a
+          html`<a class="button button--quiet" href="${pageAt(page - 1)}"
+            >${isLatestFirst ? 'Newer' : 'Previous page'}</a
           >`
         }
         ${
           more &&
-          html`<a
-            class="button button--quiet"
-            href="/app/time-off?page=${page + 1}"
-            >Older</a
+          html`<a class="button button--quiet" href="${pageAt(page + 1)}"
+            >${isLatestFirst ? 'Older' : 'Next page'}</a
           >`
         }
       </p>`
@@ -268,10 +293,11 @@ export const timeOffPage = (
   // Approved or waiting, from the start of the vacation year on.
   timeOff: IVacationRequestViewModel[],
   approvers: Map<string, string[]>,
+  sort: RequestsSort,
 ) =>
   html`${balance(usage, {
       beside: nextTimeOff(timeOff),
       under: yearStrip(timeOff, usage.periodStart, usage.periodEnd),
     })}
-    <h2>Requests</h2>
-    ${requestsTable(requests, approvers)}`;
+    <h2 id="${REQUESTS}">Requests</h2>
+    ${requestsTable(requests, approvers, sort)}`;

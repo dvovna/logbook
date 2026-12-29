@@ -3,10 +3,15 @@ import { Request, Response } from 'express';
 import { showsTime } from '@modules/slack-teams/workspace-features.service';
 import { FrameService } from 'src/web/pages/frame.service';
 import { TimesheetWeekService } from 'src/time-entries/services/timesheet-week.service';
-import { firstProjectPage, myTimePage } from 'src/web/my-time/my-time.page';
+import {
+  ENTRY_COLUMNS,
+  firstProjectPage,
+  myTimePage,
+} from 'src/web/my-time/my-time.page';
 import { FormBody, OneAtATime, refusalOf, textIn } from 'src/web/pages/form';
 import { isUuid } from 'src/web/pages/ids';
 import { NoticeName, noticeOf } from 'src/web/pages/notices';
+import { sortIn } from 'src/web/pages/sort';
 import {
   EMPTY_STATE,
   IWeekFormState,
@@ -81,7 +86,7 @@ export class MyTimeController {
           label: 'Fill in the week',
         },
         notice: noticeOf(done),
-        body: myTimePage(shown, before),
+        body: myTimePage(shown, before, sortIn(req.query.sort, ENTRY_COLUMNS)),
       }),
     );
   }

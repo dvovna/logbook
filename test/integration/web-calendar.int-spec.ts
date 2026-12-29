@@ -301,4 +301,42 @@ describe('Who is away', () => {
     expect((await client.get('/app')).headers.location).toBe('/app/my-time');
     expect((await client.get('/app/calendar')).headers.location).toBe('/app');
   });
+
+  it('goes to a month, from its first working day', async () => {
+    const own = await t.createWorkspace();
+    const user = await own.addUser({ name: 'Ada', role: UserRole.Admin });
+    const browser = await signedIn(t, own, user);
+    const months = async (from = '') => {
+      const { text } = await browser.get(`/app/calendar?from=${from}`);
+      const [select] = /<select id="from"[^]*?<\/select>/.exec(text)!;
+
+      return {
+        options: [
+          ...select.matchAll(/value="([^"]*)"\s*(selected)?\s*>([^<]*)</g),
+        ].map(([, value, selected, label]) => [
+          value,
+          label.trim(),
+          !!selected,
+        ]),
+        shown:
+          /<span>([^<]*)<\/span>\s*<a href="[^"]*" aria-label="Later"/.exec(
+            text,
+          )![1],
+      };
+    };
+    const { options } = await months();
+
+    expect(options).toHaveLength(17);
+    expect(options[0]).toEqual(['2026-06-15', 'From 15 Jun', true]);
+    expect(options[1]).toEqual(['2026-03-02', 'Mar 2026', false]);
+    // The 1st is a Saturday.
+    expect(options).toContainEqual(['2026-08-03', 'Aug 2026', false]);
+    expect(options[16]).toEqual(['2027-05-31', 'Jun 2027', false]);
+
+    const august = await months('2026-08-03');
+
+    expect(august.options).toContainEqual(['2026-08-03', 'Aug 2026', true]);
+    expect(august.options).toHaveLength(16);
+    expect(august.shown).toBe('3 Aug – 4 Sep 2026');
+  });
 });
